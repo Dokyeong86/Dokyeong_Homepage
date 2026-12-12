@@ -8,6 +8,8 @@
 ### D-001 애플리케이션 기술 스택 (→ ADR-0002) · 막는 작업: HP-002, HP-003, HP-005
 **PM 권고: A — TypeScript + React Router(framework mode) + Hono, 단일 Cloudflare Worker**
 
+> 2026-12-12 Owner 기준(강력함·보안·범용성·미래성) 반영 평가: [`analysis/D-001-stack-evaluation.md`](analysis/D-001-stack-evaluation.md) — 계층 분리 원칙(v2) 추가, 결정 필요 4개 항목
+
 | 기준 | A. React Router + Hono | B. Next.js + OpenNext(Cloudflare) | C. Astro + React islands + Hono |
 |---|---|---|---|
 | Workers 런타임 적합성 | Cloudflare Vite plugin으로 로컬 개발도 workerd에서 실행 → dev/prod 동작 일치 | 어댑터 경유, Node 호환 레이어 의존, 번들 크기 제한 관리 필요 | 공식 어댑터, 콘텐츠 사이트에 최적 |
