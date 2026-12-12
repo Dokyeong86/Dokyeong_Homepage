@@ -11,6 +11,7 @@
 | `beaver.webp` | Builder — Architect Agent (비버, 안전모, 설계도) | 36.1 KB | 동일 | 자체 제작 | "AI 에이전트 캐릭터" |
 | `redpanda.webp` | Smith — Dev Agent (레서판다, 고글, 망치) | 48.2 KB | 동일 | 자체 제작 | "AI 에이전트 캐릭터" |
 | `rabbit.webp` | Painter — Design Agent (토끼, 베레모, 붓·팔레트) | 34.8 KB | 동일 | 자체 제작 | "AI 에이전트 캐릭터" |
+| `og-default.jpg` | 공유용 OG 이미지 1200×630 — 키 아트 + 해달 + 타이틀 합성 | 162.3 KB | `src/og.html` HTML 합성 → Playwright 스크린샷(q 86). 서체: Barlow Condensed(@fontsource 5.3.1, OFL-1.1), Pretendard(OFL-1.1) 로컬 파일 | 자체 제작 | 키 아트 오마주 표기는 페이지 본문에 |
 | `starry.webp` | 키 아트 — 「별이 빛나는 밤」 오마주: 업무 지구 스카이라인, 사이프러스 자리에 첨탑 빌딩 | 724.3 KB (2400×1350) | Canvas 2D 흐름장(flow field) 붓 터치 약 10만 획, 시드 1889 | 자체 제작. 참조 원작: 빈센트 반 고흐, 「별이 빛나는 밤」(1889) — 작가 사후 70년 경과로 퍼블릭 도메인. 원작 **사진 복제본은 사용하지 않음**(복제 사진 권리는 국가별로 다를 수 있어 회피) | "반 고흐 「별이 빛나는 밤」(1889) 생성형 오마주" |
 
 ## 2. SHA-256
@@ -23,6 +24,7 @@
 | 92bb881650d3edd73f896dd9340ca4b15aa822a92374e74b3c90190920d8c483 | rabbit.webp |
 | 9c8ac2848d620a888b6bcf06bfdae81e0edcd6fd48941cd47a06c63f3323072d | redpanda.webp |
 | d7051f2674f777a002d9591443983ff3d75b848ee422d11c5ec803d41f3d6fee | starry.webp |
+| 1944f9b2cc94f7e38fba3cef266300007f5ca367ba05f3c6d524a636b38761b3 | og-default.jpg |
 
 ## 3. 재현 방법
 
@@ -34,6 +36,8 @@ python3 -m http.server 8765 --bind 127.0.0.1 &     # ES module import를 위해 
 node shoot.cjs otter owl beaver redpanda rabbit      # out/*.png (1024×1280, 투명 배경)
 node conv.cjs                                        # 여백 트림 → 800×1000 WebP (q 0.88)
 node paint.cjs                                       # out/starry.webp (2400×1350, q 0.86)
+npm i @fontsource/barlow-condensed@5.3.1 && cp <PretendardVariable.woff2> .   # OG 합성용 서체
+node og.cjs                                          # out/og.jpg (1200×630)
 ```
 
 | 소스 | 역할 |
