@@ -18,6 +18,7 @@
 | HP-008 | 디자인 원칙·토큰 v0 (컨셉 초안 완료, 확정 후 토큰 파일화) | design | P1 | In Review | D-011 | `docs/design/PRINCIPLES.md`, 색·타이포·간격 토큰 초안(라이트/다크), 대비 AA 확인 |
 | HP-010 | Architect agent 정의 및 역할 분리 | PM | P0 | Done | D-010 | `.claude/agents/architect.md`, CLAUDE.md 역할·프로토콜 갱신 |
 | HP-011 | AP-002 확정 반영 ADR 정리(0002·0003·0004·0006 개정, 언어·플랫폼·로컬 연산 ADR 신규) | architect | P0 | Ready | D-001 확정 | Accepted ADR로 Dev가 스캐폴딩 가능 |
+| HP-012 | 디자인 시스템 v1 (토큰 단일 원천, 핵심 컴포넌트 스펙, 가이드라인, Design System 아티팩트) | design | P0 | Blocked | D-011 | 토큰 JSON·CSS 변수, 컴포넌트 10종 스펙(접근성 포함), 가이드라인 문서 |
 | HP-009 | 자율 실행 루프 가동 | PM | P0 | Blocked | D-002 | 합의된 주기로 자율 실행, RUNLOG 기록, 정지 조건 동작 확인 |
 
 ## Phase 1 — Portfolio MVP

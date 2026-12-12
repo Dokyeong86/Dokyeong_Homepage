@@ -15,7 +15,9 @@
 | 3 | 서체 | Pretendard Variable + JetBrains Mono (모두 OFL, 자체 호스팅) |
 | 4 | 기본 테마 | 시스템 설정 따름 |
 
-컨셉 보드(Design 캔버스, 비공개): https://claude.ai/artifact/JHv7Wob2yH65kStK7grnG8 · 소스 사본: `docs/design/concept-board/`
+컨셉 보드(Design 캔버스, 비공개, 페이지 A/B/C에서 같은 콘텐츠로 비교): https://claude.ai/artifact/JHv7Wob2yH65kStK7grnG8 · 소스 사본: `docs/design/concept-board/`
+
+확정 후: Design agent가 디자인 시스템 소유자로서 v1을 진행(HP-012), 이후 지속 발전(Owner 지시 2026-12-12).
 
 **Owner 답변:**
 

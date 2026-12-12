@@ -18,7 +18,7 @@
 | PM agent | `.claude/agents/pm.md` | 로드맵·백로그·제품 스펙, Duet 질문 작성, 작업 분배, 수용 기준 검수 | 제품 코드 작성 금지, 결정 확정 금지(Owner 승인 필요) |
 | Architect agent | `.claude/agents/architect.md` | 아키텍처·기술 스택·서비스 경계·데이터/보안 아키텍처, 기술 ADR, PR 아키텍처 리뷰 | 구현 코드 작성 금지, 제품 우선순위 결정 금지, ADR 확정은 Owner 승인 필요 |
 | Dev agent | `.claude/agents/dev.md` | 구현, 테스트, 보안 셀프체크, 인프라 코드 | 스펙/ADR 범위 밖 변경 금지 |
-| Design agent | `.claude/agents/design.md` | IA, 와이어프레임, 디자인 토큰, UI 컴포넌트 스펙, 접근성 | 비즈니스 로직 변경 금지 |
+| Design agent | `.claude/agents/design.md` | **디자인 시스템 소유·발전**(토큰·컴포넌트·가이드라인), IA, 와이어프레임, UI 스펙, 접근성, UI PR 디자인 리뷰 | 비즈니스 로직 변경 금지 |
 
 Duet = Owner ↔ PM agent(제품) · Architect agent(기술) 간 비동기 의사결정 루프. PM과 Architect의 의견이 다르면 양측 근거를 병기해 Owner가 결정한다. 채널: `docs/pm/DUET.md` (Phase 0), 이후 GitHub Issues 확장 검토(ADR-0005).
 
@@ -30,7 +30,7 @@ Owner 지시 없이 실행되는 세션(스케줄/트리거)은 아래 순서를
 2. **Plan** — `pm` 에이전트 호출: 답변 반영, 백로그 갱신, 이번 런에서 수행할 작업(최대 2개) 선정 및 작업 브리프(범위·AC) 작성.
    `architect` 에이전트 호출: 브리프에 기술 제약·설계 섹션 추가, 필요한 ADR 확인.
 3. **Build** — 브리프에 따라 `dev` / `design` 에이전트 호출. 각 작업은 별도 브랜치 → PR.
-4. **Review** — `architect`가 아키텍처·보안 적합성, `pm`이 수용 기준(AC)을 검수. 어느 한쪽이라도 미충족 시 1회 재작업.
+4. **Review** — `architect`가 아키텍처·보안 적합성, `pm`이 수용 기준(AC), UI 변경 시 `design`이 디자인 시스템 적합성을 검수. 어느 한쪽이라도 미충족 시 1회 재작업.
 5. **Report** — PR 본문(요약·근거·리스크·Owner 확인 필요 사항), `docs/pm/RUNLOG.md` 추가, 새 결정 필요 사항은 `DUET.md`에 등록.
 
 ### 정지 조건 (하나라도 해당하면 계획/보고만 하고 구현하지 않는다)
@@ -61,6 +61,7 @@ Owner 지시 없이 실행되는 세션(스케줄/트리거)은 아래 순서를
 | `docs/architecture/` | 아키텍처 개요·제안서(AP-xxx) | Architect |
 | `docs/adr/` | Architecture Decision Records | Architect 초안, Owner 승인 |
 | `docs/security/BASELINE.md` | 위협 모델·보안 통제 | Architect/Dev |
+| `docs/design/` | 디자인 컨셉·디자인 시스템 가이드라인 | Design |
 
 ## 6. 커밋/PR 규칙
 
