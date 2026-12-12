@@ -73,3 +73,35 @@ Queue/Cron ─────────▶ Sync worker ────────�
 - 모든 진입점이 같은 `packages/core`를 거치므로 권한·검증 로직이 한 곳에 있다.
 - Ontology는 사용자별 Durable Object에 저장하고 Worker→DO 호출은 서버 내부 RPC로 한정(브라우저 직접 접근 불가).
 - 향후 RSC 도입 검토 시 별도 ADR(조건: 프레임워크 보안 패치 체계, 인증 middleware 적용 가능성 검증).
+
+## 7. 보충: API 계층에 Hono를 쓰는 이유 (2026-12-12 Owner 질의)
+
+**결론: Workers 네이티브 + Web Standards + 보안 middleware 내장 + 공급망 최소(의존성 0)를 동시에 만족하는 후보가 Hono뿐이다. 단, v5가 2026-12-08 출시되어 메이저 버전 선택은 스캐폴딩 시점에 재확인한다.**
+
+| 후보 | 설치 패키지 수¹ | 12개월 릴리스 | Workers 적합성 | 외부 클라이언트(에이전트·MCP) 적합성 | 평가 |
+|---|---|---|---|---|---|
+| **Hono** | **1** (OpenAPI 포함 7) | 75 | 네이티브(Web Standards) | REST + OpenAPI(@hono/zod-openapi) + 타입 RPC(hono/client) | **권고** |
+| itty-router | 1 | 2 | 네이티브 | 라우팅만 제공, 보안 middleware 직접 구현 | 기능 부족 |
+| oRPC | 17 | 51 | 가능 | RPC + OpenAPI 지원 | 차순위 후보 |
+| tRPC | 22 | 88 | 가능 | TS 클라이언트 전용 RPC, 표준 REST/OpenAPI 아님 | 외부 클라이언트 부적합 |
+| Elysia | 17 | 14 | Bun 최적화, Workers는 부차 | 가능 | 런타임 불일치 |
+| Express 5 | 65 | 3 | Node `http` 기반 → 호환 계층 필요(확인 필요) | 가능 | 런타임 불일치 |
+| Fastify | 48 | 27 | Node 기반 | 가능 | 런타임 불일치 |
+| NestJS | 22+ | 58 | Node 기반, 무거움 | 가능 | 과설계 |
+| React Router resource route만 사용 | 0 | — | 네이티브 | 가능하나 API가 UI 프레임워크에 결합 | 이식성 저하 |
+
+¹ `npm install --package-lock-only` 기준(2026-12-12).
+
+### Hono 선택 근거
+1. **보안 middleware 내장**: `secure-headers`, `csrf`, `cors`, `body-limit`, `ip-restriction`, `jwt`/`jwk`, `bearer-auth`, `request-id`, `timeout`, `validator` — BASELINE SEC-05/06/07/10을 외부 패키지 없이 구현 가능.
+2. **공급망 최소**: 런타임 의존성 0(설치 패키지 1).
+3. **Web Standards**: 같은 코드가 Workers·Node·Deno·Bun에서 동작 → 미래성·이식성.
+4. **다중 클라이언트**: REST + OpenAPI 문서 자동화로 비서 에이전트·MCP·외부 앱이 같은 API 사용, 웹 UI는 `hono/client`로 타입 공유.
+5. **테스트**: `hono/testing`, `app.request()`로 네트워크 없이 테스트.
+
+### 리스크와 대응
+| 리스크 | 대응 |
+|---|---|
+| v5.0.0 출시 직후(2026-12-08), 공식 middleware 패키지 호환 미확인 | 스캐폴딩 시 v5 + @hono/* 호환 확인, 미흡하면 4.13.x로 시작 후 업그레이드 |
+| npm publish 권한자 1명(bus factor) | lockfile 고정, 의존 API를 Web Standards 범위로 한정 → 교체 비용 낮게 유지 |
+| 구조 규칙(DI 등) 미제공 | 진입점은 얇게, 로직은 `packages/core` 규칙으로 보완 |
