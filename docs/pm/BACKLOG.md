@@ -27,8 +27,8 @@
 |---|---|---|---|---|---|
 | HP-101 | 포트폴리오 IA·콘텐츠 인벤토리 | PM + design | P0 | Blocked | D-004 |
 | HP-102 | 콘텐츠 모델(MDX) 및 페이지 템플릿 | dev | P0 | Blocked | HP-003, HP-101 |
-| HP-103 | 공개 홈 RPG 월드(월드맵·파티·퀘스트 로그) + 빠른 보기(Instrument) 구현 | dev + design | P0 | Blocked | HP-102, HP-012 |
-| HP-107 | Quest 아트 에셋: 오리지널 스프라이트 세트·맵 타일·서체 서브셋, 모션 가이드 | design | P1 | Ready | D-011 |
+| HP-103 | 공개 홈 비즈니스 RPG(타이틀·캐릭터 시트·스킬 트리·파티·퀘스트 저널) + 빠른 보기(Instrument) 구현 | dev + design | P0 | Blocked | HP-102, HP-012 |
+| HP-107 | Quest 실사 에셋: 키 아트·Owner 인물·에이전트 초상·사례 이미지 제작 가이드와 확보, 모션 가이드 | design | P1 | Blocked | D-012 |
 | HP-104 | SEO·OG 이미지·sitemap·RSS | dev | P1 | Blocked | HP-103 |
 | HP-105 | Contact 폼 스팸 방어(Turnstile) + 알림 | dev | P1 | Blocked | HP-103 |
 | HP-106 | 커스텀 도메인 연결 | Owner + dev | P0 | Blocked | D-003 |
