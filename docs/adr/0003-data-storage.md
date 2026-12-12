@@ -3,6 +3,8 @@
 - 상태: **Proposed** — Owner 결정 대기(D-006, Phase 2 착수 전)
 - 일자: 2026-12-12
 
+> **재검토 중 (2026-12-12)**: Owner 기준 변경(엔터프라이즈 표준 구성)에 따라 v3 제안이 나왔다. [`docs/pm/analysis/D-001-v3-enterprise.md`](../pm/analysis/D-001-v3-enterprise.md) 결정 후 이 ADR을 갱신 또는 대체한다.
+
 ## 결론 (PM 권고)
 전역 데이터와 사용자 데이터를 물리적으로 분리한다. **사용자별 Durable Object(SQLite 스토리지)** 를 개인 Ontology의 저장 단위로 사용해 테넌트 격리를 구조적으로 보장한다.
 

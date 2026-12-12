@@ -4,6 +4,8 @@
 - 일자: 2026-12-12
 - 결정자: Owner (PM 초안)
 
+> **재검토 중 (2026-12-12)**: Owner 기준 변경(엔터프라이즈 표준 구성)에 따라 v3 제안이 나왔다. [`docs/pm/analysis/D-001-v3-enterprise.md`](../pm/analysis/D-001-v3-enterprise.md) 결정 후 이 ADR을 갱신 또는 대체한다.
+
 ## 결론 (PM 권고)
 TypeScript(strict) 단일 언어로, **React Router(framework mode) + Hono**를 **단일 Cloudflare Worker**에 배포한다.
 포트폴리오 페이지는 prerender(정적 생성), 플랫폼 영역은 SSR + 클라이언트 전환으로 운영한다.

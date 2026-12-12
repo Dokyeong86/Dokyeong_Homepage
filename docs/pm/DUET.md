@@ -6,6 +6,10 @@
 ## Open
 
 ### D-001 애플리케이션 기술 스택 (→ ADR-0002) · 막는 작업: HP-002, HP-003, HP-005
+**PM 권고 v3 (2026-12-12, Owner 기준 변경 반영): Cloudflare 엣지 + Java 25/Spring Boot + PostgreSQL + Next.js(UI·BFF) + OIDC, OCI 컨테이너 실행** — [`analysis/D-001-v3-enterprise.md`](analysis/D-001-v3-enterprise.md)
+
+<details><summary>이전 권고 v2 (비교용)</summary>
+
 **PM 권고: A — TypeScript + React Router(framework mode) + Hono, 단일 Cloudflare Worker**
 
 > 2026-12-12 Owner 기준(강력함·보안·범용성·미래성) 반영 평가: [`analysis/D-001-stack-evaluation.md`](analysis/D-001-stack-evaluation.md) — 계층 분리 원칙(v2) 추가, 결정 필요 4개 항목
@@ -23,6 +27,8 @@
 - 공통: 언어 TypeScript(strict), 검증 Zod, ORM Drizzle, 테스트 Vitest(+Workers pool) / Playwright, 패키지 매니저 pnpm.
 - Legacy는 더미 데이터(예: 홍길동 이력) 중심이라 B의 재사용 이점은 제한적이라고 판단.
 - 2026-12-12 npm 기준 최신: react-router 8.5.x, hono 5.0.x, @cloudflare/vite-plugin 2.0.x, next 16.5.x, @opennextjs/cloudflare 1.21.x, astro 7.5.x. 스캐폴딩 시 호환성 재확인.
+
+</details>
 
 **Owner 답변:**
 

@@ -3,6 +3,8 @@
 - 상태: **Proposed** — Owner 결정 대기(D-007, Phase 2 착수 전)
 - 일자: 2026-12-12
 
+> **재검토 중 (2026-12-12)**: Owner 기준 변경(엔터프라이즈 표준 구성)에 따라 v3 제안이 나왔다. [`docs/pm/analysis/D-001-v3-enterprise.md`](../pm/analysis/D-001-v3-enterprise.md) 결정 후 이 ADR을 갱신 또는 대체한다.
+
 ## 결론 (PM 권고)
 - 사용자 인증: **Better Auth**(자체 호스팅, D1) + **Passkey(WebAuthn)** + Google/GitHub OAuth 로그인.
 - 관리자·preview 환경: Cloudflare Access(Zero Trust)로 추가 보호.

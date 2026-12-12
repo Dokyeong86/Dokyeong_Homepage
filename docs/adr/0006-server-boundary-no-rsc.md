@@ -5,6 +5,8 @@
 - 결정자: Owner (PM 초안)
 - 관련: ADR-0002(스택), ADR-0003(데이터), `docs/pm/analysis/D-001-stack-evaluation.md`
 
+> **재검토 중 (2026-12-12)**: Owner 기준 변경(엔터프라이즈 표준 구성)에 따라 v3 제안이 나왔다. [`docs/pm/analysis/D-001-v3-enterprise.md`](../pm/analysis/D-001-v3-enterprise.md) 결정 후 이 ADR을 갱신 또는 대체한다.
+
 ## 1. 결론
 UI→서버 데이터 경계는 **React Router `loader`/`action`(표준 Web Request)** 과 **Hono API**로 구성하고, 둘 다 `packages/core`를 거친다.
 **React Server Components(RSC)와 Server Actions는 도입하지 않고 시작**하며, §6의 재검토 조건이 충족되면 별도 ADR로 부분 도입을 검토한다.
