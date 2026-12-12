@@ -86,6 +86,12 @@
 | D-007 | 인증 방식 (ADR-0004) | Phase 2 착수 전 | Better Auth(자체 호스팅) + Passkey + Google/GitHub OAuth, 관리자 영역은 Cloudflare Access 추가 |
 | D-008 | 첫 3rd-party 커넥터 우선순위 | Phase 3 착수 전 | Google Calendar, GitHub 우선(Restricted scope 회피), Gmail은 앱 심사 요건 확인 후 |
 
+
+### Queued 추가 (2026-12-12, Orchestrator)
+| ID | 주제 | 필요 시점 | 권고 |
+|---|---|---|---|
+| D-015 | 공개 홈 SPEC-001 결정 O-1~O-9 (`docs/specs/SPEC-001-public-home.md` §8) | HP-103b 착수 전 | O-3 빠른 보기 경로 `/cv`, O-7 canonical `/quests/[slug]`은 가역 항목이라 권고안으로 진행. 나머지(콘텐츠 원천·언어·분석 도구·Contact 폼·연차/지역 공개 등)는 D-004·D-005와 함께 결정 |
+
 ## Resolved
 
 | ID | 결정 | 일자 | 반영 위치 |

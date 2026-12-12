@@ -28,7 +28,8 @@
 |---|---|---|---|---|---|
 | HP-101 | 포트폴리오 IA·콘텐츠 인벤토리 | PM + design | P0 | Blocked | D-004 |
 | HP-102 | 콘텐츠 모델(MDX) 및 페이지 템플릿 | dev | P0 | Blocked | HP-003, HP-101 |
-| HP-103 | 공개 홈 비즈니스 RPG(타이틀·캐릭터 시트·스킬 트리·파티·퀘스트 저널) + 빠른 보기(Instrument) 구현 | dev + design | P0 | Blocked | HP-102, HP-012, HP-107, HP-108(1단계) |
+| HP-103a | 공개 홈 골격·검증: 라우트(SSG), Quest/빠른 보기(`/cv`) 전환, 콘텐츠 스키마 검증(스킬 해금 규칙, `{{TBD:}}` 차단), 접근성·모션 일시정지 — SPEC-001 AC 기준 | dev + design | P0 | Blocked | HP-003, HP-012 |
+| HP-103b | 공개 홈 실콘텐츠 반영 | dev + PM | P0 | Blocked | D-004, D-015, HP-103a |
 | HP-107 | Quest 에셋 v1: 「별이 빛나는 밤」 오마주 키 아트(자체 생성), Owner 3D 해달 캐릭터, 에이전트 3D 동물 4종, 출처 기록, 모션 가이드 | design (+ orchestrator 렌더: headless Chromium + three.js, 생성형 키 아트) | P1 | In Progress (Run #3) | D-012 ✅, D-014(가역 — 기본안으로 진행) |
 | HP-108 | 공개 홈 3D 표현 방식: 1단계 **정적 렌더 이미지**(빌드 타임 생성, AVIF/WebP), 2단계 라이브 WebGL은 선택·별도 ADR(CSP·번들·LCP·`prefers-reduced-motion`·저사양 대체) | architect(ADR) + design | P1 | Ready | D-012 ✅, CONCEPT §10.3 |
 | HP-109 | 에셋 출처·라이선스 기록부(`docs/design/assets/PROVENANCE.md`): 생성 방식·시드·도구 버전·외부 소스 유무, 퍼블릭 도메인 판단 근거(확인 필요 항목 표기) | design | P1 | In Progress (Run #3, HP-107과 함께) | HP-107 |
