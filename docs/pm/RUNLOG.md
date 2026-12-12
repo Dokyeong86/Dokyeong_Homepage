@@ -2,6 +2,16 @@
 
 > PM agent 실행 기록(append-only). 최신 항목이 위.
 
+## 2026-12-12 — Duet 세션 (Run #2, Owner 대화)
+
+**결론**: Cloudflare 우선·L1 하이브리드·균형 원칙 확정. Owner 제안(Rust 단일 백엔드)에 Architect 동의 의견, 확정 대기.
+
+| 항목 | 내용 |
+|---|---|
+| 주요 사실 | workers-rs 0.9.0(RPC 실험적, Hyperdrive Rust 예제 미확인) → Rust 서비스는 Cloudflare Containers(네이티브)로 실행, 앞단 TS Gateway Worker |
+| 신규 문서 | `docs/architecture/proposals/AP-002-rust-cloudflare-first-balance.md` |
+| 다음 | 언어 구성·균형 원칙 확인 → HP-011(ADR 정리) → HP-002/003 |
+
 ## 2026-12-12 — Duet 세션 (Run #1, Owner 대화)
 
 **결론**: 스택 방향 v3 및 마이크로서비스 확정, Architect agent 신설. 백엔드 언어·실행 기반·PC 연산 활용은 AP-001로 Owner 결정 대기.

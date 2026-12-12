@@ -6,16 +6,20 @@
 ## Open
 
 ### D-001 애플리케이션 기술 스택 (→ ADR-0002) · 막는 작업: HP-002, HP-003, HP-005
-**현황 (2026-12-12)**: v3 방향(엔터프라이즈 표준 구성)·마이크로서비스 구조는 Owner 확정 → Resolved 참조. 남은 세부 결정은 Architect 제안서 [`../architecture/proposals/AP-001-backend-microservices-local-compute.md`](../architecture/proposals/AP-001-backend-microservices-local-compute.md):
+**현황 (2026-12-12, 2차)**: v3 방향·마이크로서비스·Cloudflare 우선·L1 하이브리드는 확정(Resolved). 남은 확인 2건 — Architect 제안서 [`../architecture/proposals/AP-002-rust-cloudflare-first-balance.md`](../architecture/proposals/AP-002-rust-cloudflare-first-balance.md):
 
 | # | 결정 항목 | Architect 권고 |
 |---|---|---|
-| 1 | 백엔드 언어 | Go 기본 + Rust 지정 컴포넌트(Ontology 엔진 코어, 토큰 금고) |
-| 2 | 실행 기반 | 관리형 Kubernetes(서울 리전) + Cloudflare 엣지(DNS·WAF·Tunnel·Zero Trust) |
-| 3 | 사용자 PC 연산 | L1 하이브리드: 웹 유지 + 선택형 데스크톱 컴패니언(Tauri) |
-| 4 | 프론트엔드 | Next.js(UI·BFF 한정) — v3 권고 유지 |
+| 1 | 언어 구성 | Rust 단일 백엔드 + TypeScript(웹 UI·데스크톱 UI·Cloudflare Gateway Worker) |
+| 2 | 장기/단기 균형 원칙 | 지금 고정(언어·계약·인증 표준·데이터 소유·Ontology 모델·보안·관측성·이식성) / 최소 구현(배포 단위·환경·데스크톱) / 트리거 기반 연기(AWS·Kafka·메시·그래프 DB) |
 
-PM 관점 의견: 언어 2종 + Kubernetes + 데스크톱 클라이언트로 운영 범위가 커진다. 데스크톱 컴패니언은 Phase 4 이후 PoC로 두고, Phase 0~2는 웹 + Go 서비스로 범위를 제한할 것을 제안.
+PM 관점 의견: Phase 1 포트폴리오를 백엔드 없이 먼저 공개하는 순서에 동의. Rust 서비스는 Phase 2부터 도입되므로 Phase 0~1 일정에는 영향 없음.
+
+<details><summary>AP-001 권고(Go 기본 + Rust 지정) — AP-002로 대체</summary>
+
+AP-001: [`../architecture/proposals/AP-001-backend-microservices-local-compute.md`](../architecture/proposals/AP-001-backend-microservices-local-compute.md)
+
+</details>
 
 <details><summary>v3 권고 원문 (Java/Spring 기반, 백엔드 언어는 재검토로 대체)</summary>
 
@@ -120,3 +124,6 @@ PM 관점 의견: 언어 2종 + Kubernetes + 데스크톱 클라이언트로 운
 | D-001a | 스택 방향 v3(엔터프라이즈 표준 구성: 보안·안정성·확장성 우선) 동의 | 2026-12-12 | analysis/D-001-v3-enterprise.md |
 | D-001b | 구조는 마이크로서비스 | 2026-12-12 | AP-001 §2 |
 | D-010 | Architect agent를 PM과 독립 구성 | 2026-12-12 | `.claude/agents/architect.md`, CLAUDE.md §2 |
+| D-001c | 실행 환경 Cloudflare 우선, 향후 AWS 이전 검토(포트폴리오 → 본격 서비스 대응) | 2026-12-12 | AP-002 §2 |
+| D-001d | 사용자 PC 연산 L1 하이브리드 | 2026-12-12 | AP-001 §3 |
+| D-001e | 장기 지향 + 단계적 균형을 설계 원칙으로 | 2026-12-12 | AP-002 §3 |
