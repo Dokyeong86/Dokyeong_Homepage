@@ -1,0 +1,58 @@
+# Quest 에셋 출처·라이선스 기록부 (HP-107, HP-109)
+
+> 2026-12-12 생성. 모든 에셋은 이 저장소의 소스(`src/`)로 **재현 가능**하다(시드 고정). 외부 이미지·사진·원작 복제본은 사용하지 않았다.
+
+## 1. 요약
+
+| 파일 | 내용 | 크기 | 생성 방법 | 라이선스·권리 | 표기 |
+|---|---|---|---|---|---|
+| `otter.webp` | Owner 아바타 — 3D 해달 (Product Strategist, 블루 스카프, 지표 태블릿) | 42.5 KB | three.js 0.187.0 기본 도형 모델링 → 헤드리스 Chromium(SwiftShader) 렌더 | 프로젝트 자체 제작 | "Owner 아바타" |
+| `owl.webp` | Scribe — PM Agent (올빼미, 금테 안경, 두루마리) | 44.6 KB | 동일 | 자체 제작 | "AI 에이전트 캐릭터" |
+| `beaver.webp` | Builder — Architect Agent (비버, 안전모, 설계도) | 36.1 KB | 동일 | 자체 제작 | "AI 에이전트 캐릭터" |
+| `redpanda.webp` | Smith — Dev Agent (레서판다, 고글, 망치) | 48.2 KB | 동일 | 자체 제작 | "AI 에이전트 캐릭터" |
+| `rabbit.webp` | Painter — Design Agent (토끼, 베레모, 붓·팔레트) | 34.8 KB | 동일 | 자체 제작 | "AI 에이전트 캐릭터" |
+| `starry.webp` | 키 아트 — 「별이 빛나는 밤」 오마주: 업무 지구 스카이라인, 사이프러스 자리에 첨탑 빌딩 | 724.3 KB (2400×1350) | Canvas 2D 흐름장(flow field) 붓 터치 약 10만 획, 시드 1889 | 자체 제작. 참조 원작: 빈센트 반 고흐, 「별이 빛나는 밤」(1889) — 작가 사후 70년 경과로 퍼블릭 도메인. 원작 **사진 복제본은 사용하지 않음**(복제 사진 권리는 국가별로 다를 수 있어 회피) | "반 고흐 「별이 빛나는 밤」(1889) 생성형 오마주" |
+
+## 2. SHA-256
+
+| 해시 | 파일 |
+|---|---|
+| 92ec7600e6255b068b94fffcc60d6e81cc9ead444647f47a69ad775cf9114368 | beaver.webp |
+| c046a5022319991cf50c68d0ab265e630e3fd69c5eb43ce525e8d6580a900a27 | otter.webp |
+| cbd892fb0b45668c7bb3da69f141dd7e9a4ef94f4427f50a7bb86992423533bf | owl.webp |
+| 92bb881650d3edd73f896dd9340ca4b15aa822a92374e74b3c90190920d8c483 | rabbit.webp |
+| 9c8ac2848d620a888b6bcf06bfdae81e0edcd6fd48941cd47a06c63f3323072d | redpanda.webp |
+| d7051f2674f777a002d9591443983ff3d75b848ee422d11c5ec803d41f3d6fee | starry.webp |
+
+## 3. 재현 방법
+
+```
+# 임시 폴더에서 (저장소 밖)
+npm i three@0.187.0 --ignore-scripts
+cp <repo>/docs/design/assets/quest/src/* .
+python3 -m http.server 8765 --bind 127.0.0.1 &     # ES module import를 위해 로컬 서버 필요
+node shoot.cjs otter owl beaver redpanda rabbit      # out/*.png (1024×1280, 투명 배경)
+node conv.cjs                                        # 여백 트림 → 800×1000 WebP (q 0.88)
+node paint.cjs                                       # out/starry.webp (2400×1350, q 0.86)
+```
+
+| 소스 | 역할 |
+|---|---|
+| `src/chars.js` | 캐릭터 5종 모델(구·캡슐·원뿔·토러스·라운드 박스 조합), 재질(MeshPhysical: roughness 0.62, clearcoat 0.25, sheen 0.5 — 소프트 비닐 토이 질감) |
+| `src/render.html` | 공통 조명(키: 따뜻한 달빛 #FFE2A0 좌상단, 림: #7088FF 우후방, 반구광), 카메라(FOV 26°, 정면 약간 위), ACES 톤매핑 |
+| `src/starry.html` | 흐름장 페인팅: 소용돌이 3개, 달·별 후광 회전장, 스카이라인·첨탑, 시드 1889 |
+| `src/shoot.cjs`, `conv.cjs`, `paint.cjs`, `sheet.*` | Playwright 렌더·변환·미리보기 시트 |
+
+## 4. 원칙 준수 점검
+
+| 원칙 (CONCEPT §10.2) | 결과 |
+|---|---|
+| 실제 인물은 Owner 본인만 | Owner도 해달 아바타로 대체(Owner 결정 D-012) → 실존 인물 이미지 0건 |
+| 기존 게임·브랜드 캐릭터 모방 금지 | 기본 도형 조합의 자체 디자인. Rust 공식 마스코트(게)와 혼동을 피해 Dev 캐릭터는 레서판다 |
+| 가상 캐릭터 표기 | 랜딩 파티 카드에 "AI 에이전트 캐릭터" 라벨 |
+| 실존 기업 로고·간판 노출 금지 | 스카이라인은 일반 건물 실루엣, 로고 없음 |
+| 성능 | 캐릭터 장당 35–48 KB. 키 아트는 Phase 1에서 AVIF·반응형(예: 960/1440/2400w)으로 재인코딩 필요 — 목표 용량은 LCP 측정 후 확정 |
+
+## 5. 후속 (확인 필요)
+- 캐릭터 모션(대기·손 흔들기)은 정적 렌더 시퀀스 또는 라이브 WebGL 중 선택 — ADR-0010 판단 대상.
+- 키 아트 AVIF 인코딩 품질·용량은 실측 후 결정.
