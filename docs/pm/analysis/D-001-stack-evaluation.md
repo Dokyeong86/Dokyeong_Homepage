@@ -50,3 +50,26 @@
 2. UI: A(보안·Cloudflare 적합성) vs B(생태계 범용성) — 실질적 트레이드오프
 3. RSC/Server Actions 미사용으로 시작 원칙 동의 여부
 4. Python 보조 언어 허용 범위
+
+## 6. 보충: "Server Actions 미사용"의 의미 (2026-12-12 Owner 질의)
+
+**결론: DB·Ontology 쓰기/읽기는 모두 서버에서 수행한다. 배제하는 것은 React의 `"use server"` RPC 메커니즘 하나이며, 서버 로직 자체가 아니다.**
+
+| 구분 | React Server Actions (`"use server"`) | 채택안: React Router `loader`/`action` + Hono API |
+|---|---|---|
+| 엔드포인트 | 함수마다 프레임워크가 암묵적으로 생성(ID 기반) | 라우트·API 경로로 명시적 정의 |
+| 클라이언트→서버 입력 | RSC Flight 프로토콜 역직렬화 | 표준 Web `Request`(FormData/JSON) → Zod 검증 |
+| 인증·인가 | 각 함수에 개별 구현 필요(누락 시 공개 호출 가능) | 라우트/API middleware에서 일괄 적용 + 서비스 계층 재검증 |
+| 감사·Rate limit | 함수 단위 적용 어려움 | 경로 단위 적용 용이 |
+
+### 데이터 흐름
+```
+Browser ──Request──▶ React Router loader/action ─┐
+External/Agent ─────▶ Hono API (/api/*) ─────────┼─▶ packages/core (서비스·권한·검증)
+Queue/Cron ─────────▶ Sync worker ───────────────┘          │
+                                                            ├─▶ D1 (계정·연결 메타·감사 로그)
+                                                            └─▶ User DO (RPC) ─▶ Ontology(SQLite)
+```
+- 모든 진입점이 같은 `packages/core`를 거치므로 권한·검증 로직이 한 곳에 있다.
+- Ontology는 사용자별 Durable Object에 저장하고 Worker→DO 호출은 서버 내부 RPC로 한정(브라우저 직접 접근 불가).
+- 향후 RSC 도입 검토 시 별도 ADR(조건: 프레임워크 보안 패치 체계, 인증 middleware 적용 가능성 검증).
