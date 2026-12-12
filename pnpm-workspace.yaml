@@ -1,0 +1,28 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools/*
+
+# --- Supply-chain hardening (SEC-02) ---
+# pnpm 10 blocks dependency lifecycle scripts by default. We keep the allowlist
+# explicitly empty and fail the install if a new dependency wants to run one,
+# so every build script is a reviewed decision (add to onlyBuiltDependencies or
+# ignoredBuiltDependencies in a PR with a reason).
+onlyBuiltDependencies: []
+strictDepBuilds: true
+# Packages whose install scripts are intentionally NOT run (prebuilt binaries are
+# provided through optionalDependencies, so they work without the script).
+ignoredBuiltDependencies: []
+
+# Do not resolve versions published less than 3 days ago (minutes).
+minimumReleaseAge: 4320
+# Refuse a version whose publish trust evidence (provenance / trusted publisher)
+# is weaker than an earlier release of the same package.
+trustPolicy: no-downgrade
+# Reviewed exceptions (exact versions only). Each entry needs a reason:
+# - undici-types@6.21.0: dependency of @types/node@22 (types only, no runtime code); published
+#   without provenance after earlier provenance-attested releases. Remove when @types/node moves on.
+trustPolicyExclude:
+  - undici-types@6.21.0
+# Transitive dependencies may only come from the registry (no git/tarball URLs).
+blockExoticSubdeps: true

@@ -1,0 +1,13 @@
+node_modules
+pnpm-lock.yaml
+dist
+out
+.next
+target
+docs
+CLAUDE.md
+.claude
+packages/design-tokens/src
+*.md
+test-results
+playwright-report

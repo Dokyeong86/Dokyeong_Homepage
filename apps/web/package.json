@@ -1,0 +1,28 @@
+{
+  "name": "@dokyeong/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Surface A portfolio (Next.js App Router, static export). UI + BFF only.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build && node scripts/generate-headers.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "serve:out": "node scripts/serve-static.ts"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3"
+  }
+}

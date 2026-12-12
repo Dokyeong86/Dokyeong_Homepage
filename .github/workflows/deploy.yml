@@ -1,0 +1,61 @@
+# Cloudflare deploy (HP-005 draft). INERT until the Owner completes D-003:
+#   1. repository variable  CLOUDFLARE_DEPLOY_ENABLED = true   (job-level gate: otherwise no step runs)
+#   2. secrets              CLOUDFLARE_API_TOKEN (least privilege: Workers Scripts:Edit, this account only)
+#                           CLOUDFLARE_ACCOUNT_ID
+# If the variable is unset the whole job is skipped. If it is set but a secret is missing, every
+# step after the notice is skipped.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Cloudflare (production)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
+    environment: production
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Secrets cannot be referenced in `if:` directly; expose only a presence flag.
+      HAS_CF_SECRETS: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+      # Exact wrangler version (not in the lockfile yet; see docs/dev/SCAFFOLD.md, HP-005).
+      WRANGLER_VERSION: "4.173.1"
+    steps:
+      - name: Skip notice
+        if: env.HAS_CF_SECRETS != 'true'
+        run: echo "::notice::Cloudflare secrets not configured - deploy skipped (D-003 pending)."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.HAS_CF_SECRETS == 'true'
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: env.HAS_CF_SECRETS == 'true'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.HAS_CF_SECRETS == 'true'
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - if: env.HAS_CF_SECRETS == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: env.HAS_CF_SECRETS == 'true'
+        run: pnpm build
+      - name: Deploy gateway Worker
+        if: env.HAS_CF_SECRETS == 'true'
+        working-directory: apps/gateway
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes "wrangler@${WRANGLER_VERSION}" deploy
+      # Static web (apps/web/out incl. _headers) deployment target (Workers static assets vs Pages)
+      # is decided in HP-005; intentionally not wired yet.

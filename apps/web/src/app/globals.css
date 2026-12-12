@@ -1,0 +1,16 @@
+/* Placeholder styles. Design tokens (packages/design-tokens) are wired in Phase 1 (HP-012/HP-103). */
+:root {
+  color-scheme: light dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+main {
+  max-width: 40rem;
+  margin: 4rem auto;
+  padding: 0 1.5rem;
+  line-height: 1.6;
+}

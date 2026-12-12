@@ -1,0 +1,17 @@
+{
+  "name": "@dokyeong/gateway",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare gateway Worker (routing / auth / rate limit only - no domain logic).",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "6.0.3"
+  }
+}
