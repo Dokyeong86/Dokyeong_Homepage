@@ -16,6 +16,8 @@
 | HP-006 | 보안 헤더 베이스라인 | dev | P0 | Blocked | HP-003 | CSP(nonce), HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy 적용 및 테스트 |
 | HP-007 | PR 템플릿·CODEOWNERS·브랜치 보호 가이드 | dev | P1 | Ready | — | `.github/pull_request_template.md`, CODEOWNERS; 브랜치 보호 설정 절차 문서(Owner 수행) |
 | HP-008 | 디자인 원칙·토큰 v0 | design | P1 | Ready | — | `docs/design/PRINCIPLES.md`, 색·타이포·간격 토큰 초안(라이트/다크), 대비 AA 확인 |
+| HP-010 | Architect agent 정의 및 역할 분리 | PM | P0 | Done | D-010 | `.claude/agents/architect.md`, CLAUDE.md 역할·프로토콜 갱신 |
+| HP-011 | AP-001 결정 후 ADR 정리(0002·0003·0006 갱신, 언어·플랫폼·로컬 연산 ADR 신규) | architect | P0 | Blocked | D-001 | Accepted ADR로 Dev가 스캐폴딩 가능 |
 | HP-009 | 자율 실행 루프 가동 | PM | P0 | Blocked | D-002 | 합의된 주기로 자율 실행, RUNLOG 기록, 정지 조건 동작 확인 |
 
 ## Phase 1 — Portfolio MVP

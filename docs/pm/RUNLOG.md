@@ -2,6 +2,17 @@
 
 > PM agent 실행 기록(append-only). 최신 항목이 위.
 
+## 2026-12-12 — Duet 세션 (Run #1, Owner 대화)
+
+**결론**: 스택 방향 v3 및 마이크로서비스 확정, Architect agent 신설. 백엔드 언어·실행 기반·PC 연산 활용은 AP-001로 Owner 결정 대기.
+
+| 항목 | 내용 |
+|---|---|
+| Owner 결정 | v3 방향 동의, 마이크로서비스, Architect agent 독립 구성 |
+| 신규 문서 | `.claude/agents/architect.md`, `docs/architecture/proposals/AP-001-…` |
+| 주요 사실 | Cloudflare Containers 2026-04 GA이나 내장 오토스케일링 미제공(공식 FAQ) → 마이크로서비스 실행 기반으로 관리형 K8s 권고 |
+| 다음 | D-001 잔여 4개 항목 답변 → HP-011(ADR 정리) → HP-002/003 |
+
 ## 2026-12-12 — Kickoff (Run #0, Owner 지시로 수동 실행)
 
 **결론**: 운영 체계(헌장·에이전트 3종·Duet)와 1차 계획(비전·로드맵·백로그·ADR 초안 5건·보안 베이스라인)을 수립. 구현은 D-001(스택) 결정 전까지 보류.

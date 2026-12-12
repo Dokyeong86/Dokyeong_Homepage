@@ -1,4 +1,4 @@
-# DUET — Owner ↔ PM 결정 큐
+# DUET — Owner ↔ PM · Architect 결정 큐
 
 > 답변 방법: 각 항목의 `Owner 답변`에 한 줄로 적거나(예: "A로 진행"), 채팅으로 답하면 PM이 반영한다.
 > 답변된 항목은 PM이 ADR/백로그에 반영 후 하단 **Resolved**로 옮긴다. 동시에 열린 질문은 5개 이하로 유지한다.
@@ -6,7 +6,22 @@
 ## Open
 
 ### D-001 애플리케이션 기술 스택 (→ ADR-0002) · 막는 작업: HP-002, HP-003, HP-005
+**현황 (2026-12-12)**: v3 방향(엔터프라이즈 표준 구성)·마이크로서비스 구조는 Owner 확정 → Resolved 참조. 남은 세부 결정은 Architect 제안서 [`../architecture/proposals/AP-001-backend-microservices-local-compute.md`](../architecture/proposals/AP-001-backend-microservices-local-compute.md):
+
+| # | 결정 항목 | Architect 권고 |
+|---|---|---|
+| 1 | 백엔드 언어 | Go 기본 + Rust 지정 컴포넌트(Ontology 엔진 코어, 토큰 금고) |
+| 2 | 실행 기반 | 관리형 Kubernetes(서울 리전) + Cloudflare 엣지(DNS·WAF·Tunnel·Zero Trust) |
+| 3 | 사용자 PC 연산 | L1 하이브리드: 웹 유지 + 선택형 데스크톱 컴패니언(Tauri) |
+| 4 | 프론트엔드 | Next.js(UI·BFF 한정) — v3 권고 유지 |
+
+PM 관점 의견: 언어 2종 + Kubernetes + 데스크톱 클라이언트로 운영 범위가 커진다. 데스크톱 컴패니언은 Phase 4 이후 PoC로 두고, Phase 0~2는 웹 + Go 서비스로 범위를 제한할 것을 제안.
+
+<details><summary>v3 권고 원문 (Java/Spring 기반, 백엔드 언어는 재검토로 대체)</summary>
+
 **PM 권고 v3 (2026-12-12, Owner 기준 변경 반영): Cloudflare 엣지 + Java 25/Spring Boot + PostgreSQL + Next.js(UI·BFF) + OIDC, OCI 컨테이너 실행** — [`analysis/D-001-v3-enterprise.md`](analysis/D-001-v3-enterprise.md)
+
+</details>
 
 <details><summary>이전 권고 v2 (비교용)</summary>
 
@@ -102,3 +117,6 @@
 | ID | 결정 | 일자 | 반영 위치 |
 |---|---|---|---|
 | D-000 | 호스팅 Cloudflare, 형상관리 GitHub, Zero-base 재구축, PM/Dev/Design 에이전트 분리 | 2026-12-12 | ADR-0001, CLAUDE.md |
+| D-001a | 스택 방향 v3(엔터프라이즈 표준 구성: 보안·안정성·확장성 우선) 동의 | 2026-12-12 | analysis/D-001-v3-enterprise.md |
+| D-001b | 구조는 마이크로서비스 | 2026-12-12 | AP-001 §2 |
+| D-010 | Architect agent를 PM과 독립 구성 | 2026-12-12 | `.claude/agents/architect.md`, CLAUDE.md §2 |
