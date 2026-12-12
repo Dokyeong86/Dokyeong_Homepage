@@ -1,36 +1,11 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Dokyeong Homepage
 
-## Getting Started
+Owner 포트폴리오 + 개인 Ontology 기반 비서형 플랫폼 (Zero-base 재구축 중, Phase 0).
 
-First, run the development server:
+- 운영 헌장: [`CLAUDE.md`](CLAUDE.md)
+- 비전·로드맵·백로그: [`docs/pm/`](docs/pm/)
+- Owner 결정 요청(Duet): [`docs/pm/DUET.md`](docs/pm/DUET.md)
+- 기술 결정: [`docs/adr/`](docs/adr/)
+- 보안 기준: [`docs/security/BASELINE.md`](docs/security/BASELINE.md)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+> 기존 Next.js/FastAPI 코드는 HP-002에서 `legacy-v0` 태그로 보존 후 제거 예정.
