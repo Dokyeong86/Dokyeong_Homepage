@@ -5,49 +5,17 @@
 
 ## Open
 
-### D-001 애플리케이션 기술 스택 (→ ADR-0002) · 막는 작업: HP-002, HP-003, HP-005
-**현황 (2026-12-12, 2차)**: v3 방향·마이크로서비스·Cloudflare 우선·L1 하이브리드는 확정(Resolved). 남은 확인 2건 — Architect 제안서 [`../architecture/proposals/AP-002-rust-cloudflare-first-balance.md`](../architecture/proposals/AP-002-rust-cloudflare-first-balance.md):
+### D-011 디자인 컨셉 (→ docs/design/CONCEPT.md) · 막는 작업: HP-008, HP-101
+**Design agent 권고: A. Instrument — 정밀 계기처럼, 조용한 표면 위에 정확한 정보만**
 
-| # | 결정 항목 | Architect 권고 |
+| # | 결정 항목 | 권고 |
 |---|---|---|
-| 1 | 언어 구성 | Rust 단일 백엔드 + TypeScript(웹 UI·데스크톱 UI·Cloudflare Gateway Worker) |
-| 2 | 장기/단기 균형 원칙 | 지금 고정(언어·계약·인증 표준·데이터 소유·Ontology 모델·보안·관측성·이식성) / 최소 구현(배포 단위·환경·데스크톱) / 트리거 기반 연기(AWS·Kafka·메시·그래프 DB) |
+| 1 | 컨셉 | A. Instrument (대안: B. Warm Editorial, C. Technical Blueprint) |
+| 2 | 강조색 | Instrument Blue 하나 (`#2440E6` / Dark `#8595FF`) |
+| 3 | 서체 | Pretendard Variable + JetBrains Mono (모두 OFL, 자체 호스팅) |
+| 4 | 기본 테마 | 시스템 설정 따름 |
 
-PM 관점 의견: Phase 1 포트폴리오를 백엔드 없이 먼저 공개하는 순서에 동의. Rust 서비스는 Phase 2부터 도입되므로 Phase 0~1 일정에는 영향 없음.
-
-<details><summary>AP-001 권고(Go 기본 + Rust 지정) — AP-002로 대체</summary>
-
-AP-001: [`../architecture/proposals/AP-001-backend-microservices-local-compute.md`](../architecture/proposals/AP-001-backend-microservices-local-compute.md)
-
-</details>
-
-<details><summary>v3 권고 원문 (Java/Spring 기반, 백엔드 언어는 재검토로 대체)</summary>
-
-**PM 권고 v3 (2026-12-12, Owner 기준 변경 반영): Cloudflare 엣지 + Java 25/Spring Boot + PostgreSQL + Next.js(UI·BFF) + OIDC, OCI 컨테이너 실행** — [`analysis/D-001-v3-enterprise.md`](analysis/D-001-v3-enterprise.md)
-
-</details>
-
-<details><summary>이전 권고 v2 (비교용)</summary>
-
-**PM 권고: A — TypeScript + React Router(framework mode) + Hono, 단일 Cloudflare Worker**
-
-> 2026-12-12 Owner 기준(강력함·보안·범용성·미래성) 반영 평가: [`analysis/D-001-stack-evaluation.md`](analysis/D-001-stack-evaluation.md) — 계층 분리 원칙(v2) 추가, 결정 필요 4개 항목
-> RSC vs 권고안 강점·약점 비교 및 추천 이유: [`../adr/0006-server-boundary-no-rsc.md`](../adr/0006-server-boundary-no-rsc.md)
-
-| 기준 | A. React Router + Hono | B. Next.js + OpenNext(Cloudflare) | C. Astro + React islands + Hono |
-|---|---|---|---|
-| Workers 런타임 적합성 | Cloudflare Vite plugin으로 로컬 개발도 workerd에서 실행 → dev/prod 동작 일치 | 어댑터 경유, Node 호환 레이어 의존, 번들 크기 제한 관리 필요 | 공식 어댑터, 콘텐츠 사이트에 최적 |
-| Portfolio(정적 콘텐츠) | prerender 지원, 충분 | 강함 | 가장 강함 |
-| Platform(로그인 앱·실시간 UI) | loader/action + SPA 전환, 강함 | 강함 | 앱형 UI는 구조가 복잡해짐 |
-| Durable Objects / Agents SDK 결합 | 같은 Worker에서 바인딩 직접 사용 | 가능하나 별도 Worker 분리가 필요할 수 있음(확인 필요) | 가능 |
-| Legacy 재사용 | 낮음 | 중간(기존 Next.js) | 낮음 |
-| 되돌리기 비용 | 중 | 중 | 중 |
-
-- 공통: 언어 TypeScript(strict), 검증 Zod, ORM Drizzle, 테스트 Vitest(+Workers pool) / Playwright, 패키지 매니저 pnpm.
-- Legacy는 더미 데이터(예: 홍길동 이력) 중심이라 B의 재사용 이점은 제한적이라고 판단.
-- 2026-12-12 npm 기준 최신: react-router 8.5.x, hono 5.0.x, @cloudflare/vite-plugin 2.0.x, next 16.5.x, @opennextjs/cloudflare 1.21.x, astro 7.5.x. 스캐폴딩 시 호환성 재확인.
-
-</details>
+컨셉 보드(Design 캔버스, 비공개): https://claude.ai/artifact/JHv7Wob2yH65kStK7grnG8 · 소스 사본: `docs/design/concept-board/`
 
 **Owner 답변:**
 
@@ -127,3 +95,4 @@ AP-001: [`../architecture/proposals/AP-001-backend-microservices-local-compute.m
 | D-001c | 실행 환경 Cloudflare 우선, 향후 AWS 이전 검토(포트폴리오 → 본격 서비스 대응) | 2026-12-12 | AP-002 §2 |
 | D-001d | 사용자 PC 연산 L1 하이브리드 | 2026-12-12 | AP-001 §3 |
 | D-001e | 장기 지향 + 단계적 균형을 설계 원칙으로 | 2026-12-12 | AP-002 §3 |
+| D-001f | 언어 구성 Rust(백엔드) + TypeScript(UI·Cloudflare 연결 계층), AP-002 균형 원칙 전체 동의 | 2026-12-12 | AP-002 → HP-011에서 ADR 반영 |

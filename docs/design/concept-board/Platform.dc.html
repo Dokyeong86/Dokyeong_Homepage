@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Platform workspace — operational instrument</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Pretendard Variable";src:url(/_blob/5d47f19f2df93cc0f8cdb16192ef32a9) format("woff2");font-weight:45 920;font-display:swap}
+body{margin:0;background:#0C0D0F}
+a{color:#8595FF}a:hover{color:#B3BDFF}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.tick{border-left:1px solid #ECECE8;padding-left:10px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.04em;color:#8A8D94;line-height:1.2}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="background: #0C0D0F; color: #ECECE8; font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; min-height: 100%; display: flex; flex-direction: column">
+
+<header style="border-bottom: 1px solid #25272C; padding: 0 24px; min-height: 56px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px">
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="width: 8px; height: 8px; border-radius: 50%; background: {{accent}}"></span>
+<span style="width: 14px; height: 1px; background: #ECECE8"></span>
+<span style="font-size: 17px; font-weight: 620; letter-spacing: -0.02em">dokyeong</span>
+<span class="mono" style="font-size: 12px; color: #8A8D94; margin-left: 12px">/ WORKSPACE</span>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+<span class="mono" style="font-size: 12px; color: #A8AAB0; border: 1px solid #34373D; border-radius: 2px; padding: 6px 10px">DATA · CLOUD (SEOUL) · LOCAL COMPANION OFF</span>
+<span class="mono" style="font-size: 12px; color: #8A8D94">예시 데이터</span>
+</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+
+<aside style="flex: 1 1 240px; max-width: 280px; border-right: 1px solid #25272C; padding: 24px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box">
+<div class="tick">SOURCES</div>
+<sc-for list="{{sources}}" as="s" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 6px; padding-bottom: 16px; border-bottom: 1px solid #25272C">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 7px; height: 7px; border-radius: 50%; box-sizing: border-box; background: {{s.dotBg}}; border: 1px solid {{s.dotBorder}}"></span>
+<span style="font-size: 15px; font-weight: 560">{{s.name}}</span>
+</div>
+<span class="mono" style="font-size: 11px; color: #8A8D94; padding-left: 17px">{{s.meta}}</span>
+<sc-if value="{{s.connectable}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{openReceipt}}" style="align-self: flex-start; margin-left: 17px; margin-top: 4px; height: 36px; padding: 0 14px; border: 1px solid #6B6E75; border-radius: 4px; background: transparent; color: #ECECE8; font-size: 13px">연결 검토</button>
+</sc-if>
+</div>
+</sc-for>
+</aside>
+
+<main style="flex: 999 1 520px; min-width: 0; padding: 40px 48px; display: flex; flex-direction: column; gap: 32px; box-sizing: border-box">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div class="tick">QUERY · 12-15 08:41 KST</div>
+<p style="margin: 0; font-size: 25px; line-height: 1.4; font-weight: 600; letter-spacing: -0.01em">이번 주 고객 미팅 전에 확인할 것을 정리해줘.</p>
+</div>
+<div style="display: flex; flex-direction: column; border-top: 1px solid #25272C">
+<sc-for list="{{answer}}" as="a" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: start; padding: 18px 0; border-bottom: 1px solid #25272C">
+<span style="font-size: 16px; line-height: 1.65; color: {{a.color}}">{{a.text}}</span>
+<sc-if value="{{a.hasSrc}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{a.pick}}" aria-label="출처 {{a.id}} 보기" class="mono" style="min-width: 44px; height: 32px; border-radius: 2px; border: 1px solid {{a.btnBorder}}; background: {{a.btnBg}}; color: #ECECE8; font-size: 12px">[{{a.id}}]</button>
+</sc-if>
+<sc-if value="{{a.unverified}}" hint-placeholder-val="{{ false }}">
+<span class="mono" style="font-size: 11px; color: #E2A63B; border: 1px solid #E2A63B; border-radius: 2px; padding: 6px 8px">UNVERIFIED</span>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #A8AAB0">다음 질문
+<input placeholder="Ontology에 묻기 — 답변에는 항상 출처가 붙습니다" style="height: 48px; border: 1px solid #6B6E75; border-radius: 4px; padding: 0 14px; font: inherit; font-size: 15px; background: #131417; color: #ECECE8">
+</label>
+</main>
+
+<aside style="flex: 1 1 320px; max-width: 380px; border-left: 1px solid #25272C; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; background: #131417">
+<sc-if value="{{showProv}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div class="tick">PROVENANCE</div>
+<sc-for list="{{prov}}" as="p" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid {{p.border}}; border-radius: 4px; background: {{p.bg}}">
+<span class="mono" style="font-size: 11px; color: #A8AAB0">[{{p.id}}] {{p.src}}</span>
+<span style="font-size: 14px; line-height: 1.6">{{p.title}}</span>
+<span class="mono" style="font-size: 11px; color: #8A8D94">{{p.at}}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{receipt}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 0; border: 1px solid #34373D; border-radius: 4px; background: #1A1C20">
+<div style="padding: 18px; border-bottom: 1px dashed #34373D; display: flex; flex-direction: column; gap: 6px">
+<span class="mono" style="font-size: 11px; color: #8A8D94">ACCESS RECEIPT · 예시</span>
+<span style="font-size: 20px; font-weight: 600">Notion 연결</span>
+</div>
+<sc-for list="{{receiptRows}}" as="r" hint-placeholder-count="6">
+<div style="padding: 12px 18px; border-bottom: 1px solid #25272C; display: flex; flex-direction: column; gap: 4px">
+<span class="mono" style="font-size: 11px; color: #8A8D94">{{r.k}}</span>
+<span style="font-size: 14px; line-height: 1.55">{{r.v}}</span>
+</div>
+</sc-for>
+<div style="padding: 16px 18px; display: flex; gap: 12px; flex-wrap: wrap">
+<button onClick="{{closeReceipt}}" style="height: 44px; padding: 0 18px; border: 0; border-radius: 4px; background: {{accent}}; color: #0C0D0F; font-size: 14px; font-weight: 600">승인하고 연결</button>
+<button onClick="{{closeReceipt}}" style="height: 44px; padding: 0 18px; border: 1px solid #6B6E75; border-radius: 4px; background: transparent; color: #ECECE8; font-size: 14px">취소</button>
+</div>
+</div>
+</sc-if>
+</aside>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8595FF","options":["#8595FF","#ECECE8","#5FB3CF"]},"$preview":{"width":1440,"height":800}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { sel: 1, receipt: false }; }
+renderVals() {
+const accent = this.props.accent ?? '#8595FF';
+const sel = this.state.sel;
+const rows = [
+{ id: 1, text: '목요일 10:00에 [고객사 A] 데모 미팅이 있습니다. 참석자는 3명입니다.' },
+{ id: 2, text: '이 고객과 관련된 이슈 2건이 아직 열려 있습니다: 내보내기 오류, 권한 요청.' },
+{ id: 3, text: '지난 미팅 메모에 설치 환경 요건에 대한 질문이 답변 없이 남아 있습니다.' },
+{ id: 0, text: '고객 측 참석자가 바뀔 수 있다는 언급은 연결된 소스에서 확인되지 않았습니다.' }
+];
+return {
+accent,
+showProv: !this.state.receipt,
+receipt: this.state.receipt,
+openReceipt: () => this.setState({ receipt: true }),
+closeReceipt: () => this.setState({ receipt: false }),
+sources: [
+{ name: 'Google Calendar', meta: 'READ-ONLY · SYNCED 09:12', dotBg: '#4CC38A', dotBorder: '#4CC38A', connectable: false },
+{ name: 'GitHub', meta: 'READ-ONLY · SYNCED 09:10', dotBg: '#4CC38A', dotBorder: '#4CC38A', connectable: false },
+{ name: 'Notion', meta: 'NOT CONNECTED', dotBg: 'transparent', dotBorder: '#8A8D94', connectable: true },
+{ name: 'Gmail', meta: 'NOT CONNECTED · 앱 심사 요건 확인 중', dotBg: 'transparent', dotBorder: '#8A8D94', connectable: false }
+],
+answer: rows.map((r) => ({
+id: r.id, text: r.text,
+hasSrc: r.id > 0, unverified: r.id === 0,
+color: r.id === 0 ? '#A8AAB0' : '#ECECE8',
+btnBorder: sel === r.id ? accent : '#34373D',
+btnBg: sel === r.id ? '#1A1F3D' : 'transparent',
+pick: () => this.setState({ sel: r.id, receipt: false })
+})),
+prov: [
+{ id: 1, src: 'CALENDAR · EVENT', title: '[고객사 A] 제품 데모', at: '2026-12-17 10:00 KST · 참석자 3' },
+{ id: 2, src: 'GITHUB · ISSUES', title: '내보내기 오류 / 권한 요청 — open 2', at: 'UPDATED 2026-12-14 18:20 KST' },
+{ id: 3, src: 'CALENDAR · EVENT NOTE', title: '설치 환경 요건 문의 — 후속 답변 없음', at: '2026-12-10 15:00 KST' }
+].map((p) => ({ ...p, border: sel === p.id ? accent : '#25272C', bg: sel === p.id ? '#1A1F3D' : 'transparent' })),
+receiptRows: [
+{ k: '요청 권한', v: '내가 선택한 페이지만 읽기 (읽기 전용)' },
+{ k: '저장하는 데이터', v: '페이지 제목, 본문 텍스트, 수정 시각' },
+{ k: '저장하지 않는 데이터', v: '첨부 파일 원본, 댓글 작성자 정보' },
+{ k: '보관', v: '연결 해제 시 원본·파생 데이터 삭제' },
+{ k: '보호', v: '토큰은 암호화 후 별도 금고에 저장, 화면에 노출되지 않음' },
+{ k: '처리 위치', v: '클라우드(서울) · 로컬 컴패니언 선택 가능' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

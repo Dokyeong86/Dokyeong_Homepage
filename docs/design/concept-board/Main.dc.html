@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Instrument — concept and tokens</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Pretendard Variable";src:url(/_blob/5d47f19f2df93cc0f8cdb16192ef32a9) format("woff2");font-weight:45 920;font-display:swap}
+body{margin:0;background:#FAFAF8}
+a{color:#2440E6}a:hover{color:#1A2FB0}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.tick{border-left:1px solid #111214;padding-left:10px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.04em;color:#686B72;line-height:1.2}
+</style>
+</helmet>
+<div style="background: #FAFAF8; color: #111214; font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; min-height: 100%">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 48px 120px; box-sizing: border-box; display: flex; flex-direction: column; gap: 96px">
+
+<header style="display: flex; flex-direction: column; gap: 28px; border-bottom: 1px solid #E3E3DE; padding-bottom: 64px">
+<div class="tick">00 · DESIGN CONCEPT · v0.1 · 2026-12-12</div>
+<h1 style="margin: 0; font-size: 96px; line-height: 1; font-weight: 640; letter-spacing: -0.035em">Instrument</h1>
+<p style="margin: 0; font-size: 25px; line-height: 1.5; font-weight: 420; color: #45474D; max-width: 34em">정밀 계기처럼, 조용한 표면 위에 정확한 정보만 남긴다. 장식을 빼고 위계는 타이포그래피와 여백과 1px 선으로만 만든다.</p>
+<div style="display: flex; gap: 32px; flex-wrap: wrap">
+<div class="tick">SURFACE A · PORTFOLIO — EDITORIAL INSTRUMENT</div>
+<div class="tick">SURFACE B · PLATFORM — OPERATIONAL INSTRUMENT</div>
+</div>
+</header>
+
+<section style="display: flex; flex-direction: column; gap: 32px">
+<div class="tick">01 · PRINCIPLES</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px">
+<sc-for list="{{principles}}" as="p" hint-placeholder-count="7">
+<div style="display: grid; grid-template-columns: 48px 1fr; gap: 16px; padding: 20px 0; border-top: 1px solid #E3E3DE">
+<span class="mono" style="font-size: 13px; color: #686B72; padding-top: 4px">{{p.no}}</span>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 20px; font-weight: 600; letter-spacing: -0.01em">{{p.title}}</span>
+<span style="font-size: 15px; line-height: 1.65; color: #45474D">{{p.body}}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 32px">
+<div class="tick">02 · SIGNATURE — TICK &amp; NODE</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+<div style="border: 1px solid #E3E3DE; background: #FFFFFF; padding: 32px; display: flex; flex-direction: column; gap: 20px">
+<span style="font-size: 14px; color: #45474D">Tick — 섹션 번호</span>
+<div class="tick" style="font-size: 14px; color: #111214">03 · CASE STUDY</div>
+<span style="font-size: 14px; color: #45474D">Tick — 출처와 시간</span>
+<div class="tick">SRC · CALENDAR · 12-15 10:00 KST</div>
+</div>
+<div style="border: 1px solid #E3E3DE; background: #FFFFFF; padding: 32px; display: flex; flex-direction: column; gap: 20px">
+<span style="font-size: 14px; color: #45474D">Node — 엔티티와 연결</span>
+<div style="display: flex; align-items: center; gap: 0; padding: 12px 0">
+<span style="width: 8px; height: 8px; border-radius: 50%; background: #111214"></span>
+<span style="flex: 1; height: 1px; background: #111214"></span>
+<span style="width: 8px; height: 8px; border-radius: 50%; background: {{accent}}"></span>
+<span style="flex: 1; height: 1px; background: #C9C9C2"></span>
+<span style="width: 8px; height: 8px; border-radius: 50%; border: 1px solid #686B72; box-sizing: border-box"></span>
+</div>
+<span class="mono" style="font-size: 12px; color: #686B72">PERSON — attends → EVENT — mentions → TOPIC</span>
+</div>
+<div style="border: 1px solid #E3E3DE; background: #FFFFFF; padding: 32px; display: flex; flex-direction: column; gap: 20px; justify-content: center">
+<span style="font-size: 14px; color: #45474D">Wordmark (가안)</span>
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 10px; height: 10px; border-radius: 50%; background: {{accent}}"></span>
+<span style="width: 18px; height: 1px; background: #111214"></span>
+<span style="font-size: 34px; font-weight: 620; letter-spacing: -0.03em">dokyeong</span>
+</div>
+<span style="font-size: 13px; color: #686B72">제품 브랜드명은 별도 결정</span>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 32px">
+<div class="tick">03 · COLOR — ONE SIGNAL · CONTRAST MEASURED (WCAG)</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<div style="background: #FAFAF8; border: 1px solid #E3E3DE; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+<span class="mono" style="font-size: 12px; color: #686B72">LIGHT · PAPER</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{light}}" as="c" hint-placeholder-count="8">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="height: 56px; background: {{c.hex}}; border: 1px solid #E3E3DE"></div>
+<span style="font-size: 13px; font-weight: 600">{{c.name}}</span>
+<span class="mono" style="font-size: 11px; color: #686B72">{{c.hex}} · {{c.cr}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="background: #0C0D0F; border: 1px solid #25272C; padding: 28px; display: flex; flex-direction: column; gap: 16px; color: #ECECE8">
+<span class="mono" style="font-size: 12px; color: #8A8D94">DARK · GRAPHITE</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{dark}}" as="c" hint-placeholder-count="8">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="height: 56px; background: {{c.hex}}; border: 1px solid #34373D"></div>
+<span style="font-size: 13px; font-weight: 600">{{c.name}}</span>
+<span class="mono" style="font-size: 11px; color: #8A8D94">{{c.hex}} · {{c.cr}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+<span style="font-size: 14px; color: #45474D">숫자는 페이지 배경 대비 명암비. 모든 텍스트 색 4.5:1 이상, 입력 테두리 3:1 이상. 상태색(성공·주의·위험)은 상태 표시에만 사용.</span>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 32px">
+<div class="tick">04 · TYPE — PRETENDARD VARIABLE + JETBRAINS MONO · SCALE 1.25</div>
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 48px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 0">
+<sc-for list="{{scale}}" as="t" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: 88px 1fr; align-items: baseline; gap: 16px; padding: 14px 0; border-top: 1px solid #E3E3DE">
+<span class="mono" style="font-size: 12px; color: #686B72">{{t.label}}</span>
+<span style="font-size: {{t.size}}; font-weight: {{t.weight}}; line-height: 1.2; letter-spacing: {{t.track}}">{{t.sample}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px; border-left: 1px solid #E3E3DE; padding-left: 32px">
+<span style="font-size: 14px; color: #45474D">Mono — 측정값·출처·시간</span>
+<span class="mono" style="font-size: 31px; font-weight: 500; letter-spacing: -0.02em">0123456789</span>
+<span class="mono" style="font-size: 14px; line-height: 1.7; color: #45474D">p95 latency 182 ms<br>scope calendar.readonly<br>synced 2026-12-12 09:12 KST</span>
+<span style="font-size: 13px; color: #686B72; line-height: 1.6">본문 행간 1.65, 읽기 폭 68ch, 숫자는 고정폭. 서체는 자체 호스팅(외부 폰트 CDN 미사용). 이 보드의 Mono는 미리보기용으로 외부 로드.</span>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 32px">
+<div class="tick">05 · ELEMENTS — HAIRLINE, NOT BOX</div>
+<div style="display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-end; border-top: 1px solid #E3E3DE; padding-top: 32px">
+<button style="height: 44px; padding: 0 20px; border: 0; border-radius: 4px; background: {{accent}}; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600">연결하기</button>
+<button style="height: 44px; padding: 0 20px; border: 1px solid #8C8E95; border-radius: 4px; background: #FFFFFF; color: #111214; font: inherit; font-size: 15px">권한 보기</button>
+<a href="#" style="font-size: 15px; height: 44px; display: inline-flex; align-items: center; text-underline-offset: 4px">출처 열기 →</a>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #45474D; width: 280px">이메일
+<input type="email" placeholder="name@company.com" style="height: 44px; border: 1px solid #8C8E95; border-radius: 4px; padding: 0 12px; font: inherit; font-size: 15px; background: #FFFFFF; color: #111214">
+</label>
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #E3E3DE; border-radius: 2px; background: #FFFFFF">
+<span style="width: 6px; height: 6px; border-radius: 50%; background: #1C7A4A"></span>
+<span class="mono" style="font-size: 12px; color: #45474D">CONNECTED · READ-ONLY · AES-256-GCM</span>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 24px">
+<div class="tick">06 · NOT THIS</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.7; color: #45474D; max-width: 60em">장식용 그라디언트 · 글래스모피즘 · 3D 블롭 · 범용 SaaS 일러스트 · 커스텀 커서 · 패럴랙스와 스크롤 하이재킹 · 둥근 알약 버튼 남발 · 이모지 아이콘 · 의미 없는 배경 애니메이션</p>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#2440E6","options":["#2440E6","#111214","#1C6E8C"]},"$preview":{"width":1440,"height":3000}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+accent: this.props.accent ?? '#2440E6',
+principles: [
+{ no: '01', title: 'Subtraction first', body: '더하기 전에 뺄 것을 찾는다. 남은 요소는 모두 존재 이유를 설명할 수 있어야 한다.' },
+{ no: '02', title: 'One signal', body: '강조색은 하나. 누를 수 있는 것, 현재 상태, 포커스에만 쓴다.' },
+{ no: '03', title: 'Type is the structure', body: '위계는 크기·굵기·자간으로. 카드와 그림자로 위계를 만들지 않는다.' },
+{ no: '04', title: 'Hairline, not box', body: '구획은 1px 선과 여백으로. 그림자는 떠 있는 것 한 단계에만.' },
+{ no: '05', title: 'Measured', body: '4px 간격, 12열 그리드, 고정폭 숫자. 정렬이 정확해야 단순함이 정밀함으로 읽힌다.' },
+{ no: '06', title: 'Provenance visible', body: '비서가 말하는 모든 사실 옆에 출처 눈금. 출처 없는 문장은 미확인으로 보인다.' },
+{ no: '07', title: 'Calm motion', body: '120–200ms, 감속 곡선, 튕김 없음. 상태 변화를 설명할 때만 움직인다.' }
+],
+light: [
+{ name: 'bg', hex: '#FAFAF8', cr: '—' }, { name: 'surface', hex: '#FFFFFF', cr: '—' },
+{ name: 'line', hex: '#E3E3DE', cr: 'deco' }, { name: 'control', hex: '#8C8E95', cr: '3.13' },
+{ name: 'text', hex: '#111214', cr: '17.93' }, { name: 'text-2', hex: '#45474D', cr: '8.89' },
+{ name: 'text-3', hex: '#686B72', cr: '5.11' }, { name: 'accent', hex: '#2440E6', cr: '6.81' }
+],
+dark: [
+{ name: 'bg', hex: '#0C0D0F', cr: '—' }, { name: 'surface', hex: '#131417', cr: '—' },
+{ name: 'line', hex: '#25272C', cr: 'deco' }, { name: 'control', hex: '#6B6E75', cr: '3.81' },
+{ name: 'text', hex: '#ECECE8', cr: '16.42' }, { name: 'text-2', hex: '#A8AAB0', cr: '8.37' },
+{ name: 'text-3', hex: '#8A8D94', cr: '5.85' }, { name: 'accent', hex: '#8595FF', cr: '7.17' }
+],
+scale: [
+{ label: '61 / 640', size: '61px', weight: 640, track: '-0.03em', sample: '정확함은 단순함에서' },
+{ label: '39 / 620', size: '39px', weight: 620, track: '-0.02em', sample: '근거로 결정합니다' },
+{ label: '25 / 600', size: '25px', weight: 600, track: '-0.01em', sample: 'Ontology와 출처' },
+{ label: '20 / 560', size: '20px', weight: 560, track: '0', sample: '연결된 소스 3개 · 동기화 완료' },
+{ label: '16 / 420', size: '16px', weight: 420, track: '0', sample: '본문은 16px, 행간 1.65로 한글 장문을 편안하게 읽힌다.' },
+{ label: '13 / 450', size: '13px', weight: 450, track: '0', sample: '보조 설명과 메타 정보는 13px, text-3 이상 대비' }
+]
+};
+}
+}
+</script>
+</body>
+</html>
