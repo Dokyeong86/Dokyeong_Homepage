@@ -15,10 +15,10 @@
 | HP-005 | Cloudflare 배포 파이프라인 | dev | P0 | Blocked | D-001, D-003 | PR → preview URL, main → prod; API 토큰 최소 권한; 배포 시크릿은 GitHub Secrets |
 | HP-006 | 보안 헤더 베이스라인 | dev | P0 | Blocked | HP-003 | CSP(nonce), HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy 적용 및 테스트 |
 | HP-007 | PR 템플릿·CODEOWNERS·브랜치 보호 가이드 | dev | P1 | Ready | — | `.github/pull_request_template.md`, CODEOWNERS; 브랜치 보호 설정 절차 문서(Owner 수행) |
-| HP-008 | 디자인 원칙·토큰 v0 (컨셉 초안 완료, 확정 후 토큰 파일화) | design | P1 | In Review | D-011 | `docs/design/PRINCIPLES.md`, 색·타이포·간격 토큰 초안(라이트/다크), 대비 AA 확인 |
+| HP-008 | 디자인 원칙·토큰 v0 | design | P1 | Done | D-011 | `docs/design/PRINCIPLES.md`, 색·타이포·간격 토큰 초안(라이트/다크), 대비 AA 확인 |
 | HP-010 | Architect agent 정의 및 역할 분리 | PM | P0 | Done | D-010 | `.claude/agents/architect.md`, CLAUDE.md 역할·프로토콜 갱신 |
 | HP-011 | AP-002 확정 반영 ADR 정리(0002·0003·0004·0006 개정, 언어·플랫폼·로컬 연산 ADR 신규) | architect | P0 | Ready | D-001 확정 | Accepted ADR로 Dev가 스캐폴딩 가능 |
-| HP-012 | 디자인 시스템 v1 (토큰 단일 원천, 핵심 컴포넌트 스펙, 가이드라인, Design System 아티팩트) | design | P0 | Blocked | D-011 | 토큰 JSON·CSS 변수, 컴포넌트 10종 스펙(접근성 포함), 가이드라인 문서 |
+| HP-012 | 디자인 시스템 v1 — Instrument(업무툴) + Quest(공개 홈) 두 테마, 토큰 단일 원천, 핵심 컴포넌트 스펙, 가이드라인, Design System 아티팩트 | design | P0 | Ready | D-011 확정 | 토큰 JSON·CSS 변수, 컴포넌트 10종 스펙(접근성 포함), 가이드라인 문서 |
 | HP-009 | 자율 실행 루프 가동 | PM | P0 | Blocked | D-002 | 합의된 주기로 자율 실행, RUNLOG 기록, 정지 조건 동작 확인 |
 
 ## Phase 1 — Portfolio MVP
@@ -27,7 +27,8 @@
 |---|---|---|---|---|---|
 | HP-101 | 포트폴리오 IA·콘텐츠 인벤토리 | PM + design | P0 | Blocked | D-004 |
 | HP-102 | 콘텐츠 모델(MDX) 및 페이지 템플릿 | dev | P0 | Blocked | HP-003, HP-101 |
-| HP-103 | Home/About/Works/Writing/Contact 구현 | dev + design | P0 | Blocked | HP-102 |
+| HP-103 | 공개 홈 RPG 월드(월드맵·파티·퀘스트 로그) + 빠른 보기(Instrument) 구현 | dev + design | P0 | Blocked | HP-102, HP-012 |
+| HP-107 | Quest 아트 에셋: 오리지널 스프라이트 세트·맵 타일·서체 서브셋, 모션 가이드 | design | P1 | Ready | D-011 |
 | HP-104 | SEO·OG 이미지·sitemap·RSS | dev | P1 | Blocked | HP-103 |
 | HP-105 | Contact 폼 스팸 방어(Turnstile) + 알림 | dev | P1 | Blocked | HP-103 |
 | HP-106 | 커스텀 도메인 연결 | Owner + dev | P0 | Blocked | D-003 |

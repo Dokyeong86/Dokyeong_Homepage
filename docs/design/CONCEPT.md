@@ -1,6 +1,6 @@
 # Design Concept v0.1 — **Instrument**
 
-> Design agent (2026-12-12). 상태: Proposed — Owner 결정 대기(D-011).
+> Design agent (2026-12-12). 상태: **Accepted (D-011)** — A 채택 + 공개 홈은 RPG 월드(§10).
 > 한 문장: **정밀 계기(instrument)처럼, 조용한 표면 위에 정확한 정보만 남긴다.**
 
 ## 1. 결론
@@ -120,3 +120,32 @@
 2. 강조색: Instrument Blue(권고) / 다른 단일 색 제안
 3. 서체: Pretendard + JetBrains Mono(권고)
 4. 기본 테마: 시스템 설정 따름(권고) / Light 우선 / Dark 우선
+
+## 10. 확정 방향: 두 개의 세계 (Owner 결정 D-011, 2026-12-12)
+
+| 세계 | 대상 화면 | 표현 | 목적 |
+|---|---|---|---|
+| **Quest (공개 홈)** | 랜딩·포트폴리오 공개 페이지 | 픽셀 RPG: 캐릭터, 월드맵, 대화창, 파티, 퀘스트 로그, 애니메이션 | 첫인상·기억에 남는 개성, "이 사이트를 만드는 파티" 서사 |
+| **Instrument (업무툴)** | 로그인 후 플랫폼 | §1~9 그대로: 단순·정확·고밀도 | 매일 쓰는 도구의 신뢰와 효율 |
+
+### 10.1 두 세계를 잇는 규칙
+- **같은 뼈대**: 월드맵의 지점(Node)과 점선 경로는 Ontology의 Node & Edge, HUD의 진행 막대는 Tick을 게임 문법으로 바꾼 것이다. 팔레트는 Instrument Blue와 상태색(골드)을 공유한다.
+- **전환 순간**: "PRESS START · 작업장 입장" → 로그인하면 게임 연출이 멈추고 Instrument가 열린다. 세계가 바뀐다는 것을 명확히 느끼게 한다.
+- **빠른 보기(필수)**: 모든 공개 페이지에 "게임 없이 보기"를 상단 고정. 채용·파트너 방문자는 한 번의 클릭으로 Instrument 형식의 포트폴리오를 본다(콘텐츠 동일).
+
+### 10.2 Quest 아트 디렉션
+| 항목 | 규칙 |
+|---|---|
+| 캐릭터 | **오리지널**: Owner(Product Strategist)와 4 에이전트(Scribe=PM, Builder=Architect, Smith=Dev, Painter=Design). 기존 게임의 캐릭터·그래픽·UI를 모방하지 않는다 |
+| 픽셀 규격 | 스프라이트 16×16, 정수배 확대(×5, ×6), `shape-rendering: crispEdges`, 스프라이트는 ASCII 맵 → SVG 생성(`docs/design/concept-board/sprites.py`) |
+| 팔레트 | 제한 팔레트 14색. 하늘은 그라디언트가 아닌 **색 띠(banding)**, 장식용 그라디언트 금지 원칙 유지 |
+| 서체 | 게임 UI·라벨: **Galmuri11**(OFL-1.1, npm `galmuri` 2.40.3). 본문 문장: Pretendard(가독성 우선) |
+| 모션 | `steps()` 기반 프레임 애니메이션(대기 흔들림, 걷기 9프레임, 별 반짝임, 대화창 등장). 의미 없는 연출 금지, `prefers-reduced-motion`이면 전부 정지 |
+| 접근성 | 맵 지점은 실제 `<button>`, 대화창은 `aria-live`, 모든 텍스트는 HTML(캔버스 그림 글자 금지), 대비 실측(본문 15.42:1, 보조 9.00:1, 링크 6.73:1) |
+
+### 10.3 PM · Architect 조건 (반영 필수)
+| 관점 | 조건 |
+|---|---|
+| PM | 채용·파트너 방문자의 정보 접근이 늦어지면 안 된다 → "빠른 보기" 상단 고정, 핵심 정보(역할·연락)는 첫 화면 HUD에 텍스트로 노출 |
+| Architect | 게임 엔진(Phaser 등) 없이 CSS/SVG 스프라이트로 시작, Canvas/WebGL 라이브러리 도입은 ADR 필요. 외부 런타임·CDN 금지(CSP). Galmuri는 사용 글자만 서브셋(전체 woff2 약 500KB). 성능 목표(Lighthouse ≥ 90) 유지 — 달성 가능성은 Phase 1 측정으로 확인 필요 |
+| SEO | 콘텐츠는 서버 렌더링된 HTML 텍스트, 게임 연출은 그 위에 덧입히는 점진적 향상 |

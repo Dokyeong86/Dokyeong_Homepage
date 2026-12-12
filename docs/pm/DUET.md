@@ -5,24 +5,6 @@
 
 ## Open
 
-### D-011 디자인 컨셉 (→ docs/design/CONCEPT.md) · 막는 작업: HP-008, HP-101
-**Design agent 권고: A. Instrument — 정밀 계기처럼, 조용한 표면 위에 정확한 정보만**
-
-| # | 결정 항목 | 권고 |
-|---|---|---|
-| 1 | 컨셉 | A. Instrument (대안: B. Warm Editorial, C. Technical Blueprint) |
-| 2 | 강조색 | Instrument Blue 하나 (`#2440E6` / Dark `#8595FF`) |
-| 3 | 서체 | Pretendard Variable + JetBrains Mono (모두 OFL, 자체 호스팅) |
-| 4 | 기본 테마 | 시스템 설정 따름 |
-
-컨셉 보드(Design 캔버스, 비공개, 페이지 A/B/C에서 같은 콘텐츠로 비교): https://claude.ai/artifact/JHv7Wob2yH65kStK7grnG8 · 소스 사본: `docs/design/concept-board/`
-
-확정 후: Design agent가 디자인 시스템 소유자로서 v1을 진행(HP-012), 이후 지속 발전(Owner 지시 2026-12-12).
-
-**Owner 답변:**
-
----
-
 ### D-002 자율 개발 루프 실행 방식·주기, Duet 채널 (→ ADR-0005) · 막는 작업: HP-009
 **PM 권고: (c) — Claude Code 클라우드 예약 작업으로 1일 1회 시작, Phase 1에서 GitHub Actions 추가 검토**
 
@@ -97,4 +79,5 @@
 | D-001c | 실행 환경 Cloudflare 우선, 향후 AWS 이전 검토(포트폴리오 → 본격 서비스 대응) | 2026-12-12 | AP-002 §2 |
 | D-001d | 사용자 PC 연산 L1 하이브리드 | 2026-12-12 | AP-001 §3 |
 | D-001e | 장기 지향 + 단계적 균형을 설계 원칙으로 | 2026-12-12 | AP-002 §3 |
+| D-011 | 디자인 컨셉 A(Instrument) 채택. 단, 공개 홈(랜딩·포트폴리오)은 그래픽·애니메이션·캐릭터 중심의 픽셀 RPG 월드, 로그인 후 업무툴은 Instrument. 디자인 시스템은 Design agent가 소유·발전 | 2026-12-12 | `docs/design/CONCEPT.md` §10, 컨셉 보드 |
 | D-001f | 언어 구성 Rust(백엔드) + TypeScript(UI·Cloudflare 연결 계층), AP-002 균형 원칙 전체 동의 | 2026-12-12 | AP-002 → HP-011에서 ADR 반영 |

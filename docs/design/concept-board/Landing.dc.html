@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>A+ · Landing — RPG world</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Pretendard Variable";src:url(/_blob/5d47f19f2df93cc0f8cdb16192ef32a9) format("woff2");font-weight:45 920;font-display:swap}
+@font-face{font-family:"Galmuri11";src:url(/_blob/5737cde0e36053eb2635c32ac4df5e17) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Galmuri11";src:url(/_blob/7e02016351fb62bb3ba62c49f164e441) format("woff2");font-weight:700;font-display:swap}
+body{margin:0;background:#0B0E26}
+a{color:#8595FF}a:hover{color:#B3BDFF}
+.px{font-family:"Galmuri11",ui-monospace,monospace;-webkit-font-smoothing:none}
+button{font:inherit;cursor:pointer}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes twinkle{0%,100%{opacity:.2}50%{opacity:1}}
+@keyframes dlg{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes blink{50%{opacity:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(133,149,255,0)}50%{box-shadow:0 0 0 8px rgba(133,149,255,.35)}}
+.bob{animation:bob 1s steps(2) infinite}
+.walker{transition:left .9s steps(9),top .9s steps(9)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="background: #0B0E26; color: #ECECE8; font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; min-height: 100%">
+
+<section style="position: relative; height: 760px; overflow: hidden; background: #0F1230">
+<div style="position: absolute; inset: 0"><svg viewBox="0 0 240 120" width="100%" height="100%" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="240" height="30" fill="#0F1230"></rect><rect x="0" y="30" width="240" height="22" fill="#171C4A"></rect><rect x="0" y="52" width="240" height="14" fill="#232A66"></rect><rect x="0" y="66" width="240" height="8" fill="#3B3F8F"></rect><rect x="0" y="74" width="240" height="3" fill="#B0577A"></rect><rect x="0" y="77" width="240" height="2" fill="#E2A63B"></rect><path fill="#2A2F6B" d="M0 66h6v54h-6zM6 60h6v60h-6zM12 58h6v62h-6zM18 63h6v57h-6zM24 71h6v49h-6zM30 76h6v44h-6zM36 75h6v45h-6zM42 69h6v51h-6zM48 63h6v57h-6zM54 62h6v58h-6zM60 66h6v54h-6zM66 73h6v47h-6zM72 79h6v41h-6zM78 81h6v39h-6zM84 82h6v38h-6zM90 82h6v38h-6zM96 82h6v38h-6zM102 82h6v38h-6zM108 81h6v39h-6zM114 80h6v40h-6zM120 80h6v40h-6zM126 80h6v40h-6zM132 79h6v41h-6zM138 74h6v46h-6zM144 65h6v55h-6zM150 58h6v62h-6zM156 56h6v64h-6zM162 61h6v59h-6zM168 70h6v50h-6zM174 76h6v44h-6zM180 76h6v44h-6zM186 71h6v49h-6zM192 66h6v54h-6zM198 65h6v55h-6zM204 69h6v51h-6zM210 75h6v45h-6zM216 80h6v40h-6zM222 82h6v38h-6zM228 82h6v38h-6zM234 82h6v38h-6z"></path><path fill="#1E2352" d="M0 88h4v32h-4zM4 92h4v28h-4zM8 94h4v26h-4zM12 94h4v26h-4zM16 93h4v27h-4zM20 90h4v30h-4zM24 88h4v32h-4zM28 87h4v33h-4zM32 88h4v32h-4zM36 90h4v30h-4zM40 92h4v28h-4zM44 95h4v25h-4zM48 97h4v23h-4zM52 98h4v22h-4zM56 98h4v22h-4zM60 98h4v22h-4zM64 98h4v22h-4zM68 98h4v22h-4zM72 98h4v22h-4zM76 98h4v22h-4zM80 97h4v23h-4zM84 95h4v25h-4zM88 94h4v26h-4zM92 94h4v26h-4zM96 94h4v26h-4zM100 95h4v25h-4zM104 96h4v24h-4zM108 96h4v24h-4zM112 94h4v26h-4zM116 91h4v29h-4zM120 86h4v34h-4zM124 81h4v39h-4zM128 78h4v42h-4zM132 77h4v43h-4zM136 78h4v42h-4zM140 82h4v38h-4zM144 87h4v33h-4zM148 91h4v29h-4zM152 94h4v26h-4zM156 95h4v25h-4zM160 94h4v26h-4zM164 92h4v28h-4zM168 90h4v30h-4zM172 89h4v31h-4zM176 90h4v30h-4zM180 92h4v28h-4zM184 94h4v26h-4zM188 96h4v24h-4zM192 97h4v23h-4zM196 98h4v22h-4zM200 98h4v22h-4zM204 98h4v22h-4zM208 98h4v22h-4zM212 98h4v22h-4zM216 98h4v22h-4zM220 97h4v23h-4zM224 95h4v25h-4zM228 94h4v26h-4zM232 92h4v28h-4zM236 92h4v28h-4z"></path><path fill="#151A3E" d="M0 105h3v15h-3zM3 105h3v15h-3zM6 105h3v15h-3zM9 105h3v15h-3zM12 105h3v15h-3zM15 106h3v14h-3zM18 107h3v13h-3zM21 107h3v13h-3zM24 108h3v12h-3zM27 108h3v12h-3zM30 108h3v12h-3zM33 108h3v12h-3zM36 108h3v12h-3zM39 108h3v12h-3zM42 108h3v12h-3zM45 108h3v12h-3zM48 108h3v12h-3zM51 108h3v12h-3zM54 107h3v13h-3zM57 106h3v14h-3zM60 105h3v15h-3zM63 105h3v15h-3zM66 104h3v16h-3zM69 104h3v16h-3zM72 104h3v16h-3zM75 105h3v15h-3zM78 106h3v14h-3zM81 106h3v14h-3zM84 107h3v13h-3zM87 106h3v14h-3zM90 106h3v14h-3zM93 104h3v16h-3zM96 102h3v18h-3zM99 100h3v20h-3zM102 99h3v21h-3zM105 97h3v23h-3zM108 97h3v23h-3zM111 97h3v23h-3zM114 98h3v22h-3zM117 99h3v21h-3zM120 101h3v19h-3zM123 103h3v17h-3zM126 105h3v15h-3zM129 106h3v14h-3zM132 107h3v13h-3zM135 107h3v13h-3zM138 107h3v13h-3zM141 106h3v14h-3zM144 106h3v14h-3zM147 106h3v14h-3zM150 106h3v14h-3zM153 106h3v14h-3zM156 106h3v14h-3zM159 107h3v13h-3zM162 107h3v13h-3zM165 108h3v12h-3zM168 108h3v12h-3zM171 108h3v12h-3zM174 108h3v12h-3zM177 108h3v12h-3zM180 108h3v12h-3zM183 108h3v12h-3zM186 108h3v12h-3zM189 108h3v12h-3zM192 108h3v12h-3zM195 107h3v13h-3zM198 106h3v14h-3zM201 105h3v15h-3zM204 104h3v16h-3zM207 103h3v17h-3zM210 103h3v17h-3zM213 103h3v17h-3zM216 103h3v17h-3zM219 104h3v16h-3zM222 105h3v15h-3zM225 106h3v14h-3zM228 106h3v14h-3zM231 106h3v14h-3zM234 106h3v14h-3zM237 104h3v16h-3z"></path></svg></div>
+<sc-for list="{{stars}}" as="s" hint-placeholder-count="30">
+<span aria-hidden="true" style="position: absolute; left: {{s.x}}; top: {{s.y}}; width: {{s.size}}; height: {{s.size}}; background: #ECECE8; animation: twinkle {{s.dur}} steps(3) infinite; animation-delay: {{s.delay}}"></span>
+</sc-for>
+
+<header style="position: absolute; top: 0; left: 0; right: 0; padding: 20px 32px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px">
+<div class="px" style="background: #0F1230; border: 3px solid #ECECE8; box-shadow: 0 0 0 3px #0F1230; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 260px">
+<span style="font-size: 14px; font-weight: 700">DOKYEONG <span style="color: #E2A63B">LV [연차]</span></span>
+<span style="font-size: 11px; color: #AEB4DA">Product Strategist</span>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: #AEB4DA">QUEST
+<span style="flex: 1; height: 8px; background: #232A66; border: 2px solid #ECECE8; position: relative"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 18%; background: #8595FF"></span></span>
+</div>
+<span style="font-size: 11px; color: #AEB4DA">Phase 0 · Foundation 진행 중</span>
+</div>
+<nav class="px" style="display: flex; gap: 18px; flex-wrap: wrap; align-items: center; font-size: 13px">
+<a href="#party" style="color: #ECECE8; text-decoration: none">파티</a>
+<a href="#quests" style="color: #ECECE8; text-decoration: none">퀘스트</a>
+<a href="Platform.dc.html" style="color: #ECECE8; text-decoration: none">작업장</a>
+<a href="Portfolio.dc.html" style="color: #0B0E26; background: #E2A63B; text-decoration: none; padding: 8px 10px; border: 2px solid #0B0E26">빠른 보기 · 게임 없이</a>
+</nav>
+</header>
+
+<div style="position: absolute; left: 0; right: 0; top: 128px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 0 24px">
+<h1 class="px" style="margin: 0; font-size: 64px; font-weight: 700; letter-spacing: 2px; color: #ECECE8; text-shadow: 4px 4px 0 #2440E6, 8px 8px 0 #0B0E26">DOKYEONG</h1>
+<p style="margin: 0; font-size: 19px; color: #AEB4DA">근거로 설계하고, 측정으로 증명하는 프로덕트 모험</p>
+</div>
+
+<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"><polyline points="{{pathPoints}}" fill="none" stroke="#ECECE8" stroke-opacity=".55" stroke-width="2" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"></polyline></svg>
+
+<sc-for list="{{nodes}}" as="n" hint-placeholder-count="5">
+<button onClick="{{n.go}}" aria-label="{{n.label}}(으)로 이동" aria-pressed="{{n.active}}" class="px" style="position: absolute; left: {{n.x}}; top: {{n.y}}; transform: translate(-50%, -50%); background: transparent; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #ECECE8">
+<span style="width: 22px; height: 22px; transform: rotate(45deg); background: {{n.fill}}; border: 3px solid #ECECE8; animation: {{n.anim}}"></span>
+<span style="font-size: 12px; background: #0F1230; padding: 3px 6px; border: 2px solid {{n.border}}">{{n.label}}</span>
+</button>
+</sc-for>
+
+<div class="walker" style="position: absolute; left: {{heroX}}; top: {{heroY}}; width: 80px; height: 80px; transform: translate(-50%, -112%) scaleX({{heroFlip}}); pointer-events: none">
+<div class="bob" style="width: 100%; height: 100%"><svg viewBox="0 0 16 16" width="100%" height="100%" shape-rendering="crispEdges" aria-hidden="true"><path fill="#111214" d="M6 0h4v1h-4zM5 1h1v1h-1zM10 1h1v1h-1zM13 1h2v1h-2zM4 2h1v1h-1zM11 2h2v1h-2zM15 2h1v1h-1zM4 3h1v1h-1zM11 3h1v1h-1zM13 3h2v1h-2zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM11 5h1v1h-1zM5 6h1v1h-1zM10 6h1v1h-1zM4 7h1v1h-1zM11 7h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM2 9h1v1h-1zM4 9h1v1h-1zM11 9h2v1h-2zM2 10h2v1h-2zM5 10h1v1h-1zM10 10h1v1h-1zM13 10h1v1h-1zM5 11h1v1h-1zM10 11h1v1h-1zM5 12h1v1h-1zM7 12h2v1h-2zM10 12h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM4 14h3v1h-3zM10 14h3v1h-3z"></path><path fill="#2B2320" d="M6 1h4v1h-4zM5 2h6v1h-6zM5 3h1v1h-1zM10 3h1v1h-1z"></path><path fill="#7D90FF" d="M13 2h2v1h-2zM7 10h2v1h-2z"></path><path fill="#F2C9A0" d="M6 3h4v1h-4zM5 4h1v1h-1zM7 4h2v1h-2zM10 4h1v1h-1zM5 5h6v1h-6zM6 6h1v1h-1zM9 6h1v1h-1zM3 9h1v1h-1zM13 9h1v1h-1z"></path><path fill="#E2A63B" d="M14 4h1v1h-1zM14 5h1v1h-1zM14 6h1v1h-1zM14 7h1v1h-1zM14 8h1v1h-1zM14 9h1v1h-1zM14 10h1v1h-1zM14 11h1v1h-1zM14 12h1v1h-1zM14 13h1v1h-1zM14 14h1v1h-1zM14 15h1v1h-1z"></path><path fill="#D39C74" d="M7 6h2v1h-2z"></path><path fill="#2440E6" d="M5 7h2v1h-2zM9 7h2v1h-2zM4 8h3v1h-3zM9 8h3v1h-3zM5 9h6v1h-6zM6 10h1v1h-1zM9 10h1v1h-1zM6 11h4v1h-4z"></path><path fill="#F4F2EA" d="M7 7h2v1h-2zM7 8h2v1h-2z"></path><path fill="#4A4C52" d="M6 12h1v1h-1zM9 12h1v1h-1zM6 13h1v1h-1zM10 13h1v1h-1z"></path></svg></div>
+</div>
+
+<div aria-live="polite" style="position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); width: min(880px, calc(100% - 48px))">
+<sc-for list="{{dialogs}}" as="d" hint-placeholder-count="1">
+<sc-if value="{{d.active}}" hint-placeholder-val="{{ true }}">
+<div style="animation: dlg .25s steps(4) both; background: #0F1230; border: 3px solid #ECECE8; box-shadow: 0 0 0 3px #0F1230, 0 0 0 6px #8595FF; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px">
+<span class="px" style="font-size: 13px; color: #E2A63B">{{d.place}}</span>
+<p style="margin: 0; font-size: 17px; line-height: 1.7">{{d.text}}</p>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+<a href="{{d.href}}" class="px" style="font-size: 13px; color: #8595FF">▶ {{d.cta}}</a>
+<span class="px" aria-hidden="true" style="font-size: 12px; color: #ECECE8; animation: blink 1s steps(1) infinite">▼</span>
+</div>
+</div>
+</sc-if>
+</sc-for>
+</div>
+</section>
+
+<section id="party" style="max-width: 1200px; margin: 0 auto; padding: 96px 32px 72px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap">
+<h2 class="px" style="margin: 0; font-size: 32px; font-weight: 700; color: #E2A63B">PARTY</h2>
+<span style="font-size: 16px; color: #AEB4DA">이 사이트를 만드는 파티 — 사람 한 명과 에이전트 넷</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+<article style="background: #12163A; border: 3px solid #2A2F6B; padding: 20px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+<div class="bob" style="width: 96px; height: 96px; animation-delay: 0s"><svg viewBox="0 0 16 16" width="100%" height="100%" shape-rendering="crispEdges" aria-hidden="true"><path fill="#111214" d="M6 0h4v1h-4zM5 1h1v1h-1zM10 1h1v1h-1zM13 1h2v1h-2zM4 2h1v1h-1zM11 2h2v1h-2zM15 2h1v1h-1zM4 3h1v1h-1zM11 3h1v1h-1zM13 3h2v1h-2zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM11 5h1v1h-1zM5 6h1v1h-1zM10 6h1v1h-1zM4 7h1v1h-1zM11 7h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM2 9h1v1h-1zM4 9h1v1h-1zM11 9h2v1h-2zM2 10h2v1h-2zM5 10h1v1h-1zM10 10h1v1h-1zM13 10h1v1h-1zM5 11h1v1h-1zM10 11h1v1h-1zM5 12h1v1h-1zM7 12h2v1h-2zM10 12h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM4 14h3v1h-3zM10 14h3v1h-3z"></path><path fill="#2B2320" d="M6 1h4v1h-4zM5 2h6v1h-6zM5 3h1v1h-1zM10 3h1v1h-1z"></path><path fill="#7D90FF" d="M13 2h2v1h-2zM7 10h2v1h-2z"></path><path fill="#F2C9A0" d="M6 3h4v1h-4zM5 4h1v1h-1zM7 4h2v1h-2zM10 4h1v1h-1zM5 5h6v1h-6zM6 6h1v1h-1zM9 6h1v1h-1zM3 9h1v1h-1zM13 9h1v1h-1z"></path><path fill="#E2A63B" d="M14 4h1v1h-1zM14 5h1v1h-1zM14 6h1v1h-1zM14 7h1v1h-1zM14 8h1v1h-1zM14 9h1v1h-1zM14 10h1v1h-1zM14 11h1v1h-1zM14 12h1v1h-1zM14 13h1v1h-1zM14 14h1v1h-1zM14 15h1v1h-1z"></path><path fill="#D39C74" d="M7 6h2v1h-2z"></path><path fill="#2440E6" d="M5 7h2v1h-2zM9 7h2v1h-2zM4 8h3v1h-3zM9 8h3v1h-3zM5 9h6v1h-6zM6 10h1v1h-1zM9 10h1v1h-1zM6 11h4v1h-4z"></path><path fill="#F4F2EA" d="M7 7h2v1h-2zM7 8h2v1h-2z"></path><path fill="#4A4C52" d="M6 12h1v1h-1zM9 12h1v1h-1zM6 13h1v1h-1zM10 13h1v1h-1z"></path></svg></div>
+<span class="px" style="font-size: 18px; font-weight: 700; color: #ECECE8">DOKYEONG</span>
+<span class="px" style="font-size: 12px; color: #E2A63B">Product Strategist · 파티 리더</span>
+<span style="font-size: 14px; line-height: 1.6; color: #AEB4DA">방향을 정하고, 결정하고, 머지한다.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">전략</span><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">제안</span><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">영업</span><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">PO</span></div>
+</article>
+<article style="background: #12163A; border: 3px solid #2A2F6B; padding: 20px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+<div class="bob" style="width: 96px; height: 96px; animation-delay: .2s"><svg viewBox="0 0 16 16" width="100%" height="100%" shape-rendering="crispEdges" aria-hidden="true"><path fill="#111214" d="M6 1h4v1h-4zM5 2h1v1h-1zM10 2h1v1h-1zM4 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM5 7h1v1h-1zM10 7h1v1h-1zM4 8h1v1h-1zM11 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM15 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM15 10h1v1h-1zM2 11h2v1h-2zM5 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1zM15 11h1v1h-1zM5 12h1v1h-1zM10 12h1v1h-1zM13 12h2v1h-2zM5 13h1v1h-1zM10 13h1v1h-1zM4 14h1v1h-1zM11 14h1v1h-1zM4 15h8v1h-8z"></path><path fill="#2B2320" d="M6 2h4v1h-4zM5 3h6v1h-6zM5 4h1v1h-1zM10 4h1v1h-1z"></path><path fill="#F2C9A0" d="M6 4h4v1h-4zM5 5h1v1h-1zM7 5h2v1h-2zM10 5h1v1h-1zM5 6h6v1h-6zM6 7h1v1h-1zM9 7h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1z"></path><path fill="#D39C74" d="M7 7h2v1h-2z"></path><path fill="#1C8A8C" d="M5 8h2v1h-2zM9 8h2v1h-2zM4 9h3v1h-3zM9 9h3v1h-3zM5 10h6v1h-6zM6 11h4v1h-4zM6 12h4v1h-4zM6 13h4v1h-4zM5 14h6v1h-6z"></path><path fill="#F4F2EA" d="M7 8h2v1h-2zM7 9h2v1h-2zM13 9h2v1h-2zM13 10h2v1h-2zM13 11h2v1h-2z"></path></svg></div>
+<span class="px" style="font-size: 18px; font-weight: 700; color: #ECECE8">SCRIBE</span>
+<span class="px" style="font-size: 12px; color: #E2A63B">PM Agent</span>
+<span style="font-size: 14px; line-height: 1.6; color: #AEB4DA">로드맵과 백로그를 쓰고 수용 기준으로 검수한다.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">로드맵</span><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">백로그</span><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">검수</span></div>
+</article>
+<article style="background: #12163A; border: 3px solid #2A2F6B; padding: 20px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+<div class="bob" style="width: 96px; height: 96px; animation-delay: .4s"><svg viewBox="0 0 16 16" width="100%" height="100%" shape-rendering="crispEdges" aria-hidden="true"><path fill="#111214" d="M5 1h6v1h-6zM4 2h1v1h-1zM11 2h1v1h-1zM3 3h1v1h-1zM12 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM5 7h1v1h-1zM10 7h1v1h-1zM4 8h1v1h-1zM11 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM0 10h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM0 11h4v1h-4zM5 11h1v1h-1zM10 11h1v1h-1zM12 11h2v1h-2zM5 12h1v1h-1zM10 12h1v1h-1zM5 13h1v1h-1zM7 13h2v1h-2zM10 13h1v1h-1zM5 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM11 14h1v1h-1zM4 15h3v1h-3zM10 15h3v1h-3z"></path><path fill="#E2A63B" d="M5 2h6v1h-6zM4 3h8v1h-8zM7 8h2v1h-2zM7 9h2v1h-2z"></path><path fill="#F2C9A0" d="M5 4h6v1h-6zM5 5h1v1h-1zM7 5h2v1h-2zM10 5h1v1h-1zM5 6h6v1h-6zM6 7h1v1h-1zM9 7h1v1h-1zM12 10h1v1h-1z"></path><path fill="#D39C74" d="M7 7h2v1h-2z"></path><path fill="#8C8E95" d="M5 8h2v1h-2zM9 8h2v1h-2zM4 9h3v1h-3zM9 9h3v1h-3zM5 10h6v1h-6zM6 11h4v1h-4z"></path><path fill="#7D90FF" d="M1 10h3v1h-3z"></path><path fill="#4A4C52" d="M6 12h4v1h-4zM6 13h1v1h-1zM9 13h1v1h-1zM6 14h1v1h-1zM10 14h1v1h-1z"></path></svg></div>
+<span class="px" style="font-size: 18px; font-weight: 700; color: #ECECE8">BUILDER</span>
+<span class="px" style="font-size: 12px; color: #E2A63B">Architect Agent</span>
+<span style="font-size: 14px; line-height: 1.6; color: #AEB4DA">구조를 설계하고 기술 결정을 ADR로 남긴다.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">ADR</span><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">보안 설계</span><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">Rust</span></div>
+</article>
+<article style="background: #12163A; border: 3px solid #2A2F6B; padding: 20px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+<div class="bob" style="width: 96px; height: 96px; animation-delay: .6s"><svg viewBox="0 0 16 16" width="100%" height="100%" shape-rendering="crispEdges" aria-hidden="true"><path fill="#111214" d="M6 1h4v1h-4zM5 2h1v1h-1zM10 2h1v1h-1zM4 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM5 7h1v1h-1zM10 7h1v1h-1zM4 8h1v1h-1zM11 8h1v1h-1zM13 8h3v1h-3zM3 9h1v1h-1zM12 9h1v1h-1zM15 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM15 10h1v1h-1zM2 11h2v1h-2zM5 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1zM5 12h1v1h-1zM10 12h1v1h-1zM5 13h1v1h-1zM7 13h2v1h-2zM10 13h1v1h-1zM5 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM11 14h1v1h-1zM4 15h3v1h-3zM10 15h3v1h-3z"></path><path fill="#2B2320" d="M6 2h4v1h-4zM5 3h6v1h-6z"></path><path fill="#F2C9A0" d="M5 4h6v1h-6zM5 5h1v1h-1zM7 5h2v1h-2zM10 5h1v1h-1zM5 6h6v1h-6zM6 7h1v1h-1zM9 7h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1z"></path><path fill="#D39C74" d="M7 7h2v1h-2z"></path><path fill="#2E8B57" d="M5 8h2v1h-2zM9 8h2v1h-2zM4 9h2v1h-2zM10 9h2v1h-2z"></path><path fill="#7A4E2D" d="M7 8h2v1h-2zM6 9h4v1h-4zM5 10h6v1h-6zM14 10h1v1h-1zM6 11h4v1h-4zM14 11h1v1h-1zM14 12h1v1h-1z"></path><path fill="#8C8E95" d="M13 9h2v1h-2z"></path><path fill="#4A4C52" d="M6 12h4v1h-4zM6 13h1v1h-1zM9 13h1v1h-1zM6 14h1v1h-1zM10 14h1v1h-1z"></path></svg></div>
+<span class="px" style="font-size: 18px; font-weight: 700; color: #ECECE8">SMITH</span>
+<span class="px" style="font-size: 12px; color: #E2A63B">Dev Agent</span>
+<span style="font-size: 14px; line-height: 1.6; color: #AEB4DA">Rust와 TypeScript로 만들고 테스트로 증명한다.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">구현</span><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">테스트</span><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">CI</span></div>
+</article>
+<article style="background: #12163A; border: 3px solid #2A2F6B; padding: 20px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+<div class="bob" style="width: 96px; height: 96px; animation-delay: .8s"><svg viewBox="0 0 16 16" width="100%" height="100%" shape-rendering="crispEdges" aria-hidden="true"><path fill="#111214" d="M5 1h5v1h-5zM4 2h1v1h-1zM10 2h1v1h-1zM3 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM5 7h1v1h-1zM10 7h1v1h-1zM4 8h1v1h-1zM11 8h1v1h-1zM14 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM2 11h2v1h-2zM5 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1zM5 12h1v1h-1zM10 12h1v1h-1zM5 13h1v1h-1zM7 13h2v1h-2zM10 13h1v1h-1zM5 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM11 14h1v1h-1zM4 15h3v1h-3zM10 15h3v1h-3z"></path><path fill="#BF3328" d="M5 2h5v1h-5zM4 3h7v1h-7zM8 11h1v1h-1z"></path><path fill="#2B2320" d="M5 4h1v1h-1zM10 4h1v1h-1z"></path><path fill="#F2C9A0" d="M6 4h4v1h-4zM5 5h1v1h-1zM7 5h2v1h-2zM10 5h1v1h-1zM5 6h6v1h-6zM6 7h1v1h-1zM9 7h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1z"></path><path fill="#D39C74" d="M7 7h2v1h-2z"></path><path fill="#F4F2EA" d="M5 8h6v1h-6zM4 9h3v1h-3zM8 9h4v1h-4zM5 10h6v1h-6zM6 11h2v1h-2zM9 11h1v1h-1z"></path><path fill="#7D90FF" d="M15 8h1v1h-1z"></path><path fill="#2440E6" d="M7 9h1v1h-1z"></path><path fill="#7A4E2D" d="M14 9h1v1h-1zM13 10h1v1h-1z"></path><path fill="#4A4C52" d="M6 12h4v1h-4zM6 13h1v1h-1zM9 13h1v1h-1zM6 14h1v1h-1zM10 14h1v1h-1z"></path></svg></div>
+<span class="px" style="font-size: 18px; font-weight: 700; color: #ECECE8">PAINTER</span>
+<span class="px" style="font-size: 12px; color: #E2A63B">Design Agent</span>
+<span style="font-size: 14px; line-height: 1.6; color: #AEB4DA">디자인 시스템을 소유하고 다듬는다.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">디자인 시스템</span><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">접근성</span><span class="px" style="font-size: 11px; padding: 4px 6px; border: 2px solid #2A2F6B; color: #AEB4DA">모션</span></div>
+</article>
+</div>
+</section>
+
+<section id="quests" style="max-width: 1200px; margin: 0 auto; padding: 24px 32px 72px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap">
+<h2 class="px" style="margin: 0; font-size: 32px; font-weight: 700; color: #E2A63B">QUEST LOG</h2>
+<span style="font-size: 16px; color: #AEB4DA">클리어한 퀘스트 — 문제, 선택, 보상(측정 결과)</span>
+</div>
+<sc-for list="{{quests}}" as="q" hint-placeholder-count="2">
+<article style="position: relative; background: #12163A; border: 3px solid #2A2F6B; padding: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span class="px" style="font-size: 12px; color: #AEB4DA">{{q.no}}</span>
+<span style="font-size: 21px; font-weight: 650; line-height: 1.4">{{q.title}}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="px" style="font-size: 12px; color: #8595FF">OBJECTIVE · 문제</span><span style="font-size: 15px; line-height: 1.6; color: #AEB4DA">{{q.problem}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="px" style="font-size: 12px; color: #8595FF">CHOICE · 판단</span><span style="font-size: 15px; line-height: 1.6; color: #AEB4DA">{{q.decision}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="px" style="font-size: 12px; color: #E2A63B">REWARD · 측정</span><span style="font-size: 15px; line-height: 1.6; color: #ECECE8">{{q.reward}}</span></div>
+<span class="px" aria-hidden="true" style="position: absolute; right: 20px; top: -14px; background: #E2A63B; color: #0B0E26; font-size: 12px; font-weight: 700; padding: 4px 8px; border: 2px solid #0B0E26; transform: rotate(3deg)">CLEARED</span>
+</article>
+</sc-for>
+</section>
+
+<section style="border-top: 3px solid #2A2F6B; padding: 72px 32px 88px; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center">
+<a href="Platform.dc.html" class="px" style="font-size: 28px; font-weight: 700; color: #0B0E26; background: #E2A63B; padding: 14px 28px; border: 3px solid #ECECE8; box-shadow: 0 0 0 3px #0B0E26; text-decoration: none; animation: pulse 1.6s steps(4) infinite">▶ PRESS START · 작업장 입장</a>
+<span style="font-size: 15px; color: #AEB4DA">로그인하면 게임은 멈추고, 조용하고 정확한 업무 도구(Instrument)가 열립니다.</span>
+<a href="Portfolio.dc.html" style="font-size: 14px">게임 없이 포트폴리오 보기 →</a>
+<span class="px" style="font-size: 11px; color: #AEB4DA">모든 애니메이션은 기기의 '동작 줄이기' 설정을 따릅니다</span>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2200}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { loc: 0, flip: 1 }; }
+renderVals() {
+const places = [
+{ id: 'origin', label: '시작의 마을', x: 12, y: 70, place: '시작의 마을 · ABOUT', text: '모든 모험은 여기서 시작됩니다. Dental AI 소프트웨어 분야에서 제안·영업·PM·PO를 오가며 기술과 사업을 잇는 사람의 이야기입니다.', cta: '소개 보기', href: 'Portfolio.dc.html' },
+{ id: 'board', label: '퀘스트 게시판', x: 31, y: 58, place: '퀘스트 게시판 · WORK', text: '해결한 문제, 내린 선택, 측정한 결과. 클리어한 퀘스트 기록이 여기에 붙어 있습니다.', cta: '퀘스트 기록 보기', href: '#quests' },
+{ id: 'library', label: '기록의 서고', x: 50, y: 68, place: '기록의 서고 · WRITING', text: '판단의 근거를 글로 남깁니다. 결정 기록(ADR), 회고, 기술 노트가 꽂혀 있습니다.', cta: '서고 둘러보기', href: '#' },
+{ id: 'workshop', label: '작업장', x: 70, y: 54, place: '작업장 · PLATFORM', text: '지금 짓고 있는 것: 흩어진 업무 도구를 하나의 개인 Ontology로 잇는 비서. 파티원들이 함께 만들고 있습니다.', cta: '작업장 입장 (로그인)', href: 'Platform.dc.html' },
+{ id: 'tower', label: '전령의 탑', x: 88, y: 66, place: '전령의 탑 · CONTACT', text: '의뢰와 제안은 전령에게 맡기세요. 편지는 사람이 직접 읽고 답합니다.', cta: '편지 보내기', href: '#' }
+];
+const loc = this.state.loc;
+let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+const stars = Array.from({ length: 30 }, () => { const sz = rnd() < .2 ? 4 : 2; return { x: (rnd() * 100).toFixed(1) + '%', y: (rnd() * 42).toFixed(1) + '%', size: sz + 'px', dur: (1.6 + rnd() * 2.4).toFixed(1) + 's', delay: (rnd() * 2).toFixed(1) + 's' }; });
+return {
+stars,
+pathPoints: places.map((p) => p.x + ',' + p.y).join(' '),
+heroX: places[loc].x + '%', heroY: places[loc].y + '%', heroFlip: this.state.flip,
+nodes: places.map((p, i) => ({
+label: p.label, x: p.x + '%', y: p.y + '%', active: i === loc ? 'true' : 'false',
+fill: i === loc ? '#E2A63B' : '#2440E6', border: i === loc ? '#E2A63B' : '#ECECE8',
+anim: i === loc ? 'pulse 1.2s steps(4) infinite' : 'none',
+go: () => this.setState({ loc: i, flip: places[i].x < places[loc].x ? -1 : 1 })
+})),
+dialogs: places.map((p, i) => ({ active: i === loc, place: p.place, text: p.text, cta: p.cta, href: p.href })),
+quests: [
+{ no: 'QUEST 01 · [YYYY]', title: '[프로젝트명 — 한 줄 요약]', problem: '[해결하려던 문제와 이해관계자]', decision: '[내린 판단과 근거, 검토한 대안]', reward: '[측정 결과 — 수치 · 기간 · 출처]' },
+{ no: 'QUEST 02 · [YYYY]', title: '[프로젝트명 — 한 줄 요약]', problem: '[해결하려던 문제와 이해관계자]', decision: '[내린 판단과 근거, 검토한 대안]', reward: '[측정 결과 — 수치 · 기간 · 출처]' }
+]
+};
+}
+}
+</script>
+</body>
+</html>
