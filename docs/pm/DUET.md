@@ -91,6 +91,10 @@
 | ID | 주제 | 필요 시점 | 권고 |
 |---|---|---|---|
 | D-015 | 공개 홈 SPEC-001 결정 O-1~O-9 (`docs/specs/SPEC-001-public-home.md` §8) | HP-103b 착수 전 | O-3 빠른 보기 경로 `/cv`, O-7 canonical `/quests/[slug]`은 가역 항목이라 권고안으로 진행. 나머지(콘텐츠 원천·언어·분석 도구·Contact 폼·연차/지역 공개 등)는 D-004·D-005와 함께 결정 |
+| D-016 | Phase 1 웹 실행 방식: 정적 export (ADR-0007) | HP-003 | 가역 항목 — 답이 없으면 권고안(정적 export)으로 진행 |
+| D-017 | Phase 2 BFF 위치: Gateway Worker가 BFF 담당(B2) — v3의 "Next.js = UI + BFF" 정의 변경 (ADR-0006) | Phase 2 착수 전 | Architect 권고 B2, Owner 확인 필요 |
+| D-018 | KMS 연동 리스크: Cloudflare Containers에서 AWS KMS 자격 증명을 워크로드 ID로 받을 수 있는지 미확인 → 안 되면 token-vault만 AWS 배치 검토 (ADR-0003/0004) | Phase 3 착수 전 | D-006·D-007과 함께 결정 |
+| D-019 | Phase 4 전: 로컬 모드 기기·복구 키 동시 분실 시 복구 불가 정책 수용 여부, 코드 서명 인증서(유료) 승인 시점 (ADR-0009) | Phase 4 착수 전 | — |
 
 ## Resolved
 

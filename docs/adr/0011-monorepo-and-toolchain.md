@@ -1,0 +1,143 @@
+# ADR-0011 저장소 구조·툴체인: pnpm workspace + Cargo workspace, 버전 고정, 공급망 통제
+
+- 상태: **Accepted** — §1 구조 원칙(pnpm + Cargo workspace, `apps/`·`packages/`·`services/`·`crates/` 배치, 포트 & 어댑터, lockfile 커밋)(Owner 결정 D-001e·D-001f: AP-002 §2.3·§3.4) / **Proposed** — §3 버전 고정값, §4 초기 허용 의존성, §5 금지 목록, §6 공급망 도구 설정 세부
+- 일자: 2026-12-12
+- 결정자: Owner (Architect 초안, PM 리뷰)
+- 관련 Duet: D-001e, D-001f
+- 관련: ADR-[0002](0002-application-stack.md), [0006](0006-server-boundary-no-rsc.md), [0007](0007-runtime-platform.md), [0008](0008-service-contracts.md), [0009](0009-local-compute-l1-hybrid.md), [0010](0010-landing-3d-and-media.md), [RUN-03 기술 제약](../architecture/briefs/RUN-03-constraints.md), BASELINE SEC-01·02·08·09
+
+## 1. 결론
+- 단일 저장소에 **pnpm workspace(TypeScript)** 와 **Cargo workspace(Rust)** 를 루트에 나란히 둔다.
+- 플랫폼 비의존 도메인 crate와 플랫폼 어댑터 crate를 디렉터리·이름으로 구분하고, **도메인 crate의 금지 의존성**을 CI로 검사한다(§5).
+- 모든 도구 버전은 파일로 고정하고(`packageManager`, `engines`, `rust-toolchain.toml`), lockfile(`pnpm-lock.yaml`, `Cargo.lock`)을 커밋하며 CI는 lockfile 변경 없이만 설치한다.
+- 의존성 설치 스크립트는 기본 차단(pnpm), Rust 의존성은 cargo-deny·cargo-audit로 검사한다.
+
+## 2. 디렉터리 트리
+
+```
+/
+├─ apps/
+│  ├─ web/                 @dokyeong/web       Next.js (UI + BFF). Phase 1 정적 export
+│  ├─ gateway/             @dokyeong/gateway   Cloudflare Worker (TS). Phase 0 /healthz, Phase 2 활성
+│  └─ desktop/             (Phase 4 PoC 전까지 만들지 않음 — Tauri UI, src-tauri는 Cargo 멤버로 추가)
+├─ packages/
+│  ├─ design-tokens/       @dokyeong/design-tokens  토큰 JSON 단일 원천 → CSS 변수 (Design 소유)
+│  ├─ ui/                  @dokyeong/ui             공용 UI 컴포넌트
+│  └─ contracts/           (Phase 2) Protobuf 생성 TS 클라이언트 — ADR-0008
+├─ tools/
+│  └─ render/quest/        @dokyeong/render-quest   오프라인 에셋 렌더(three.js) — ADR-0010
+├─ crates/
+│  ├─ domain-core/         공유 커널: UserId·UserScope newtype, 공통 오류 (플랫폼 비의존)
+│  ├─ domain-<context>/    바운디드 컨텍스트별 도메인 로직 (예: domain-identity)
+│  ├─ ports/               플랫폼 비의존 포트 trait (Queue, KeyProvider, Clock, 저장소 trait)
+│  ├─ ontology-core/       (Phase 4) 서버·데스크톱·WASM 공용 — ADR-0009
+│  ├─ contracts/           (Phase 2) Protobuf 생성 Rust 코드 — ADR-0008
+│  └─ adapter-<tech>/      어댑터 (예: adapter-postgres, adapter-http, adapter-rpc, adapter-cf-queues, adapter-aws-kms)
+├─ services/
+│  └─ <name>/              서비스 바이너리 패키지 `svc-<name>` (예: services/identity → svc-identity)
+├─ proto/                  (Phase 2) dokyeong/<service>/v1/*.proto, buf.yaml
+├─ docs/
+├─ Cargo.toml  Cargo.lock  rust-toolchain.toml  deny.toml
+└─ package.json  pnpm-workspace.yaml  pnpm-lock.yaml  .npmrc  tsconfig.base.json
+```
+
+의존 방향(위반 시 리뷰 반려): `services/*` → `adapter-*` → `ports` → `domain-*`(→ `domain-core`). `domain-*`·`ports`·`ontology-core`는 `adapter-*`·`services/*`에 의존하지 않는다. TS 쪽은 `apps/*` → `packages/*`, `packages/*`는 `apps/*`에 의존하지 않는다.
+
+## 3. 명명·버전 고정 (Proposed — 값은 2026-12-12 개발 환경 가용 버전 기준, PM 브리프 RUN-03 AC3)
+
+| 항목 | 규칙·값 | 고정 위치 |
+|---|---|---|
+| npm 패키지 이름 | `@dokyeong/<디렉터리명>`, 모두 `"private": true` | 각 `package.json` |
+| Rust crate 이름 | `crates/*`: 디렉터리명 = 패키지명(kebab-case). `services/<name>`: 패키지명 `svc-<name>`, 바이너리명 `<name>`. 전부 `publish = false` | 각 `Cargo.toml` |
+| Node | **22.x LTS**, 하한 `>=22.19.0`(wrangler 4.173.1의 `engines` 요구) — `"engines": { "node": ">=22.19.0 <23" }` + `.node-version`(정확한 버전, 예: 22.23.5) | `package.json`, `.node-version`, `.npmrc engine-strict=true` |
+| pnpm | **10.28.0** — `"packageManager": "pnpm@10.28.0"`(가능하면 `+sha512.<hash>` 무결성 접미사), `"engines": { "pnpm": ">=10.28.0 <11" }` | 루트 `package.json` |
+| Rust | **1.97.0** — `rust-toolchain.toml`: `channel = "1.97.0"`, `components = ["rustfmt", "clippy"]`, `profile = "minimal"` | `rust-toolchain.toml` |
+| MSRV | 애플리케이션 저장소이므로 MSRV = 고정 툴체인. `[workspace.package] rust-version = "1.97"`, `edition = "2024"`, 루트 `resolver = "3"` | 루트 `Cargo.toml` |
+| TypeScript | 6.0.x(6.0.3) — `strict: true` 공통(`tsconfig.base.json`) | 각 `package.json` |
+
+툴체인 상향 정책(Proposed):
+- 현재 고정값은 세션 개발 환경 가용 버전(rustc 1.97.0, Node 22.23.5, pnpm 10.28.0)에 맞춘 것이다. 2026-12-12 기준 최신은 Rust 1.100.1(static.rust-lang.org), Node 26.15.0 LTS·22.24.0(nodejs.org), pnpm 10 라인 10.34.10·최신 12.29.0(npm).
+- Rust는 최신 stable만 보안 패치 릴리스를 받으므로, **HP-005(첫 prod 배포) 전에 Rust 최신 stable, pnpm 10 라인 최신으로 상향**한다(별도 PR, CI 통과 조건).
+- Node 22 지원 종료 일자 확인 필요(2027년 상반기로 파악) — 종료 6개월 전 다음 LTS로 상향.
+- 의존성 MSRV가 고정 툴체인을 넘으면 의존성을 낮추지 말고 툴체인 상향 PR을 먼저 만든다.
+
+Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe_code = "forbid"`(예외는 crate 단위 ADR 기록), `[workspace.lints.clippy] all = { level = "deny", priority = -1 }`, `unwrap_used`·`expect_used`는 비테스트 코드에서 `warn`. `[profile.release] overflow-checks = true`. 공통 의존성 버전은 `[workspace.dependencies]`에서만 선언.
+
+## 4. 초기 허용 의존성 (Proposed — 조회 2026-12-12, 출처 registry.npmjs.org / crates.io API)
+
+목록 밖 의존성 추가는 PR에 사유·대안·유지보수 상태를 기록(CLAUDE.md §4)하고, Rust crate는 Architect 리뷰를 받는다. 표의 버전은 조회 시점 최신이며, pnpm `minimumReleaseAge`(3일)로 실제 해석되는 버전이 더 낮을 수 있다 — **실제 고정 버전은 lockfile이 원천**.
+
+### 4.1 TypeScript (devDependencies 중심)
+| 패키지 | 조회 버전 | 라이선스 | 용도·범위 | 비고 |
+|---|---|---|---|---|
+| next | 16.5.1 | MIT | `apps/web` | |
+| react, react-dom | 19.3.1 | MIT | `apps/web`, `packages/ui` | |
+| typescript | 6.0.3 | Apache-2.0 | 전체 | 7.x 보류: `typescript-eslint` 8.75.0·`eslint-config-next` 16.5.1 peer `typescript <6.1.0` |
+| @types/node | 22.x(22.20.8) | MIT | 전체 | Node 22에 맞춤 |
+| @types/react | 19.3.3 | MIT | web, ui | |
+| eslint | 9.x(9.39.5) 또는 10.x(10.17.0) | MIT | 전체 | peer 호환 확인 후 하나로 통일 |
+| typescript-eslint | 8.75.0 | MIT | 전체 | |
+| eslint-config-next | 16.5.1 | MIT | `apps/web` | |
+| prettier | 3.10.2 | MIT | 루트 | |
+| @playwright/test | 1.66.0 | Apache-2.0 | E2E 스모크, 오프라인 렌더 브라우저 | |
+| wrangler | 4.173.1 | MIT OR Apache-2.0 | `apps/gateway`, web 배포 | Node ≥ 22.19.0 요구 |
+| @cloudflare/workers-types | 5.20261210.1 | MIT OR Apache-2.0 | `apps/gateway` | `wrangler types` 생성으로 대체 가능 |
+| 테스트 러너 | Node 내장 `node:test`(의존성 0) 우선 | — | 패키지 단위 테스트 | Vitest 5.1.2 도입 시 주의: `@cloudflare/vitest-pool-workers` 0.23.0은 `vitest ^4.1` peer → Workers 테스트에 Vitest를 쓰면 4.1.x 라인 |
+| zod | 4.6.7 | MIT | Phase 2 BFF·Gateway 입력 검증 | Phase 0 불필요 |
+| three | 0.187.0 | MIT | **`tools/render/quest`에만** | `apps/web` 금지(ADR-0010) |
+
+### 4.2 Rust
+| crate | 조회 버전 | MSRV | 라이선스 | 허용 위치 |
+|---|---|---|---|---|
+| serde (+derive) | 1.0.230 | 1.71 | MIT OR Apache-2.0 | 전체(도메인 포함) |
+| thiserror | 2.0.21 | 1.77 | MIT OR Apache-2.0 | 전체(도메인 포함) |
+| uuid (v7) | 1.29.3 | 1.89 | Apache-2.0 OR MIT | 전체(도메인 포함) |
+| tracing | 0.1.44 | 1.65 | MIT | 전체(파사드만 — 도메인 포함) |
+| serde_json | 1.0.157 | 1.71 | MIT OR Apache-2.0 | 어댑터·서비스 |
+| tokio | 1.54.2 | 1.85 | MIT | 어댑터·서비스만 |
+| axum | 0.8.9 | 1.80 | MIT | `adapter-http`·서비스만 |
+| tracing-subscriber | 0.3.23 | 1.65 | MIT | 서비스 바이너리만 |
+| anyhow | 1.0.105 | 1.68 | MIT OR Apache-2.0 | 서비스 바이너리만(라이브러리 crate는 thiserror) |
+| (Phase 2) sqlx | 0.9.1 | 1.94 | MIT OR Apache-2.0 | `adapter-postgres`만 |
+| (Phase 2) rustls / aws-lc-rs | 0.23.49 / 1.20.0 | 1.71 | Apache-2.0 OR ISC OR MIT / ISC AND (Apache-2.0 OR ISC) | 어댑터만 |
+| (Phase 2) connectrpc 또는 tonic | 0.10.0 / 0.14.10 | 1.88 | Apache-2.0 / MIT | `adapter-rpc`만(ADR-0008) |
+| (Phase 2) opentelemetry | 0.33.1 | 1.75 | Apache-2.0 | 서비스·어댑터 |
+
+## 5. 도메인 crate 금지 의존성 (Proposed — CI 검사)
+
+대상: `crates/domain-*`, `crates/ports`, `crates/ontology-core`. 검사: `cargo tree -p <crate> -e normal --prefix none` 출력에 아래 이름이 있으면 실패.
+
+| 분류 | 금지 crate |
+|---|---|
+| 비동기 런타임 | `tokio`, `async-std`, `smol` |
+| HTTP·RPC 프레임워크 | `axum`, `hyper`, `tower`, `tower-http`, `actix-web`, `warp`, `reqwest`, `connectrpc`, `tonic` |
+| 플랫폼 | `worker`(workers-rs), `aws-sdk-*`, `aws-config`, `tauri`, `wasm-bindgen`(바인딩은 별도 crate) |
+| DB | `sqlx`, `tokio-postgres`, `postgres`, `diesel`, `sea-orm`, `rusqlite` |
+| 암호·TLS 구현 | `rustls`, `aws-lc-rs`, `ring`, `openssl` (암호 연산은 `KeyProvider` 등 포트 뒤 어댑터에서) |
+| 바이너리 전용 | `anyhow`, `tracing-subscriber` |
+
+## 6. 공급망 통제 (Accepted 원칙 / Proposed 설정)
+
+| 통제 | 내용 | BASELINE |
+|---|---|---|
+| lockfile | `pnpm-lock.yaml`·`Cargo.lock` 커밋. CI: `pnpm install --frozen-lockfile`, `cargo … --locked` | SEC-02 |
+| pnpm 설치 스크립트 | 의존성 lifecycle 스크립트 기본 차단 유지(pnpm 10 기본값), 허용은 `onlyBuiltDependencies` 명시 목록 + PR 사유. `strictDepBuilds: true`로 미승인 빌드 스크립트 시 설치 실패 | SEC-09 |
+| pnpm 해석 정책 | `minimumReleaseAge: 4320`(3일), `trustPolicy: no-downgrade`, `blockExoticSubdeps: true`, `save-exact=true` — 각 설정이 pnpm 10.28.0에서 인식되는지 설치 로그로 확인(미인식 설정이 조용히 무시되는지 확인 필요) | SEC-09 |
+| cargo-deny (0.22.3) | `advisories`(RustSec, yanked = deny), `licenses`(허용 목록: MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0, Zlib, CC0-1.0; MPL-2.0은 사유 기록 시 허용; GPL·AGPL·SSPL·BUSL 금지), `bans`(wildcard 버전 금지, 중복 버전 warn), `sources`(crates.io만, git·기타 레지스트리 금지) | SEC-08 |
+| cargo-audit (0.23.0) | RustSec 검사 보조(일 1회 또는 PR) — cargo-deny advisories가 필수 게이트 | SEC-08 |
+| 도구 설치 | CI에서 cargo-deny 등은 버전 고정 설치(`cargo install --locked cargo-deny@0.22.3`) 또는 SHA 고정 Action | SEC-02 |
+| Dependabot | npm·cargo·github-actions 주 1회, 그룹화. 쿨다운 설정은 pnpm `minimumReleaseAge`와 정합(옵션 지원 확인 필요) | SEC-02 |
+| 신규 의존성 | 1.x 이상 우선, 0.x는 어댑터 뒤 + 사유. 최근 12개월 릴리스, 라이선스 허용 목록, 유지보수 주체 확인 | SEC-02, SEC-08 |
+
+## 7. 결정의 결과
+| 구분 | 내용 |
+|---|---|
+| 장점 | 언어별 표준 도구로 재현 가능한 빌드. 도메인 crate 이식성을 기계적으로 보장(L1·AWS 이전). 공급망 공격 표면 축소 |
+| 비용 | 두 생태계의 lockfile·업데이트 관리, 금지 목록 유지 |
+| 되돌리기 | 디렉터리 재배치는 낮은 비용(초기). 포트 & 어댑터 해체는 높은 비용(그래서 지금 고정) |
+
+## 8. 확인 필요 사항
+- Node 22 LTS 지원 종료 일자(nodejs.org 릴리스 일정)
+- pnpm 10.28.0에서 `trustPolicy`·`blockExoticSubdeps`·`strictDepBuilds` 설정 인식 여부
+- Dependabot의 pnpm lockfile(v9) 지원·쿨다운 옵션
+- GitHub CodeQL의 Rust 분석 지원 등급

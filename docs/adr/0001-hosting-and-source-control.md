@@ -10,6 +10,7 @@
 ## 결정의 결과
 - 엣지 런타임(workerd) 제약이 스택 선택의 1순위 기준이 된다 → ADR-0002.
 - 데이터 계층은 Cloudflare 네이티브(D1, Durable Objects, R2, KV, Vectorize, Queues/Workflows)를 우선 검토한다 → ADR-0003.
+  - **2026-12-12 갱신**: D-001a(v3) 이후 데이터 계층은 관리형 PostgreSQL 중심으로 변경([ADR-0003](0003-data-storage.md) 개정 2), 실행 구조는 [ADR-0007](0007-runtime-platform.md)(엣지 + Gateway Worker + Containers). Cloudflare 호스팅·GitHub 결정 자체는 유지.
 - 배포: PR별 preview, main 머지 시 production. 배포 자격증명은 최소 권한 API 토큰을 GitHub Secrets에 Owner가 등록.
 
 ## 확인 필요 사항

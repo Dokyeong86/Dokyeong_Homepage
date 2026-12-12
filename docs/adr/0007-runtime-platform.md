@@ -1,0 +1,117 @@
+# ADR-0007 실행 플랫폼: Cloudflare 엣지 + TS Gateway Worker + Cloudflare Containers(Rust), AWS 이전 경로
+
+- 상태: **Accepted** — §1·§2·§4(Owner 결정 D-001c·D-001e·D-001f, AP-002 §2), §3.1 Phase 1 정적 export(AP-002 §3.2, D-001f "균형 원칙 전체 동의") / **Proposed** — §3.2 CSP 적용 방식, §2.3 이미지·서명 도구, §5 미확인 제약 해소 방법
+- 일자: 2026-12-12
+- 결정자: Owner (Architect 초안, PM 리뷰)
+- 관련 Duet: D-000(Cloudflare), D-001c(Cloudflare 우선·AWS 이전 대비), D-001e·D-001f(균형 원칙), D-003(계정·도메인 — 미결, 배포 실행만 차단)
+- 관련: ADR-[0001](0001-hosting-and-source-control.md), [0002](0002-application-stack.md), [0003](0003-data-storage.md), [0004](0004-auth-and-token-security.md), [0006](0006-server-boundary-no-rsc.md), [0010](0010-landing-3d-and-media.md), [OVERVIEW](../architecture/OVERVIEW.md), BASELINE SEC-05·SEC-16·SEC-19
+
+## 1. 결론
+
+```
+[사용자] ─▶ Cloudflare Edge: DNS · WAF · Bot/Turnstile · Rate limit · Access(관리자·preview)
+              ├─▶ web: Next.js 정적 산출물 (Workers 정적 자산)            ← Phase 1
+              └─▶ gateway: TypeScript Worker (세션 확인·내부 토큰·라우팅·rate limit, 도메인 로직 없음) ← Phase 2
+                     │ Container 바인딩 (Durable Object 기반 Container 클래스)
+                     ▼
+              Rust 서비스 컨테이너 (OCI 이미지, 네이티브 바이너리)       ← Phase 2~
+                     ├─▶ 관리형 PostgreSQL (ADR-0003, D-006)
+                     ├─▶ Queue 포트 (Cloudflare Queues → 이전 시 SQS/Kafka)
+                     └─▶ KMS (ADR-0004, D-006)
+```
+
+| 계층 | 결정 | 상태 |
+|---|---|---|
+| 엣지 | Cloudflare(ADR-0001) | Accepted |
+| 웹 | Phase 1: Next.js 정적 export → Workers 정적 자산 | Accepted |
+| Gateway | TypeScript Worker, 도메인 로직·DB 자격 증명 없음 | Accepted (D-001f) |
+| Rust 서비스 | **Cloudflare Containers**(네이티브 바이너리). Rust→WASM on Workers(workers-rs 0.9.0)는 성숙도 미흡으로 보류 | Accepted (AP-002 §2) |
+| 이식성 | 포트 & 어댑터. 같은 OCI 이미지가 AWS ECS/EKS에서 동작 | Accepted (AP-002 §2.3) |
+
+## 2. 실행 규칙
+
+### 2.1 Cloudflare Containers 제약과 대응
+| 제약(2026-12-12 확인) | 대응 |
+|---|---|
+| **내장 오토스케일링 미제공** — 공식 FAQ: 현재 없음, 향후 추가 예정. 권장 우회: 무상태 라우팅은 `getRandom`, 수명 제어는 인스턴스 ID 지정 ([FAQ](https://developers.cloudflare.com/containers/faq/)) | 고정 인스턴스 수로 운영(포트폴리오~초기 트래픽). SLO 미달 시 AWS 이전 트리거 1 |
+| 컨테이너 진입은 Worker(Container 클래스) 경유 | Gateway Worker가 유일한 진입점. 컨테이너에 공개 엔드포인트 없음 |
+| 2026-04 GA ([changelog](https://developers.cloudflare.com/changelog/post/2026-04-13-containers-sandbox-ga/)) | Phase 0~2 PoC에서 콜드 스타트·지연 측정 |
+
+### 2.2 배포 단위 (AP-002 §3.2 — 균형 원칙)
+- 서비스 crate는 경계대로 분리하되, 초기에는 여러 서비스를 **한 컨테이너 이미지**에 함께 올릴 수 있다(예: Phase 2 identity + audit). 분리는 코드 변경이 아니라 배포 설정 변경.
+- **token-vault는 항상 단독 컨테이너**(ADR-0004).
+- 같은 컨테이너 안 서비스 간 호출도 포트(trait) 경계를 거치며, 분리 배포 시 Connect 클라이언트 어댑터로 교체된다.
+
+### 2.3 이미지 규칙 (Proposed)
+| 항목 | 규칙 |
+|---|---|
+| 베이스 | distroless(static 또는 cc) 등 최소 이미지, 셸 없음, non-root UID, 읽기 전용 루트 FS |
+| 빌드 | CI에서만 빌드(`cargo build --locked --release`), 재현 가능한 빌드 인자 기록 |
+| 공급망 | SBOM(CycloneDX 또는 SPDX) 생성, 이미지 취약점 스캔, 이미지 서명(Sigstore 계열 — 도구 확정 Phase 2) |
+| 레지스트리 | Cloudflare Containers가 사용하는 레지스트리 — 지원 레지스트리·서명 검증 지원 여부 확인 필요 |
+
+### 2.4 환경
+dev / prod 2개로 시작, **staging은 Phase 3(외부 연동) 전 추가**(AP-002 §3.2). preview 배포는 Cloudflare Access로 보호(SEC-12). 인프라 선언은 Wrangler 설정 + Terraform(DB·KMS 제공자 리소스, Phase 2) — Terraform은 Proposed.
+
+## 3. Phase 1 웹 실행 방식
+
+### 3.1 결정: 정적 export → Cloudflare Workers 정적 자산 (Accepted, AP-002 §3.2)
+
+| 기준 | **A. 정적 export(`output: 'export'`) + Workers 정적 자산 (채택)** | B. OpenNext 어댑터(`@opennextjs/cloudflare` 1.21.0) — Workers에서 SSR | C. Next.js standalone(Node) 컨테이너 |
+|---|---|---|---|
+| 보안(런타임 공격 표면) | **최소** — 서버 코드 실행 없음, RSC/Server Function 표면 없음 | RSC·Route Handler 서버 표면 존재(ADR-0006 §4) | B와 동일 + 컨테이너 OS 표면 |
+| 공급망 규모(프로덕션 런타임) | 런타임 의존성 0(빌드 타임만) | 어댑터 + 런타임 의존성(v2 분석 §2: 438 패키지 — 재측정 필요) | Node 런타임 + 의존성 |
+| 운영 복잡도 | **최저** — 파일 업로드, 캐시는 엣지 | 중 — Worker 한도·호환성(Node API) 관리 | 높음 — 오토스케일링 부재(§2.1) |
+| 성능(LCP) | 엣지 캐시 정적 HTML — 최상 | 엣지 실행, 캐시 설계 필요 | 오리진 왕복 |
+| 기능 제약 | 서버 기능(동적 라우트 SSR, Route Handler, 이미지 최적화, ISR) 불가 | 대부분 지원 | 전부 지원 |
+| 되돌리기 난이도 | **쉬움** — A→B는 `next.config` 출력 방식 변경 + 배포 설정 | B→A는 서버 기능 사용분 제거 필요 — 중간 | 중간 |
+
+Phase 1 포트폴리오는 서버 기능이 필요 없고(콘텐츠는 빌드 타임 MDX, Contact 폼은 Phase 1 후반 Gateway 경유 — HP-105), 이미지는 빌드 타임 생성(ADR-0010)이므로 A의 제약이 문제되지 않는다.
+
+### 3.2 CSP 적용 방식 (Proposed — HP-006 입력)
+정적 HTML에는 요청별 nonce를 넣을 수 없고, Next.js App Router 정적 산출물에는 인라인 `<script>`(RSC 페이로드 등)가 포함된다. 따라서:
+
+| 순위 | 방식 | 내용 |
+|---|---|---|
+| 1(권고) | **빌드 타임 해시 CSP + `_headers`** | 빌드 후 스크립트가 `out/**/*.html`의 인라인 스크립트 SHA-256 해시를 계산해 경로별 `Content-Security-Policy`를 `_headers`로 생성. `script-src 'self' 'sha256-…'`, `'unsafe-inline'`·`'unsafe-eval'` 금지. CI 테스트가 "모든 인라인 스크립트가 해시에 포함됨"을 검증 |
+| 2(대체) | **Worker 헤더 주입** | `_headers` 규칙 수·길이 한도(확인 필요)를 넘거나 경로 패턴이 맞지 않으면, 정적 자산 앞에 Worker를 두고 빌드 산출 매니페스트(경로→해시)로 헤더 주입 |
+| 금지 | `<meta http-equiv="Content-Security-Policy">` 단독 | `frame-ancestors` 등 일부 지시어가 meta에서 무효 → 헤더 필수 |
+
+기본 정책(초안): `default-src 'self'; script-src 'self' <hashes>; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`. 인라인 스타일이 불가피하면 `style-src`에 한해 해시 또는 예외 기록(스크립트보다 위험 낮음). 랜딩 미디어 규칙은 ADR-0010·SEC-40.
+
+### 3.3 Phase 2 이후
+로그인 후 화면의 BFF 실행 방식은 ADR-0006 §5(B1 OpenNext vs B2 Gateway BFF)에서 PoC로 결정한다.
+
+## 4. AWS 이전 경로 (Accepted, AP-002 §2.3)
+
+| 계층 | 플랫폼 비의존(변경 없음) | Cloudflare 어댑터(현재) | AWS 어댑터(이전 시) |
+|---|---|---|---|
+| 도메인 | `crates/domain-*`, `crates/ontology-core` | — | — |
+| 서비스 실행 | `services/*` 바이너리(OCI 이미지) | Cloudflare Containers | ECS 또는 EKS(같은 이미지) |
+| 진입 | — | Gateway Worker | Cloudflare 엣지 유지 + ALB/API Gateway, 또는 Worker 유지 |
+| 큐 | `Queue` 포트 | Cloudflare Queues | SQS 또는 Kafka(MSK) |
+| DB | sqlx + PostgreSQL | 관리형 PostgreSQL(D-006) | RDS/Aurora PostgreSQL |
+| 키 | `KeyProvider` 포트 | (D-006) | AWS KMS |
+| 서비스 간 인증 | 서비스 토큰(SEC-16) | 동일 | + 서비스 메시/서비스 연결 mTLS(SEC-17) |
+
+**이전 트리거**(하나 이상 충족 시 Architect가 이전 ADR 작성):
+1. 오토스케일링이 필요한 트래픽 — 고정 인스턴스로 SLO 미달
+2. 기업 고객·규제 요구로 특정 클라우드·리전·인증 필요
+3. 비용 역전(동일 부하 기준 AWS가 유리)
+4. Cloudflare에 없는 기능 필요(사설 네트워크 메시, 워크로드 ID 페더레이션 등 — ADR-0004 §3.2 리스크 포함)
+
+## 5. 확인 필요 사항
+| 항목 | 영향 | 해소 방법 |
+|---|---|---|
+| Containers 배치 지역과 서울 리전 DB 간 지연, 콜드 스타트 | 응답 지연 SLO | Phase 2 PoC 측정 |
+| Containers egress IP 고정 여부, 외부 DB 사설 연결 수단 | DB 접근 제어(ADR-0003 §7) | 공식 문서 확인 + PoC |
+| Containers에서 Cloudflare Queues 등 바인딩 접근 방식(Worker 경유 vs HTTP API) | `Queue` 어댑터 설계 | Phase 3 설계 전 확인 |
+| Workers 정적 자산 `_headers` 규칙 수·줄 길이 한도 | §3.2 1순위 방식 가능 여부 | HP-006에서 확인 |
+| Worker 크기 한도(공식 문서 간 수치 상이 — AP-002 §2.1) | Gateway 영향 적음 | HP-005에서 확인 |
+| 기능별 요금제(Free/Paid) | 비용 | D-003 |
+
+## 출처 (2026-12-12 조회)
+- Cloudflare Containers FAQ: https://developers.cloudflare.com/containers/faq/ (본 세션에서 원문 직접 조회는 네트워크 정책으로 불가, 검색 결과의 FAQ 요약으로 "현재 내장 오토스케일링 없음, 향후 추가 예정" 확인. AP-001 작성 시 원문 확인)
+- Containers 확장·라우팅: https://developers.cloudflare.com/containers/scaling-and-routing
+- Containers GA: https://developers.cloudflare.com/changelog/post/2026-04-13-containers-sandbox-ga/
+- 버전: `@opennextjs/cloudflare` 1.21.0, `worker`(workers-rs) 0.9.0 — registry.npmjs.org, crates.io API

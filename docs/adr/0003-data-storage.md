@@ -1,30 +1,103 @@
-# ADR-0003 데이터 저장소
+# ADR-0003 데이터 저장소: PostgreSQL 중심, 서비스별 소유, 이벤트 기반 Ontology
 
-- 상태: **Proposed** — Owner 결정 대기(D-006, Phase 2 착수 전)
-- 일자: 2026-12-12
+- 상태: **Accepted** — §1~§4 원칙·모델(Owner 결정 D-001a·D-001e·D-001f) / **Proposed** — §5 관리형 제공자·리전·KMS 제공자(D-006 미결), §3·§4 중 `Proposed` 표기 세부
+- 일자: 2026-12-12 (개정 2 — v2 D1/Durable Objects 안 대체)
+- 결정자: Owner (Architect 초안, PM 리뷰)
+- 관련 Duet: D-001a(v3: PostgreSQL + pgvector), D-001b(마이크로서비스), D-001d(L1), D-001e·D-001f(AP-002 §3.1 데이터 소유·Ontology 모델 고정), **D-006(제공자 — 미결)**
+- 관련: ADR-[0002](0002-application-stack.md), [0004](0004-auth-and-token-security.md), [0007](0007-runtime-platform.md), [0009](0009-local-compute-l1-hybrid.md), BASELINE SEC-18·SEC-20·SEC-25
 
-> **재검토 중 (2026-12-12)**: Owner 기준 변경(엔터프라이즈 표준 구성)에 따라 v3 제안이 나왔다. [`docs/pm/analysis/D-001-v3-enterprise.md`](../pm/analysis/D-001-v3-enterprise.md) 결정 후 이 ADR을 갱신 또는 대체한다.
+## 1. 결론
 
-## 결론 (PM 권고)
-전역 데이터와 사용자 데이터를 물리적으로 분리한다. **사용자별 Durable Object(SQLite 스토리지)** 를 개인 Ontology의 저장 단위로 사용해 테넌트 격리를 구조적으로 보장한다.
-
-| 데이터 | 저장소(권고) | 비고 |
+| 항목 | 결정 | 상태 |
 |---|---|---|
-| 계정·세션·커넥터 카탈로그·연결 메타데이터·감사 로그 | D1 | 전역 관계형 |
-| 개인 Ontology(Entity/Relation/Provenance), 동기화 커서, 비서 메모리 | 사용자별 Durable Object (SQLite) | 1 user = 1 DO, 교차 접근 불가 구조 |
-| OAuth 토큰 | 암호문만 저장(D1 또는 사용자 DO), 봉투 암호화 | ADR-0004 |
-| 임베딩 | Vectorize (`userId` 메타데이터 필터 강제) | 공유 인덱스이므로 쿼리 계층에서 필터 강제 필수 |
-| 첨부·내보내기 파일 | R2 | 서명 URL, 짧은 만료 |
-| 캐시·feature flag | KV | 시크릿·PII 저장 금지 |
-| 동기화 작업 | Queues / Workflows | 재시도·멱등성 |
+| 기본 저장소 | **관리형 PostgreSQL**(HA + PITR), 서울 리전 우선 | 엔진 Accepted(D-001a) / 제공자 Proposed(D-006) |
+| 데이터 소유 | **서비스별 DB(또는 스키마) + 서비스별 DB 계정**. 타 서비스 DB 직접 접근 금지, 계약(ADR-0008)·이벤트로만 교환 | Accepted (AP-002 §3.1) |
+| 클러스터 배치 | 초기에는 1개 클러스터 안에서 서비스별 DB·계정 분리. **token-vault만 별도 클러스터** | Accepted (AP-001 §2.2, AP-002 승계) |
+| Ontology 모델 | **전역 고유 ID + 이벤트 기반 변경 기록(append-only) + Provenance 필수** | Accepted (AP-002 §3.1) |
+| 벡터 검색 | **pgvector**(search 서비스 소유 DB) | Accepted (D-001a) |
+| 테넌트 격리 | 모든 사용자 데이터 행에 `user_id`, 애플리케이션 계층 강제 + PostgreSQL RLS 이중 방어 | 원칙 Accepted(CLAUDE.md §4) / RLS 방식 Proposed |
+| 그래프 DB | 도입하지 않음. PostgreSQL 기반 그래프 질의가 성능 목표 미달 시 별도 ADR | Accepted (AP-002 §3.3 트리거) |
 
-## 대안
-| 대안 | 장점 | 단점 |
+## 2. 서비스별 데이터 소유 (초안 맵)
+
+| 서비스 | 소유 데이터 | 저장 위치 | 도입 Phase |
+|---|---|---|---|
+| identity | 사용자 내부 ID, 프로필, 동의 이력, 세션(서버 측), IdP 주체 매핑 | `identity` DB | 2 |
+| audit | 감사 이벤트(append-only) | `audit` DB | 2 |
+| connector | 연결 메타데이터(제공자, scope, 상태), OAuth 진행 상태 | `connector` DB | 3 |
+| token-vault | 래핑된 DEK, 토큰 암호문, 키 버전 | **별도 클러스터** `vault` DB | 3 |
+| sync-worker | 소스별 동기화 커서, 작업 상태, Outbox | `sync` DB | 3 |
+| ontology | 이벤트 로그, Entity/Relation 프로젝션, Provenance | `ontology` DB | 4 |
+| search | 임베딩(pgvector), 검색 메타데이터 | `search` DB | 4 |
+| assistant | 대화 기록, 브리핑 산출물 | `assistant` DB | 4 |
+| (공통) | 원본 첨부·내보내기 파일 | 객체 저장소(R2, S3 호환 API — 소유 서비스별 버킷/접두어 분리) | 3 |
+
+규칙
+- 각 서비스는 런타임 계정(DML만)과 마이그레이션 계정(DDL)을 분리한다. 런타임 계정은 자기 DB 외 접근 권한이 없다(SEC-18).
+- 서비스 간 데이터 전파는 **Transactional Outbox → Queue**(at-least-once) + 소비자 멱등 처리. Queue는 `Queue` 포트 뒤에 두고 현재 Cloudflare Queues, 이전 시 SQS/Kafka(ADR-0007).
+- 캐시(Redis 등)는 도입하지 않고 시작한다. 측정된 지연·부하 목표 미달 시 트리거 기반 도입(AP-002 §3.3 원칙). Cloudflare KV는 비민감 설정·feature flag만(시크릿·PII 금지).
+
+## 3. Ontology 데이터 모델
+
+### 3.1 고정 원칙 (Accepted, AP-002 §3.1)
+| 원칙 | 내용 |
+|---|---|
+| 전역 고유 ID | 모든 Entity·Relation·Event·Provenance는 조정 없이 생성 가능한 전역 ID를 갖는다. 서버·데스크톱·브라우저 어디서 생성해도 충돌하지 않아야 한다 |
+| 이벤트 기반 변경 기록 | 모든 변경은 append-only 이벤트로 기록하고, Entity/Relation 테이블은 이벤트에서 재생성 가능한 **프로젝션**이다 |
+| Provenance 필수 | 모든 사실(속성·관계)은 출처를 가진다. 출처 없는 사실은 저장하지 않는다(Instrument의 "Provenance visible" 원칙과 대응) |
+
+### 3.2 세부 설계 (Proposed — Phase 4 착수 전 확정)
+| 요소 | 초안 |
+|---|---|
+| ID 형식 | UUIDv7(RFC 9562) — 시간 정렬, 인덱스 지역성. 생성 시각이 ID에 노출되는 점은 허용 |
+| 이벤트 테이블 | `events(event_id, user_id, origin_device_id, hlc, seq, type, subject_id, payload, schema_version, provenance_id)` — `(user_id, seq)` 유일. `payload`는 평문 JSONB 또는 E2EE 모드에서 암호문 `bytea`(§4) |
+| 프로젝션 | `entities(user_id, id, type, properties jsonb, version)`, `relations(user_id, id, src_id, dst_id, type, properties, valid_from, valid_to)` — 모든 인덱스는 `user_id`로 시작 |
+| Provenance | `provenance(user_id, id, source_system, source_ref, fetched_at, connector_version, transform_version, content_hash, confidence)` |
+| 어휘 | schema.org 정렬 타입, JSON-LD 내보내기(v3 §2) |
+| 그래프 질의 | 재귀 CTE + 적절한 인덱스. 성능 목표는 Phase 4 측정 후 정의 |
+| 스키마 진화 | 이벤트에 `schema_version`, 변환기(upcaster)는 `ontology-core`에 둔다(서버·데스크톱 공용) |
+
+### 3.3 테넌트 격리 구현 (Proposed)
+- **컴파일 타임**: 저장소(repository) 포트의 모든 사용자 데이터 메서드는 `UserScope`(검증된 `user_id` newtype) 인자를 필수로 받는다. `UserScope`는 인증 계층에서만 생성 가능.
+- **DB 계층(이중 방어)**: 사용자 데이터 테이블에 RLS `FORCE` + 정책 `user_id = current_setting('app.user_id')::uuid`, 트랜잭션마다 `SET LOCAL app.user_id`. 런타임 계정은 테이블 소유자가 아니며 `BYPASSRLS` 없음.
+- **pgvector**: 공유 인덱스에서 `WHERE user_id = $1` 필터와 근사 최근접(HNSW) 결합 시 재현율 저하 가능 → 반복 스캔 옵션(pgvector 0.8 이상 `hnsw.iterative_scan`, 제공자 지원 버전 확인 필요) 또는 사용자 해시 파티셔닝. Phase 4 측정 후 결정.
+
+### 3.4 삭제·보존 (Proposed)
+- 계정 삭제 시 전 서비스에 삭제 이벤트 전파 + 각 서비스가 자기 데이터 삭제 후 완료 보고(SEC-14). R2 객체 포함.
+- PITR 백업 내 잔존 문제 대응: 원본 콘텐츠(메일 본문 등 민감 원문)는 **사용자별 DEK로 암호화 후 저장**하고, 삭제 시 DEK 파기(crypto-shredding)로 백업 내 사본까지 복호 불가로 만든다. 적용 범위·성능 영향은 Phase 3 설계에서 확정.
+
+## 4. 로컬 우선(L1) 동기화 영향
+
+| 항목 | 결정·영향 | 상태 |
 |---|---|---|
-| Postgres(외부, Hyperdrive 경유) + pgvector + RLS | 성숙한 SQL·분석, 단일 저장소 | 외부 벤더 추가, RLS 설계 실수 시 전체 노출, 지연 |
-| 그래프 DB(외부 managed) | 그래프 질의 표현력 | 비용·운영 부담, 개인 규모에서는 과함 |
+| 동기화 단위 | 이벤트(§3.2). 기기 간·서버 간 복제는 이벤트 교환으로 수행 | Accepted (AP-002 §3.1의 귀결) |
+| 순서·충돌 | 하이브리드 논리 시계(HLC) 순서. 속성은 HLC 기준 LWW, 관계는 추가/삭제 집합(OR-Set) 의미론. 병합 로직은 `ontology-core` 단일 구현을 서버·데스크톱이 공유해 결과가 결정적이어야 함 | Proposed |
+| E2EE 모드 | 사용자가 로컬/하이브리드 모드를 고르면 서버는 **암호문 이벤트**만 저장하고 동기화에 필요한 메타데이터(`user_id`, `device_id`, `seq`, 크기)만 본다 | Accepted (AP-001 §3.2 L1, D-001d) |
+| E2EE 모드의 기능 제약 | 서버는 암호문을 해석할 수 없으므로 해당 데이터에 대한 서버 측 검색·비서·아침 브리핑은 불가(데스크톱이 켜져 있을 때만 로컬 처리). 연결 화면·처리방침에 명시 | Accepted (귀결) |
+| 데이터 위치 정책 | 사용자 설정(클라우드 / 하이브리드 / 로컬) → ADR-0009 | Accepted (D-001d) |
 
-## 확인 필요 사항
-- Durable Object SQLite 스토리지 용량 한도 및 요금(요금제별)
-- Vectorize 인덱스·메타데이터 필터 한도
-- 사용자 데이터 삭제 시 DO·Vectorize·R2 전 계층 삭제 절차(Phase 2 설계)
+## 5. 관리형 제공자 (Proposed — D-006)
+
+| 기준 | AWS RDS/Aurora PostgreSQL (서울 ap-northeast-2) | GCP Cloud SQL (서울 asia-northeast3) | 서버리스 PostgreSQL(Neon·Supabase 등) |
+|---|---|---|---|
+| AWS 이전 경로 정합 | **최상**(ADR-0007 이전 대상과 동일) | 중 | 중 |
+| 서울 리전 | 제공 | 제공 | 확인 필요 |
+| pgvector | 제공(지원 버전 확인 필요) | 제공(확인 필요) | 제공(확인 필요) |
+| KMS 동일 제공자 | AWS KMS | Cloud KMS | 별도 필요 |
+| Cloudflare Containers → DB 연결 | 공개 엔드포인트 + TLS + 강한 인증, 또는 Tunnel/사설 연결(§6 확인 필요) | 동일 | 동일 |
+| 고정비 | 확인 필요(PM 견적) | 확인 필요 | 확인 필요 |
+
+**Architect 권고(Proposed)**: AWS RDS for PostgreSQL(서울) + AWS KMS. 근거: AWS 이전 경로(D-001c)와 같은 제공자로 이전 시 데이터 이동이 없고, 토큰 금고 KEK(ADR-0004)와 DB 암호화 키를 같은 KMS 체계에서 관리. 유료 리소스이므로 CLAUDE.md §3 정지 조건 → Owner 결정(D-006) 전 생성하지 않는다.
+
+## 6. 결정의 결과
+| 구분 | 내용 |
+|---|---|
+| 장점 | 가장 전형적인 엔터프라이즈 RDBMS, 트랜잭션·백업·복제 성숙. 표준 SQL로 이식성. 이벤트 로그로 로컬·서버 동기화와 감사·재처리 가능 |
+| 비용 | 외부 관리형 DB 고정비. 이벤트 소싱 + 프로젝션의 구현 복잡도. RLS 정책 관리 |
+| 되돌리기 | 제공자 교체: 표준 PostgreSQL 덤프/논리 복제 — 중간 비용. 이벤트 모델 폐기: 높은 비용(그래서 지금 고정) |
+| 대체된 안 | v2: D1(전역) + 사용자별 Durable Object(SQLite) + Vectorize + KV — **Superseded**(D-001a). 구조적 테넌트 격리는 장점이었으나 Cloudflare 종속·비전형 모델·AWS 이전 불가 |
+
+## 7. 확인 필요 사항
+- Cloudflare Containers의 egress IP 고정 여부와 외부 DB 사설 연결 수단(Tunnel, Workers VPC/Hyperdrive의 Containers 적용 가능 여부) — DB 접근 제어 방식 결정에 필요
+- 후보 제공자별 서울 리전 pgvector 지원 버전, HA·PITR 요금
+- 개인정보 국외 이전·보관 위치 관련 법률 검토(ROADMAP R3)
