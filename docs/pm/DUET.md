@@ -9,6 +9,7 @@
 **PM 권고: A — TypeScript + React Router(framework mode) + Hono, 단일 Cloudflare Worker**
 
 > 2026-12-12 Owner 기준(강력함·보안·범용성·미래성) 반영 평가: [`analysis/D-001-stack-evaluation.md`](analysis/D-001-stack-evaluation.md) — 계층 분리 원칙(v2) 추가, 결정 필요 4개 항목
+> RSC vs 권고안 강점·약점 비교 및 추천 이유: [`../adr/0006-server-boundary-no-rsc.md`](../adr/0006-server-boundary-no-rsc.md)
 
 | 기준 | A. React Router + Hono | B. Next.js + OpenNext(Cloudflare) | C. Astro + React islands + Hono |
 |---|---|---|---|
