@@ -221,6 +221,42 @@
   box-shadow: inset 0 calc(-1 * var(--dk-border-width-selected)) 0 var(--dk-color-quest-rarity);
 }
 
+/*
+ * Overflow cue for the scrolling nav row (design review F-11, WCAG 1.4.10): a fade at the right
+ * edge shows that items continue. The list's end padding equals the fade width, so when the row
+ * does not overflow — or is scrolled to its end — no item sits under the fade. Keyboard focus
+ * removes the fade (Chrome does not scroll a focused item that is already ≥ 32px visible, so it
+ * could otherwise sit half under it — WCAG 2.4.11). Snap points keep items whole after a swipe.
+ */
+@media (max-width: 1023px) {
+  .q-nav {
+    position: relative;
+  }
+
+  .q-nav::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: var(--dk-space-32);
+    background: linear-gradient(90deg, transparent, var(--dk-color-bg-surface));
+    pointer-events: none;
+  }
+
+  .q-nav:focus-within::after {
+    opacity: 0;
+  }
+
+  .q-nav ul {
+    padding-inline-end: var(--dk-space-32);
+    scroll-padding-inline: var(--dk-space-32);
+    scroll-snap-type: x proximity;
+  }
+
+  .q-nav li {
+    scroll-snap-align: start;
+  }
+}
+
 /* ---------- Footer (Contact first on every page, AC-091) ---------- */
 .q-footer {
   border-top: var(--dk-border-width-hairline) solid var(--dk-color-line-hairline);
@@ -1499,4 +1535,23 @@ button.party-card:hover {
   display: inline-flex;
   min-height: var(--dk-control-height-sm);
   align-items: center;
+}
+
+/*
+ * Touch (coarse pointer): standalone links and buttons get the 48px control height (design review
+ * F-09; ≥ 44px WCAG 2.5.5). Header rows grow with them — see --site-header-h in base.css.
+ * Inline links inside sentences are exempt (WCAG 2.5.8 inline exception). Last in the file so it
+ * wins over the per-component min-height rules above.
+ */
+@media (pointer: coarse) {
+  .q-logo,
+  .quickview-toggle,
+  .q-login,
+  .q-nav a,
+  .q-footer ul a,
+  .motion-toggle,
+  .q-more,
+  .skill__evidence summary {
+    min-height: var(--dk-control-height-lg);
+  }
 }

@@ -56,8 +56,10 @@ export function MotionControl() {
       hidden={motion === null}
       data-motion-toggle=""
     >
+      {/* Label and icon stay fixed ("turn motion off" + pause glyph); the pressed state — motion is
+          off — is aria-pressed plus the gold border (COMPONENTS §15, design review F-12). */}
       <span className="motion-toggle__icon" aria-hidden="true">
-        {motion === "off" ? "▶" : "❚❚"}
+        ❚❚
       </span>
       배경 모션 끄기
     </button>

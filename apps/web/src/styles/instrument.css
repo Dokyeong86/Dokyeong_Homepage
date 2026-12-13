@@ -444,6 +444,16 @@
   min-height: var(--dk-control-height-sm);
 }
 
+/* Touch (coarse pointer): standalone targets 48px, as in the Quest shell (design review F-09). */
+@media (pointer: coarse) {
+  .i-logo,
+  .i-gamelink,
+  .i-nav a,
+  .i-footer ul a {
+    min-height: var(--dk-control-height-lg);
+  }
+}
+
 .i-footer .tick {
   margin: 0;
 }

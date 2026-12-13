@@ -1,4 +1,5 @@
 import { InstrumentShell } from "../../../components/InstrumentShell.tsx";
+import type { Agent } from "../../../content/types.ts";
 import { getContent } from "../../../site/content.ts";
 import { pageMetadata } from "../../../site/metadata.ts";
 
@@ -19,6 +20,12 @@ const KIND = {
 
 const FONTS = [
   {
+    name: "Pretendard",
+    pkg: "pretendard 1.3.9 — 가변 서체 동적 서브셋(woff2 92개) 자체 호스팅",
+    license: "SIL Open Font License 1.1 (OFL-1.1), Reserved Font Name Pretendard",
+    use: "한글·본문·UI",
+  },
+  {
     name: "Barlow Condensed",
     pkg: "@fontsource/barlow-condensed 5.3.1",
     license: "SIL Open Font License 1.1 (OFL-1.1)",
@@ -32,9 +39,25 @@ const FONTS = [
   },
 ];
 
+/**
+ * Agent characters share the label "AI 에이전트 캐릭터" (AC-111); the title adds
+ * "Scribe · PM 에이전트(부엉이)" so the four entries can be told apart (design review F-15).
+ */
+function AssetTitle({ label, agent }: { label: string; agent: Agent | undefined }) {
+  if (!agent) return <>{label}</>;
+  const role = agent.role.replace(/\s*Agent$/i, "");
+  return (
+    <>
+      <span lang="en">{agent.className}</span> · <span lang="en">{role}</span> 에이전트(
+      {agent.animal}) — {label}
+    </>
+  );
+}
+
 /** Credits (AC-112): the whole asset manifest + font licenses, generated from assets.yaml. */
 export default function CreditsPage() {
-  const { assets } = getContent();
+  const { assets, party } = getContent();
+  const agentByAsset = new Map(party.map((agent) => [agent.asset, agent]));
   return (
     <InstrumentShell gameHref="/">
       <section className="i-section i-article" aria-labelledby="credits-title">
@@ -54,7 +77,9 @@ export default function CreditsPage() {
         <ul className="i-credits">
           {assets.assets.map((asset) => (
             <li key={asset.id} id={asset.id}>
-              <h3 className="i-h3">{asset.label}</h3>
+              <h3 className="i-h3">
+                <AssetTitle label={asset.label} agent={agentByAsset.get(asset.id)} />
+              </h3>
               <dl className="i-meta">
                 <div>
                   <dt>종류</dt>
@@ -101,7 +126,10 @@ export default function CreditsPage() {
             </li>
           ))}
         </ul>
-        <p className="i-note">한글 본문은 기기의 시스템 서체로 표시됩니다(웹폰트 미사용).</p>
+        <p className="i-note">
+          서체 파일은 모두 이 사이트에서 제공합니다(외부 서체 서비스 요청 없음). Pretendard는 화면에
+          쓰인 글자가 속한 서브셋 파일만 내려받습니다.
+        </p>
       </section>
     </InstrumentShell>
   );

@@ -10,6 +10,7 @@
     "build": "node scripts/prebuild.ts && next build && node scripts/postbuild.ts && node scripts/generate-headers.ts",
     "build:preview": "DK_CONTENT_MODE=preview pnpm run build",
     "content:check": "node scripts/check-content.ts",
+    "check:release": "node scripts/check-release-output.ts",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "test": "node --test \"test/**/*.test.ts\"",

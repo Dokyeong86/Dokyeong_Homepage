@@ -6,14 +6,16 @@ import { createHash } from "node:crypto";
  * A static export cannot carry a per-request nonce, so every inline <script>/<style> body found in
  * the exported HTML is allow-listed by its SHA-256 hash instead.
  *
- * Per-route rules (HP-103a): with ~15 pages a single `/*` rule holding the union of every page's
- * hashes exceeds Cloudflare's 2,000-char line limit, so each HTML route gets its own rule with only
- * its own hashes. `/*` carries the static security headers but *no* CSP: Cloudflare joins a header
- * set by two matching rules with a comma, which browsers treat as two policies that must both pass
- * (a page's scripts would be blocked by the other rule's policy).
- *
- * Paths that match no route rule (unknown URLs served 404.html, odd spellings) still get a CSP:
- * the same policy is also injected as a `<meta http-equiv>` into every page (defense in depth —
+ * `_headers` layout (ADR-0007 §3.2 R1–R5, REVIEW-HP-103a M1/n1):
+ * - `/*` (first rule): static security headers + **the 404 page's CSP** (default deny, R2). Any
+ *   response that matches no route rule — unknown URLs served 404.html, case variants, non-HTML
+ *   documents such as `/icon.svg` — still gets a header CSP.
+ * - `/_next/static/*`: content-hashed build assets, cached for a year (immutable).
+ * - One rule per HTML route (R1), after `/*` (R3): `! Content-Security-Policy` removes the value
+ *   `/*` attached, then the route sets its own policy with only its own hashes. Cloudflare joins a
+ *   header set by two matching rules with a comma (two policies, both enforced), so every path must
+ *   end with exactly one CSP — checked at render time (fail-closed) and in unit tests.
+ * The same policy is also injected as `<meta http-equiv>` into every page (R4, defense in depth —
  * header + meta, never meta alone; `frame-ancestors` only works as a header and stays there).
  */
 
@@ -145,24 +147,72 @@ export function routeForFile(file: string): string {
   return `/${posix.replace(/\.html$/, "")}`;
 }
 
+/** Page whose policy `/*` carries (Next static export: not-found.tsx → 404.html). */
+export const NOT_FOUND_FILE = "404.html";
+/** Next's copy of the 404 page (identical to 404.html); removed in postbuild, never a route rule. */
+const SKIPPED_ROUTE_FILES = new Set([NOT_FOUND_FILE, "_not-found.html"]);
+/** n1: Next emits content-hashed file names under /_next/static/, so they never change. */
+export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
+/** ADR-0007 §3.4 G3: preview builds are never indexed, even if deployed by mistake. */
+export const PREVIEW_ROBOTS_TAG = "noindex, nofollow";
+
+export interface RenderHeadersOptions {
+  /** Preview build (DK_CONTENT_MODE=preview): adds X-Robots-Tag noindex to `/*` (G3). */
+  preview?: boolean;
+}
+
+const CSP = "Content-Security-Policy";
+
+/** Paths that match no route rule — must resolve to exactly the `/*` (404) policy. */
+const UNMATCHED_PROBES = ["/does-not-exist", "/icon.svg", "/_next/static/chunks/x.js"];
+
 /**
- * Renders a Cloudflare `_headers` file: static headers for every path plus one CSP rule per HTML
- * route. Throws when the result would exceed Cloudflare's limits (fail-closed, see above).
+ * Renders a Cloudflare `_headers` file (layout: see the top of this file). Throws when the result
+ * would exceed Cloudflare's limits or when any path would not end with exactly one CSP
+ * (fail-closed: never emit a file that may serve a page without, or with two, policies).
  */
-export function renderHeadersFile(pages: readonly HtmlPage[]): string {
-  const lines = ["/*", ...Object.entries(STATIC_SECURITY_HEADERS).map(([k, v]) => `  ${k}: ${v}`)];
+export function renderHeadersFile(
+  pages: readonly HtmlPage[],
+  options: RenderHeadersOptions = {},
+): string {
+  const notFound = pages.find((p) => p.file === NOT_FOUND_FILE);
+  if (!notFound) {
+    throw new Error(
+      `${NOT_FOUND_FILE} missing: the default-deny /* rule carries its CSP (ADR-0007 §3.2 R2)`,
+    );
+  }
+  const defaultCsp = buildCsp([notFound.html]);
+  const lines = [
+    "/*",
+    ...Object.entries(STATIC_SECURITY_HEADERS).map(([k, v]) => `  ${k}: ${v}`),
+    `  ${CSP}: ${defaultCsp}`,
+    ...(options.preview ? [`  X-Robots-Tag: ${PREVIEW_ROBOTS_TAG}`] : []),
+    "/_next/static/*",
+    `  Cache-Control: ${IMMUTABLE_CACHE_CONTROL}`,
+  ];
   const routes = new Map<string, string>();
   for (const page of [...pages].sort((a, b) => a.file.localeCompare(b.file))) {
+    if (SKIPPED_ROUTE_FILES.has(page.file)) continue;
     const route = routeForFile(page.file);
     if (routes.has(route)) throw new Error(`two HTML files map to route ${route}`);
+    if (route.includes("*")) throw new Error(`route ${route} would be read as a splat pattern`);
     routes.set(route, buildCsp([page.html]));
   }
-  for (const [route, csp] of routes) lines.push(route, `  Content-Security-Policy: ${csp}`);
+  for (const [route, csp] of routes) lines.push(route, `  ! ${CSP}`, `  ${CSP}: ${csp}`);
   const file = `${lines.join("\n")}\n`;
   const errors = validateHeadersFile(file);
+  const rules = parseHeadersFile(file);
+  const expected = new Map<string, string>([
+    ...UNMATCHED_PROBES.map((path): [string, string] => [path, defaultCsp]),
+    ...routes,
+  ]);
+  for (const [path, csp] of expected) {
+    const actual = headersForPath(rules, path)[CSP];
+    if (actual !== csp) errors.push(`${path} does not end with exactly its own single CSP`);
+  }
   if (errors.length > 0) {
     throw new Error(
-      `_headers exceeds Cloudflare limits (refusing to emit a file that may be served without CSP):\n- ${errors.join("\n- ")}`,
+      `_headers rejected (refusing to emit a file that may serve a page without its CSP):\n- ${errors.join("\n- ")}`,
     );
   }
   return file;

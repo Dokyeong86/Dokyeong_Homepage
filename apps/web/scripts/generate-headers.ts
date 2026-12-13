@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildModeFromEnv } from "../src/content/load.ts";
 import { injectMetaCsp, renderHeadersFile } from "./headers.ts";
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), "..", "out");
@@ -27,7 +28,7 @@ const pages = files.map((file) => {
 
 let headersFile: string;
 try {
-  headersFile = renderHeadersFile(pages);
+  headersFile = renderHeadersFile(pages, { preview: buildModeFromEnv() === "preview" });
 } catch (error) {
   console.error(`[headers] ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);

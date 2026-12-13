@@ -1,8 +1,15 @@
 /**
  * Minimal static server for out/ used by the Playwright tests (local + CI only, never deployed).
- * Applies out/_headers per request path like Cloudflare would (rule order, `/*` splat, comma-joined
- * duplicates), minus HSTS and `upgrade-insecure-requests`, which do not apply to plain-http
- * localhost.
+ * Mimics Cloudflare Workers static assets (ADR-0007 §3.2) closely enough that E2E sees what a
+ * visitor would:
+ * - `html_handling: "auto-trailing-slash"` (default): `/x` serves x.html; `/x.html` and `/x/`
+ *   redirect (307) to `/x`; `/x/index.html` and `/x` (directory with index.html) redirect to `/x/`.
+ *   Behaviour for `/quests/` (quests.html and a quests/ directory without index.html) is assumed to
+ *   be "redirect to /quests" — 확인 필요 on a real deployment (HP-006, ADR-0007 §5).
+ * - `not_found_handling: "404-page"`: unknown paths get 404.html with status 404.
+ * - `_headers` applied per **request path** (rule order, `/*` splat, comma-joined duplicates,
+ *   `!` detach), minus HSTS and `upgrade-insecure-requests`, which do not apply to plain-http
+ *   localhost. `_headers` itself is configuration and is never served.
  */
 import { createServer } from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -44,28 +51,69 @@ function headersFor(path: string): Record<string, string> {
   return headers;
 }
 
-function resolveFile(urlPath: string): { file: string; status: number } {
-  const clean = decodeURIComponent(urlPath.split("?")[0] ?? "/");
-  const candidates = [clean, `${clean}.html`, join(clean, "index.html")];
-  for (const candidate of candidates) {
-    const file = resolve(outDir, `.${candidate}`);
-    // Path traversal guard: never serve outside out/.
-    if (file !== outDir && !file.startsWith(outDir + sep)) break;
-    if (existsSync(file) && statSync(file).isFile()) return { file, status: 200 };
+type Resolution =
+  { kind: "file"; file: string; status: number } | { kind: "redirect"; location: string };
+
+const NOT_FOUND: Resolution = { kind: "file", file: join(outDir, "404.html"), status: 404 };
+/** Files in out/ that Cloudflare reads as configuration, not assets. */
+const CONFIG_FILES = new Set(["/_headers", "/_redirects"]);
+
+/** out/ file for a URL path, or undefined (path traversal: never outside out/). */
+function fileAt(urlPath: string): string | undefined {
+  const file = resolve(outDir, `.${urlPath}`);
+  if (file !== outDir && !file.startsWith(outDir + sep)) return undefined;
+  return existsSync(file) && statSync(file).isFile() ? file : undefined;
+}
+
+/** Cloudflare `auto-trailing-slash` html_handling (see the top of this file). */
+function resolvePath(path: string): Resolution {
+  if (CONFIG_FILES.has(path)) return NOT_FOUND;
+  const serve = (urlPath: string): Resolution | undefined => {
+    const file = fileAt(urlPath);
+    return file ? { kind: "file", file, status: 200 } : undefined;
+  };
+  const redirect = (location: string): Resolution => ({ kind: "redirect", location });
+
+  if (path.endsWith("/index.html")) {
+    return fileAt(path) ? redirect(path.slice(0, -"index.html".length)) : NOT_FOUND;
   }
-  return { file: join(outDir, "404.html"), status: 404 };
+  if (path.endsWith(".html")) {
+    return fileAt(path) ? redirect(path.slice(0, -".html".length)) : NOT_FOUND;
+  }
+  if (path.endsWith("/")) {
+    const index = serve(`${path}index.html`);
+    if (index) return index;
+    if (path !== "/" && fileAt(`${path.slice(0, -1)}.html`)) return redirect(path.slice(0, -1));
+    return NOT_FOUND;
+  }
+  if (path.endsWith("/index") && fileAt(`${path}.html`)) {
+    return redirect(path.slice(0, -"index".length));
+  }
+  return (
+    serve(path) ??
+    serve(`${path}.html`) ??
+    (fileAt(`${path}/index.html`) ? redirect(`${path}/`) : NOT_FOUND)
+  );
 }
 
 const rules = loadRules();
 
 createServer((req, res) => {
-  let target: { file: string; status: number };
+  let target: Resolution;
   let path = "/";
+  let search = "";
   try {
-    path = new URL(req.url ?? "/", "http://localhost").pathname;
-    target = resolveFile(path);
+    const url = new URL(req.url ?? "/", "http://localhost");
+    path = decodeURIComponent(url.pathname);
+    search = url.search;
+    target = resolvePath(path);
   } catch {
-    target = { file: join(outDir, "404.html"), status: 400 };
+    target = { kind: "file", file: join(outDir, "404.html"), status: 400 };
+  }
+  if (target.kind === "redirect") {
+    res.writeHead(307, { ...headersFor(path), Location: `${target.location}${search}` });
+    res.end();
+    return;
   }
   res.writeHead(target.status, {
     ...headersFor(path),

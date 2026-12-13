@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   HEADERS_MAX_LINE_LENGTH,
   HEADERS_MAX_RULES,
+  IMMUTABLE_CACHE_CONTROL,
   type HtmlPage,
   buildCsp,
   buildMetaCsp,
@@ -16,6 +17,8 @@ import {
 } from "../scripts/headers.ts";
 
 const page = (file: string, html: string): HtmlPage => ({ file, html });
+/** Every export has a 404 page; its policy is the `/*` default (ADR-0007 §3.2 R2). */
+const notFound = page("404.html", "<script>nf()</script>");
 
 test("hashes inline scripts but not external ones", () => {
   const html = `<script src="/_next/a.js"></script><script>self.__next_f.push([1])</script>`;
@@ -31,7 +34,7 @@ test("matches the known SHA-256 CSP source format", () => {
 });
 
 test("renders a _headers file with the SEC-05 header set", () => {
-  const file = renderHeadersFile([page("index.html", "<p>no scripts</p>")]);
+  const file = renderHeadersFile([notFound, page("index.html", "<p>no scripts</p>")]);
   assert.ok(file.startsWith("/*\n"));
   for (const name of [
     "Content-Security-Policy",
@@ -69,6 +72,10 @@ test("CSP matches the ADR-0007 §3.2 default policy directives (REVIEW-RUN03 m2)
 
 /** One page per index; page i carries `scripts` inline scripts (54-char hash source each). */
 function pages(count: number, scripts = 1): HtmlPage[] {
+  return [notFound, ...routePages(count, scripts)];
+}
+
+function routePages(count: number, scripts: number): HtmlPage[] {
   return Array.from({ length: count }, (_, i) =>
     page(
       `p${i}.html`,
@@ -117,17 +124,28 @@ test("renderHeadersFile output for the current site size is within limits", () =
   assert.ok(file.split("\n").every((l) => l.length <= HEADERS_MAX_LINE_LENGTH));
 });
 
-test("renderHeadersFile emits one CSP rule per route and none on /*", () => {
+test("renderHeadersFile: /* first with the 404 policy, then /_next/static/*, then detach + own CSP per route", () => {
   const file = renderHeadersFile([
+    notFound,
     page("index.html", "<script>a()</script>"),
     page("quests/x.html", "<script>b()</script>"),
+    page("_not-found.html", "<script>nf()</script>"),
   ]);
   const rules = parseHeadersFile(file);
   assert.deepEqual(
     rules.map((r) => r.pattern),
-    ["/*", "/", "/quests/x"],
+    ["/*", "/_next/static/*", "/", "/quests/x"],
+    "404.html is covered by /* and _not-found.html gets no rule (n1)",
   );
-  assert.ok(!rules[0]?.headers.some(([name]) => name === "Content-Security-Policy"));
+  assert.deepEqual(rules[0]?.detach, []);
+  assert.deepEqual(
+    rules[0]?.headers.filter(([name]) => name === "Content-Security-Policy").map(([, v]) => v),
+    [buildCsp([notFound.html])],
+  );
+  for (const rule of rules.slice(2)) {
+    assert.deepEqual(rule.detach, ["Content-Security-Policy"], `${rule.pattern} detaches first`);
+    assert.equal(rule.headers.length, 1);
+  }
   const home = headersForPath(rules, "/")["Content-Security-Policy"] ?? "";
   const quest = headersForPath(rules, "/quests/x")["Content-Security-Policy"] ?? "";
   assert.ok(home.includes(sha256Source("a()")) && !home.includes(sha256Source("b()")));
@@ -140,12 +158,72 @@ test("renderHeadersFile emits one CSP rule per route and none on /*", () => {
 test("renderHeadersFile fails closed when one route's CSP line would exceed 2,000 chars", () => {
   assert.throws(
     () => renderHeadersFile(pages(1, 40)),
-    /exceeds Cloudflare limits[\s\S]*Content-Security-Policy/,
+    /_headers rejected[\s\S]*Content-Security-Policy\) is \d+ chars/,
   );
 });
 
 test("renderHeadersFile fails closed above 100 rules", () => {
-  assert.throws(() => renderHeadersFile(pages(HEADERS_MAX_RULES)), /101 rules/);
+  // /* + /_next/static/* + 98 routes = 100 rules; one more route = 101.
+  assert.doesNotThrow(() => renderHeadersFile(pages(HEADERS_MAX_RULES - 2)));
+  assert.throws(() => renderHeadersFile(pages(HEADERS_MAX_RULES - 1)), /101 rules/);
+});
+
+test("renderHeadersFile fails closed without a 404 page (no default-deny policy)", () => {
+  assert.throws(() => renderHeadersFile(routePages(2, 1)), /404\.html missing/);
+});
+
+/**
+ * Cloudflare merge semantics as documented in ADR-0007 §3.2 (rules in file order, a header set by
+ * several matching rules is comma-joined, `! Name` removes only values attached by earlier rules):
+ * every path — route, unknown, case variant, asset, non-HTML document — ends with exactly one CSP.
+ */
+test("exactly one effective CSP per path; unmatched paths get the 404 policy (M1)", () => {
+  const site = [
+    notFound,
+    page("index.html", "<script>home()</script>"),
+    page("party.html", "<script>party()</script>"),
+    page("quests.html", "<script>quests()</script>"),
+    page("quests/side-a.html", "<script>side()</script>"),
+    page("cv/work/side-a.html", "<script>work()</script>"),
+  ];
+  for (const preview of [false, true]) {
+    const rules = parseHeadersFile(renderHeadersFile(site, { preview }));
+    const expectations: [string, string][] = [
+      ["/", "home()"],
+      ["/party", "party()"],
+      ["/quests", "quests()"],
+      ["/quests/side-a", "side()"],
+      ["/cv/work/side-a", "work()"],
+      ["/does-not-exist", "nf()"],
+      ["/PARTY", "nf()"],
+      ["/quests/unknown", "nf()"],
+      ["/404", "nf()"],
+      ["/icon.svg", "nf()"],
+      ["/assets/quest/keyart.avif", "nf()"],
+      ["/_next/static/chunks/a.js", "nf()"],
+    ];
+    for (const [path, script] of expectations) {
+      const headers = headersForPath(rules, path);
+      const csp = headers["Content-Security-Policy"] ?? "";
+      assert.equal(csp.split("default-src").length, 2, `${path}: exactly one policy`);
+      assert.ok(csp.includes(sha256Source(script)), `${path}: allows ${script}`);
+      assert.equal(csp.match(/sha256-/g)?.length, 1, `${path}: no other page's hashes`);
+      assert.equal(headers["X-Content-Type-Options"], "nosniff");
+      assert.equal(headers["X-Robots-Tag"], preview ? "noindex, nofollow" : undefined, path);
+      assert.equal(
+        headers["Cache-Control"],
+        path.startsWith("/_next/static/") ? IMMUTABLE_CACHE_CONTROL : undefined,
+        path,
+      );
+    }
+  }
+});
+
+test("without the detach line a route would carry two comma-joined policies (why R3 exists)", () => {
+  const file = renderHeadersFile([notFound, page("index.html", "<script>a()</script>")]);
+  const withoutDetach = file.replace(/^ {2}! Content-Security-Policy\n/gm, "");
+  const csp = headersForPath(parseHeadersFile(withoutDetach), "/")["Content-Security-Policy"] ?? "";
+  assert.equal(csp.split("default-src").length, 3);
 });
 
 test("routeForFile maps export files to served paths", () => {

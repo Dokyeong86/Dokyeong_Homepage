@@ -63,15 +63,20 @@ export function InstrumentShell({ gameHref, current, children }: InstrumentShell
         <nav aria-label="푸터">
           <ul>
             <li>
-              <a href="/contact">Contact</a>
+              <a href="/contact" lang="en">
+                Contact
+              </a>
             </li>
             <li>
-              <a href="/credits">Credits</a>
+              <a href="/credits" lang="en">
+                Credits
+              </a>
             </li>
           </ul>
         </nav>
         <p className="tick">
-          Last deploy · <time dateTime={BUILD_STAMP.iso}>{BUILD_STAMP.text}</time>
+          <span lang="en">Last deploy</span> ·{" "}
+          <time dateTime={BUILD_STAMP.iso}>{BUILD_STAMP.text}</time>
         </p>
       </footer>
     </div>

@@ -48,8 +48,23 @@ jobs:
           cache: pnpm
       - if: env.HAS_CF_SECRETS == 'true'
         run: pnpm install --frozen-lockfile
+      # ADR-0007 §3.4 G1: a production deploy never builds in preview mode (placeholders, drafts,
+      # noindex). Never call `build:preview` in this job.
+      - name: Guard - production content mode only (G1)
+        if: env.HAS_CF_SECRETS == 'true'
+        run: |
+          if [ -n "${DK_CONTENT_MODE:-}" ] && [ "${DK_CONTENT_MODE}" != "production" ]; then
+            echo "::error::DK_CONTENT_MODE=${DK_CONTENT_MODE} - deploy builds must be production"
+            exit 1
+          fi
       - if: env.HAS_CF_SECRETS == 'true'
         run: pnpm build
+      # ADR-0007 §3.4 G2: mode-independent check of apps/web/out (no PREVIEW band, no {{TBD,
+      # no noindex on indexable pages or X-Robots-Tag, no robots "Disallow: /", _headers with a
+      # default-deny CSP). Any web upload step (HP-005) must come after this one.
+      - name: Guard - web export is releasable (G2)
+        if: env.HAS_CF_SECRETS == 'true'
+        run: pnpm --filter @dokyeong/web check:release
       - name: Deploy gateway Worker
         if: env.HAS_CF_SECRETS == 'true'
         working-directory: apps/gateway

@@ -7,12 +7,25 @@ interface PictureProps {
   alt?: string;
   sizes: string;
   className?: string;
-  /** LCP image: eager + fetchpriority=high. Everything else is lazy (AC-123). */
+  /** LCP image: eager + fetchpriority=high. Everything else is lazy (AC-123)… */
   priority?: boolean;
+  /**
+   * …unless it is visible in the first screen but is not the LCP (e.g. the title-screen otter on
+   * desktop): eager so it does not wait for layout, fetchpriority=low so the key art stays first.
+   */
+  firstScreen?: boolean;
 }
 
 /** `<picture>` AVIF → WebP with explicit width/height (no CLS). Same-origin files only. */
-export function Picture({ asset, alt, sizes, className, priority = false }: PictureProps) {
+export function Picture({
+  asset,
+  alt,
+  sizes,
+  className,
+  priority = false,
+  firstScreen = false,
+}: PictureProps) {
+  const fetchPriority = priority ? "high" : firstScreen ? "low" : undefined;
   return (
     <picture className={className}>
       <source type="image/avif" srcSet={srcSet(asset, "avif")} sizes={sizes} />
@@ -22,9 +35,9 @@ export function Picture({ asset, alt, sizes, className, priority = false }: Pict
         alt={asset.decorative ? "" : (alt ?? asset.alt)}
         width={asset.width}
         height={asset.height}
-        loading={priority ? "eager" : "lazy"}
+        loading={priority || firstScreen ? "eager" : "lazy"}
         decoding="async"
-        {...(priority ? { fetchPriority: "high" as const } : {})}
+        {...(fetchPriority ? { fetchPriority } : {})}
       />
     </picture>
   );

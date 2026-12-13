@@ -1,7 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { findImageMetadata } from "../scripts/image-metadata.ts";
 import {
   type OutputExpectations,
+  attributes,
+  checkAssetMetadata,
+  checkSecurityMarkup,
   checkImages,
   checkInternalLinks,
   checkLeaks,
@@ -173,4 +179,100 @@ test("AC-109: preview pages need noindex + PREVIEW band; production pages must n
   assert.deepEqual(checkPreview(files({ "a.html": previewPage }), "preview"), []);
   assert.equal(checkPreview(files({ "a.html": previewPage }), "production").length, 1);
   assert.deepEqual(checkPreview(files({ "a.html": plain }), "production"), []);
+});
+
+test("attributes() parses quoted, unquoted and boolean attributes", () => {
+  assert.deepEqual(attributes(`<a href="/x?a=1&amp;b=2" data-x='y' hidden id=z>`), [
+    ["href", "/x?a=1&b=2"],
+    ["data-x", "y"],
+    ["hidden", ""],
+    ["id", "z"],
+  ]);
+});
+
+test("SEC-05 (m3a): on*= event handlers and javascript:/vbscript: URLs fail", () => {
+  const html = page(
+    [
+      "<h1>t</h1>",
+      '<img src="/a.webp" alt="" onerror="x()"/>',
+      '<button type="button" ONCLICK=go()>b</button>',
+      '<a href="  JaVa&#x09;script:alert(1)">a</a>',
+      '<a href="java	script:alert(1)">tab</a>',
+      '<form action="vbscript:x"></form>',
+      "<script>document.body.onload = () => 1; location.href='javascript:void 0'</script>",
+      '<p data-note="onload=1 javascript:">text mentioning onclick= and javascript: is fine</p>',
+    ].join(""),
+  );
+  const messages = checkSecurityMarkup(files({ "a.html": html })).map((i) => i.message);
+  assert.deepEqual(messages, [
+    "이벤트 핸들러 속성 onerror: <img>",
+    "이벤트 핸들러 속성 onclick: <button>",
+    "href에 스크립트 URL: <a>",
+    "action에 스크립트 URL: <form>",
+  ]);
+});
+
+test("SEC-40 (m3b): absolute script/link/img/source URLs fail; canonical and OG meta are allowed", () => {
+  const head = [
+    '<link rel="canonical" href="https://dokyeong.invalid/"/>',
+    '<meta property="og:image" content="https://dokyeong.invalid/assets/quest/og.jpg"/>',
+    '<link rel="preconnect" href="/"/>',
+    '<link rel="stylesheet" href="https://cdn.example/a.css"/>',
+    '<link rel="icon" href="//cdn.example/i.svg"/>',
+    '<script src="https://cdn.example/a.js"></script>',
+    '<script src="/_next/static/chunks/a.js"></script>',
+  ].join("");
+  const body =
+    '<h1>t</h1><picture><source srcset="/a-600.avif 600w, https://x.example/b.avif 1200w"/><img src="http://x.example/a.png" alt=""/></picture><a href="https://github.com/">ok</a>';
+  const issues = checkSecurityMarkup(files({ "a.html": page(body, head) }));
+  assert.deepEqual(
+    issues.map((i) => `${i.rule} ${i.message}`),
+    [
+      "SEC-40 <link>의 절대 URL https://cdn.example/a.css",
+      "SEC-40 <link>의 절대 URL //cdn.example/i.svg",
+      "SEC-40 <script>의 절대 URL https://cdn.example/a.js",
+      "SEC-40 <source>의 절대 URL https://x.example/b.avif",
+      "SEC-40 <img>의 절대 URL http://x.example/a.png",
+    ],
+  );
+});
+
+const IMAGE_FIXTURES = join(import.meta.dirname, "fixtures", "images");
+
+/**
+ * SEC-40 (m3c): fixtures were encoded by sharp/libvips (16×16, see docs/dev/HP-103a.md Round 2):
+ * `clean.*` without metadata, `exif-gps.*` with EXIF incl. a GPS IFD, `xmp.*` with an XMP packet.
+ */
+test("SEC-40 (m3c): EXIF/GPS and XMP are found in AVIF, WebP, JPEG and PNG; clean files pass", () => {
+  const names = readdirSync(IMAGE_FIXTURES).sort();
+  assert.equal(names.length, 12);
+  for (const name of names) {
+    const found = findImageMetadata(name, readFileSync(join(IMAGE_FIXTURES, name)));
+    if (name.startsWith("clean.")) assert.deepEqual(found, [], name);
+    if (name.startsWith("exif-gps."))
+      assert.ok(
+        found.some((f) => f.includes("EXIF")),
+        name,
+      );
+    if (name.startsWith("xmp."))
+      assert.ok(
+        found.some((f) => /XMP|xmp/.test(f)),
+        name,
+      );
+  }
+});
+
+test("SEC-40 (m3c): checkAssetMetadata reports each file; unknown image types fail closed", () => {
+  const assets = new Map<string, Uint8Array>([
+    ["assets/quest/a.webp", readFileSync(join(IMAGE_FIXTURES, "clean.webp"))],
+    ["assets/quest/b.avif", readFileSync(join(IMAGE_FIXTURES, "exif-gps.avif"))],
+    ["assets/quest/c.gif", new Uint8Array([0x47, 0x49, 0x46])],
+    ["assets/quest/d.svg", new TextEncoder().encode("<svg><metadata><rdf:RDF/></metadata></svg>")],
+  ]);
+  const issues = checkAssetMetadata(assets);
+  assert.deepEqual(
+    [...new Set(issues.map((i) => i.file))],
+    ["assets/quest/b.avif", "assets/quest/c.gif", "assets/quest/d.svg"],
+  );
+  assert.ok(issues.every((i) => i.rule === "SEC-40"));
 });

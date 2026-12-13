@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Content, Metric, Quest } from "../content/types.ts";
 import { assetById, orgLabel } from "../content/derive.ts";
 import { Picture } from "./Picture.tsx";
@@ -8,8 +9,8 @@ export function OrgName({ org }: { org: Quest["org"] }) {
   return org.display === "public" ? <Txt>{org.name}</Txt> : <>{orgLabel(org)}</>;
 }
 
-export function progressLabel(quest: Pick<Quest, "progress">): string {
-  return quest.progress === "cleared" ? "Cleared" : "진행 중";
+export function progressLabel(quest: Pick<Quest, "progress">): ReactNode {
+  return quest.progress === "cleared" ? <span lang="en">Cleared</span> : "진행 중";
 }
 
 export function periodText(period: Quest["period"]): string {
@@ -40,7 +41,11 @@ export function MetricList({ metrics }: { metrics: Metric[] }) {
 
 export function DraftChip({ quest }: { quest: Pick<Quest, "status"> }) {
   if (quest.status !== "draft") return null;
-  return <span className="chip chip--draft">DRAFT · preview 전용</span>;
+  return (
+    <span className="chip chip--draft">
+      <span lang="en">DRAFT · preview</span> 전용
+    </span>
+  );
 }
 
 /** Quest Journal card: Objective · Choice · Reward (AC-061), cover with label only if present (AC-064). */

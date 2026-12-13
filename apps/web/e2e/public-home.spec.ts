@@ -1,5 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { buildCsp } from "../scripts/headers.ts";
 import { INSTRUMENT_ROUTES, QUEST_ROUTES, ROUTES, expectedToggle } from "./routes.ts";
 import { watch } from "./watch.ts";
 
@@ -114,6 +118,10 @@ test("unknown paths return the 404 page with a CSP and links home and to /cv", a
   });
   const response = await page.goto("/does-not-exist", { waitUntil: "networkidle" });
   expect(response?.status()).toBe(404);
+  // M1 default deny: the unmatched path gets the 404 page's policy as a header (one policy).
+  const csp = response?.headers()["content-security-policy"] ?? "";
+  expect(csp.split("default-src").length).toBe(2);
+  expect(csp).toContain("frame-ancestors 'none'");
   await expect(page.locator("h1")).toHaveText("길을 잃었습니다");
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1);
   await expect(page.locator("header [data-quickview]")).toHaveAttribute("href", "/cv");
@@ -217,7 +225,7 @@ test.describe("title screen /", () => {
     await expect(hud).toContainText("「별이 빛나는 밤」(1889) 생성형 오마주");
   });
 
-  test("LCP key art: <picture> AVIF→WebP, width/height, fetchpriority=high; avatar lazy (AC-123)", async ({
+  test("LCP key art: <picture> AVIF→WebP, width/height, fetchpriority=high; first-screen otter eager + low (AC-123, F-10)", async ({
     page,
   }) => {
     await page.goto("/");
@@ -229,7 +237,33 @@ test.describe("title screen /", () => {
       "type",
       "image/avif",
     );
-    await expect(page.locator(".title-avatar img")).toHaveAttribute("loading", "lazy");
+    await expect(page.locator(".title-avatar img")).toHaveAttribute("loading", "eager");
+    await expect(page.locator(".title-avatar img")).toHaveAttribute("fetchpriority", "low");
+  });
+
+  test("desktop first screen: the otter is visible and the key art stays the LCP element", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator(".title-avatar img")).toBeInViewport();
+    // Read the LCP entries once both images are decoded and painted (the last entry wins).
+    for (const selector of [".title-screen__keyart img", ".title-avatar img"]) {
+      await page.locator(selector).evaluate((img) => (img as HTMLImageElement).decode());
+    }
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    );
+    const lcp = await page.evaluate(
+      () =>
+        new Promise<string>((resolve) => {
+          new PerformanceObserver((list) => {
+            const last = list.getEntries().at(-1) as PerformanceEntry & { element?: Element };
+            resolve(last?.element?.closest("picture")?.className ?? last?.element?.tagName ?? "");
+          }).observe({ type: "largest-contentful-paint", buffered: true });
+        }),
+    );
+    expect(lcp).toContain("title-screen__keyart");
   });
 
   test("portrait key art on narrow portrait screens (art direction)", async ({ page }) => {
@@ -267,9 +301,13 @@ test.describe("title screen /", () => {
     await expect(star).toHaveCSS("animation-play-state", "running");
     const toggle = page.locator(".motion-toggle");
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    // F-12: the label and the pause glyph never change; the state is aria-pressed (+ gold border).
+    await expect(toggle).toHaveText("❚❚배경 모션 끄기");
+    await expect(toggle).toHaveAccessibleName("배경 모션 끄기");
     await toggle.focus();
     await page.keyboard.press("Enter");
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle).toHaveText("❚❚배경 모션 끄기");
     await expect(star).toHaveCSS("animation-play-state", "paused");
     await expect(page.locator(".title-avatar img")).toHaveCSS("animation-play-state", "paused");
     expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(["dk-motion"]);
@@ -490,4 +528,218 @@ test("/login is a static noindex page without inputs (AC-095)", async ({ page })
   await expect(page.locator("input, form, textarea, select")).toHaveCount(0);
   await expect(page.locator('main a[href="/cv"]')).toHaveCount(1);
   await expect(page.locator('main a[href="/contact"]')).toHaveCount(1);
+});
+
+test.describe("Cloudflare html_handling + _headers on non-canonical and unknown paths (REVIEW-HP-103a m2, M1)", () => {
+  const notFoundCsp = buildCsp([readFileSync(join(process.cwd(), "out", "404.html"), "utf8")])
+    // serve-static drops the header-only directive on plain-http localhost.
+    .replace(/;\s*upgrade-insecure-requests/, "");
+
+  for (const [from, to] of [
+    ["/party.html", "/party"],
+    ["/party/", "/party"],
+    ["/index.html", "/"],
+    ["/quests/", "/quests"],
+    ["/cv.html?x=1", "/cv?x=1"],
+  ] as const) {
+    test(`${from} redirects (307) to ${to}`, async ({ request }) => {
+      const res = await request.get(from, { maxRedirects: 0 });
+      expect(res.status()).toBe(307);
+      expect(res.headers()["location"]).toBe(to);
+    });
+  }
+
+  test("following a non-canonical URL ends on the route with its own single CSP", async ({
+    page,
+  }) => {
+    const w = watch(page, ORIGIN);
+    const response = await page.goto("/party.html", { waitUntil: "networkidle" });
+    expect(new URL(page.url()).pathname).toBe("/party");
+    expect(response?.status()).toBe(200);
+    const csp = response?.headers()["content-security-policy"] ?? "";
+    expect(csp.split("default-src").length).toBe(2);
+    expect(csp).not.toBe(notFoundCsp);
+    expect(w.consoleErrors).toEqual([]);
+  });
+
+  for (const path of [
+    "/does-not-exist",
+    "/PARTY",
+    "/quests/unknown",
+    "/_headers",
+    "/party.html/x",
+  ]) {
+    test(`${path} → 404.html with the /* (404) CSP header`, async ({ request }) => {
+      const res = await request.get(path, { maxRedirects: 0 });
+      expect(res.status()).toBe(404);
+      expect(res.headers()["content-security-policy"]).toBe(notFoundCsp);
+      expect(await res.text()).toContain("길을 잃었습니다");
+    });
+  }
+
+  test("non-HTML documents get the default-deny CSP; hashed build assets are immutable (n1)", async ({
+    request,
+  }) => {
+    const icon = await request.get("/icon.svg");
+    expect(icon.status()).toBe(200);
+    expect(icon.headers()["content-security-policy"]).toBe(notFoundCsp);
+    const html = await (await request.get("/")).text();
+    const chunk = /src="(\/_next\/static\/[^"]+\.js)"/.exec(html)?.[1] ?? "";
+    const asset = await request.get(chunk);
+    expect(asset.status()).toBe(200);
+    expect(asset.headers()["cache-control"]).toBe("public, max-age=31536000, immutable");
+    expect((await request.get("/")).headers()["cache-control"]).toBeUndefined();
+  });
+
+  test("preview build: X-Robots-Tag noindex on every response (ADR-0007 §3.4 G3)", async ({
+    request,
+  }) => {
+    for (const path of ["/", "/cv", "/does-not-exist", "/icon.svg"]) {
+      expect((await request.get(path)).headers()["x-robots-tag"], path).toBe("noindex, nofollow");
+    }
+  });
+});
+
+test("release guard rejects this (preview) export, independent of DK_CONTENT_MODE (G2)", () => {
+  for (const mode of ["production", "preview"]) {
+    const run = spawnSync(process.execPath, ["scripts/check-release-output.ts", "out"], {
+      env: { ...process.env, DK_CONTENT_MODE: mode },
+      encoding: "utf8",
+    });
+    expect(run.status).toBe(1);
+    for (const marker of ["data-preview-band", "{{TBD", "noindex", "Disallow: /", "X-Robots-Tag"]) {
+      expect(run.stderr, marker).toContain(marker);
+    }
+  }
+});
+
+test("fonts: Pretendard self-hosted, only the needed subsets load on / (font-src 'self', AC-124)", async ({
+  page,
+}) => {
+  const fonts: { url: string; bytes: number }[] = [];
+  page.on("response", async (res) => {
+    if (res.request().resourceType() !== "font") return;
+    fonts.push({ url: res.url(), bytes: (await res.body()).length });
+  });
+  const w = watch(page, ORIGIN);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  expect(w.externalRequests).toEqual([]);
+  const pretendard = fonts.filter((f) => /PretendardVariable\.subset/.test(f.url));
+  expect(pretendard.length).toBeGreaterThan(0);
+  expect(pretendard.length).toBeLessThan(92);
+  expect(await page.evaluate(() => document.fonts.check("16px 'Pretendard Variable'", "가"))).toBe(
+    true,
+  );
+  const total = fonts.reduce((n, f) => n + f.bytes, 0);
+  console.log(
+    `[fonts] / at 1440x900: ${fonts.length} files, ${(total / 1024).toFixed(1)} KB total (Pretendard ${pretendard.length} files, ${(pretendard.reduce((n, f) => n + f.bytes, 0) / 1024).toFixed(1)} KB)`,
+  );
+  expect(total, "font bytes on / (report: docs/dev/HP-103a.md Round 2)").toBeLessThan(1024 * 1024);
+});
+
+test.describe("touch (coarse pointer): targets ≥ 44px, header stays clear of focus (F-09, AC-003)", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  for (const width of [320, 390]) {
+    for (const route of ["/", "/cv"]) {
+      test(`${route} at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(route);
+        expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+        const selectors =
+          route === "/"
+            ? [".q-logo", ".quickview-toggle", ".q-login", ".q-nav a", ".q-footer ul a", ".q-more"]
+            : [".i-logo", ".i-gamelink", ".i-nav a", ".i-footer ul a"];
+        for (const selector of selectors) {
+          const heights = await page
+            .locator(selector)
+            .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+          expect(heights.length, selector).toBeGreaterThan(0);
+          for (const h of heights) expect(h, selector).toBeGreaterThanOrEqual(44);
+        }
+        if (route === "/") {
+          const motion = page.locator(".motion-toggle");
+          await expect(motion).toBeVisible();
+          expect((await motion.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+        }
+        const header = await page.locator("header").first().boundingBox();
+        const padding = await page.evaluate(() =>
+          parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+        );
+        expect(padding).toBeGreaterThanOrEqual(header?.height ?? Number.POSITIVE_INFINITY);
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+});
+
+test("320px nav: a fade cue marks the overflow; scrolled to the end or focused, no item is under it (F-11)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/character");
+  const nav = page.locator(".q-nav");
+  const state = () =>
+    nav.evaluate((el) => {
+      const ul = el.querySelector("ul") as HTMLElement;
+      const after = getComputedStyle(el, "::after");
+      const links = [...el.querySelectorAll("a")].map((a) => a.getBoundingClientRect());
+      return {
+        overflows: ul.scrollWidth > ul.clientWidth,
+        fade: after.backgroundImage.includes("linear-gradient") && after.opacity === "1",
+        fadeLeft: el.getBoundingClientRect().right - parseFloat(after.width),
+        navRight: el.getBoundingClientRect().right,
+        last: links.at(-1),
+      };
+    });
+  const initial = await state();
+  expect(initial.overflows, "the 320px row overflows (otherwise no cue is needed)").toBe(true);
+  expect(initial.fade).toBe(true);
+  await nav.evaluate((el) => {
+    const ul = el.querySelector("ul") as HTMLElement;
+    ul.scrollLeft = ul.scrollWidth;
+  });
+  const end = await state();
+  expect(end.last?.right ?? Infinity).toBeLessThanOrEqual(end.fadeLeft + 0.5);
+  await nav.evaluate((el) => {
+    (el.querySelector("ul") as HTMLElement).scrollLeft = 0;
+  });
+  await page.locator(".q-nav a").last().focus();
+  const focused = await state();
+  expect(focused.fade, "fade hidden while the nav has focus").toBe(false);
+  const visible = focused.navRight - (focused.last?.left ?? Infinity);
+  expect(visible, "focused item at least 32px visible").toBeGreaterThanOrEqual(32);
+});
+
+test("mixed Latin labels are marked lang=en (F-01, WCAG 3.1.2)", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".title-meta [lang=en]", { hasText: "Avatar" })).toHaveCount(1);
+  await expect(page.locator(".chapter [lang=en]", { hasText: "Chapter 01" })).toHaveCount(1);
+  await expect(page.locator("[data-hud-progress]")).toHaveAttribute("lang", "en");
+  await expect(page.locator(".q-roster__name [lang=en]", { hasText: "Dokyeong" })).toHaveCount(1);
+  await page.goto("/character");
+  await expect(page.locator(".skill__state [lang=en]").first()).toHaveText(/^(Unlocked|Locked)$/);
+  await page.goto("/party");
+  await expect(page.locator(".agent dt [lang=en]", { hasText: "Passive" }).first()).toBeAttached();
+  await expect(page.locator(".owner-card .party-card__name [lang=en]")).toHaveText("Dokyeong");
+  await page.goto("/quests");
+  const cleared = page.locator(".q-eyebrow [lang=en]", { hasText: /^Cleared$/ });
+  const sideQuest = page.locator(".q-eyebrow [lang=en]", { hasText: /^Side quest$/ });
+  expect((await cleared.count()) + (await sideQuest.count())).toBeGreaterThan(0);
+});
+
+test("/credits: the four agent characters have distinct titles (F-15)", async ({ page }) => {
+  await page.goto("/credits");
+  const titles = await page
+    .locator(".i-credits h3", { hasText: "AI 에이전트 캐릭터" })
+    .allTextContents();
+  expect(titles).toHaveLength(4);
+  expect(new Set(titles).size).toBe(4);
+  expect(titles).toContain("Scribe · PM 에이전트(부엉이) — AI 에이전트 캐릭터");
+  await expect(page.locator(".i-credits h3", { hasText: "Pretendard" })).toHaveCount(1);
 });

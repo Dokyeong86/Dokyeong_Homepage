@@ -1,8 +1,10 @@
 /**
  * Checks on the static export (out/) — the rules that can only be verified on the rendered HTML
- * (SPEC-001 AC-015, 062, 080, 106, 107, 109, 110, 114, 125, 134, 152, 154). Pure functions over an
- * in-memory file map so each rule has unit tests (test/output-checks.test.ts).
+ * (SPEC-001 AC-015, 062, 080, 106, 107, 109, 110, 114, 125, 134, 152, 154; BASELINE SEC-05/40 —
+ * REVIEW-HP-103a m3). Pure functions over an in-memory file map so each rule has unit tests
+ * (test/output-checks.test.ts).
  */
+import { findImageMetadata } from "./image-metadata.ts";
 
 /** Relative path (posix, e.g. "quests/abc.html") → file content (text files only). */
 export type OutFiles = ReadonlyMap<string, string>;
@@ -25,11 +27,14 @@ export interface OutputIssue {
   message: string;
 }
 
-/** Removes <script>…</script> and <style>…</style> bodies (RSC payload strings are not markup). */
+/**
+ * Removes <script>…</script> and <style>…</style> bodies (RSC payload strings are not markup).
+ * Start tags are kept so their attributes (`src`, `type`, …) can still be checked.
+ */
 export function stripScripts(html: string): string {
   return html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "<script></script>")
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "<style></style>");
+    .replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi, "$1</script>")
+    .replace(/(<style\b[^>]*>)[\s\S]*?<\/style>/gi, "$1</style>");
 }
 
 function decode(value: string): string {
@@ -49,6 +54,17 @@ function attr(tag: string, name: string): string | undefined {
 
 function tags(html: string, name: string): string[] {
   return [...stripScripts(html).matchAll(new RegExp(`<${name}\\b[^>]*>`, "gi"))].map((m) => m[0]);
+}
+
+/** Every attribute of a start tag as [lowercased name, decoded value] ("" for boolean ones). */
+export function attributes(tag: string): [string, string][] {
+  const body = tag.replace(/^<[^\s/>]+/, "").replace(/\/?>$/, "");
+  const out: [string, string][] = [];
+  const pattern = /([^\s"'=<>/`]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  for (const m of body.matchAll(pattern)) {
+    out.push([(m[1] ?? "").toLowerCase(), decode(m[2] ?? m[3] ?? m[4] ?? "")]);
+  }
+  return out;
 }
 
 export function htmlFiles(files: OutFiles): [string, string][] {
@@ -110,6 +126,86 @@ export function checkMarkup(files: OutFiles): OutputIssue[] {
       if (level > prev + 1)
         issues.push({ rule: "AC-134", file, message: `heading 레벨 건너뜀: h${prev} → h${level}` });
     });
+  }
+  return issues;
+}
+
+/** Attributes whose value the browser treats as a URL (navigation or fetch). */
+const URL_ATTRIBUTES = new Set([
+  "href",
+  "src",
+  "srcset",
+  "action",
+  "formaction",
+  "xlink:href",
+  "poster",
+  "data",
+  "cite",
+  "background",
+]);
+const ABSOLUTE_URL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
+
+/**
+ * SEC-05 / SEC-40 static checks (REVIEW-HP-103a m3):
+ * (a) no `on*=` event-handler attributes and no `javascript:` / `vbscript:` URLs — the hash CSP
+ *     blocks them, so they would only break silently in the browser;
+ * (b) no absolute URLs in `script[src]`, `link[href]` (except rel=canonical/alternate, which are
+ *     not fetched), `img`/`source` `src`/`srcset` — every subresource is same-origin.
+ */
+export function checkSecurityMarkup(files: OutFiles): OutputIssue[] {
+  const issues: OutputIssue[] = [];
+  for (const [file, html] of htmlFiles(files)) {
+    for (const match of stripScripts(html).matchAll(/<([a-zA-Z][a-zA-Z0-9:-]*)\b[^>]*>/g)) {
+      const tag = match[0];
+      const name = (match[1] ?? "").toLowerCase();
+      const attrs = attributes(tag);
+      for (const [attrName, value] of attrs) {
+        if (/^on[a-z]+$/.test(attrName)) {
+          issues.push({
+            rule: "SEC-05",
+            file,
+            message: `이벤트 핸들러 속성 ${attrName}: <${name}>`,
+          });
+        }
+        // Browsers ignore ASCII whitespace/control characters inside the scheme.
+        const scheme = [...value]
+          .filter((c) => c.charCodeAt(0) > 0x20)
+          .join("")
+          .toLowerCase();
+        if (URL_ATTRIBUTES.has(attrName) && /^(javascript|vbscript):/.test(scheme)) {
+          issues.push({ rule: "SEC-05", file, message: `${attrName}에 스크립트 URL: <${name}>` });
+        }
+      }
+      const get = (n: string) => attrs.find(([k]) => k === n)?.[1];
+      const urls: string[] = [];
+      if (name === "script") urls.push(get("src") ?? "");
+      if (name === "link") {
+        const rel = (get("rel") ?? "").toLowerCase().split(/\s+/);
+        if (!rel.includes("canonical") && !rel.includes("alternate")) urls.push(get("href") ?? "");
+      }
+      if (name === "img" || name === "source") {
+        urls.push(get("src") ?? "");
+        for (const part of (get("srcset") ?? "").split(",")) {
+          urls.push(part.trim().split(/\s+/)[0] ?? "");
+        }
+      }
+      for (const url of urls) {
+        if (ABSOLUTE_URL.test(url.trim())) {
+          issues.push({ rule: "SEC-40", file, message: `<${name}>의 절대 URL ${url}` });
+        }
+      }
+    }
+  }
+  return issues;
+}
+
+/** SEC-40: images under out/assets/ carry no EXIF / XMP / GPS metadata (see image-metadata.ts). */
+export function checkAssetMetadata(assets: ReadonlyMap<string, Uint8Array>): OutputIssue[] {
+  const issues: OutputIssue[] = [];
+  for (const [file, bytes] of assets) {
+    for (const found of findImageMetadata(file, bytes)) {
+      issues.push({ rule: "SEC-40", file, message: `이미지 메타데이터: ${found}` });
+    }
   }
   return issues;
 }
@@ -245,6 +341,7 @@ export function checkOutput(
 ): OutputIssue[] {
   return [
     ...checkMarkup(files),
+    ...checkSecurityMarkup(files),
     ...checkInternalLinks(files, existing),
     ...checkImages(files, expect),
     ...checkLeaks(files, expect),

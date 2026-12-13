@@ -5,8 +5,8 @@ export function PreviewBand() {
   if (getContent().mode !== "preview") return null;
   return (
     <p className="preview-band" data-preview-band="">
-      PREVIEW · 미확정 콘텐츠 — 이 빌드는 자리표시({"{{TBD}}"})와 초안을 포함하며 검색 엔진에
-      색인되지 않습니다.
+      <span lang="en">PREVIEW</span> · 미확정 콘텐츠 — 이 빌드는 자리표시({"{{TBD}}"})와 초안을
+      포함하며 검색 엔진에 색인되지 않습니다.
     </p>
   );
 }

@@ -72,15 +72,21 @@ export function QuestShell({
         <nav aria-label="푸터">
           <ul>
             <li>
-              <a href="/contact">Contact</a>
+              <a href="/contact" lang="en">
+                Contact
+              </a>
             </li>
             {hasWriting ? (
               <li>
-                <a href="/writing">Writing</a>
+                <a href="/writing" lang="en">
+                  Writing
+                </a>
               </li>
             ) : null}
             <li>
-              <a href="/credits">Credits</a>
+              <a href="/credits" lang="en">
+                Credits
+              </a>
             </li>
           </ul>
         </nav>

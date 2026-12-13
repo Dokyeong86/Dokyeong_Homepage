@@ -1,8 +1,11 @@
 /**
  * Runs after `next build` (before header generation):
  * 1. AC-080: with 0 visible writing posts, removes the /writing route from out/.
- * 2. Verifies the export against the rules in output-checks.ts; any issue fails the build.
- * 3. Prints a size report (AC-122: CSS per page is a hard budget; images/JS are reported).
+ * 2. Removes Next's `_not-found` copy of the 404 page (byte-identical to 404.html, never linked;
+ *    unknown paths are served 404.html — REVIEW-HP-103a n1).
+ * 3. Verifies the export against the rules in output-checks.ts (incl. image metadata, SEC-40);
+ *    any issue fails the build.
+ * 4. Prints a size report (AC-122: CSS per page is a hard budget; images/JS are reported).
  */
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -10,7 +13,7 @@ import { gzipSync } from "node:zlib";
 import { anonymizedNames, visibleWriting } from "../src/content/derive.ts";
 import { APP_ROOT, buildModeFromEnv, loadContentOrThrow } from "../src/content/load.ts";
 import { SITE_URL } from "../src/site/config.ts";
-import { checkOutput } from "./output-checks.ts";
+import { checkAssetMetadata, checkOutput } from "./output-checks.ts";
 
 const outDir = join(APP_ROOT, "out");
 const mode = buildModeFromEnv();
@@ -22,6 +25,9 @@ if (visibleWriting(content.writing, mode).length === 0) {
   console.log("[postbuild] 0 visible writing posts: /writing route removed (AC-080)");
 }
 
+for (const p of ["_not-found.html", "_not-found.txt", "_not-found"])
+  rmSync(join(outDir, p), { recursive: true, force: true });
+
 const all = readdirSync(outDir, { recursive: true, encoding: "utf8" })
   .map((f) => f.replace(/\\/g, "/"))
   .filter((f) => statSync(join(outDir, f)).isFile());
@@ -30,6 +36,12 @@ const text = new Map(
   all
     .filter((f) => /\.(html|txt|xml|json)$/.test(f))
     .map((f) => [f, readFileSync(join(outDir, f), "utf8")]),
+);
+
+const assets = new Map(
+  all
+    .filter((f) => f.startsWith("assets/") && /\.(avif|webp|jpe?g|png|gif|svg|heic|heif)$/i.test(f))
+    .map((f) => [f, readFileSync(join(outDir, f))]),
 );
 
 const issues = checkOutput(text, existing, {
@@ -47,6 +59,7 @@ const issues = checkOutput(text, existing, {
   manifestUrls: new Set(content.assets.assets.flatMap((a) => a.files.map((f) => f.url))),
   siteUrl: SITE_URL,
 });
+issues.push(...checkAssetMetadata(assets));
 
 if (issues.length > 0) {
   console.error(`[postbuild] ${issues.length} output issue(s):`);

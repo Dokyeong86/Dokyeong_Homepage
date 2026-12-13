@@ -11,3 +11,4 @@ packages/design-tokens/src
 *.md
 test-results
 playwright-report
+apps/web/src/fonts/pretendard

@@ -19,6 +19,13 @@
   }
 }
 
+/* Touch: header controls are 48px (quest.css / instrument.css), so narrow two-row headers grow. */
+@media (pointer: coarse) and (max-width: 1023px) {
+  :root {
+    --site-header-h: calc(2 * var(--dk-control-height-lg) + 3 * var(--dk-space-8));
+  }
+}
+
 *,
 *::before,
 *::after {

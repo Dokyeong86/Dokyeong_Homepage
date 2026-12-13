@@ -3,7 +3,7 @@ import { JsonLd, personLd } from "../../components/JsonLd.tsx";
 import { MotionControl } from "../../components/MotionControl.tsx";
 import { QuestShell } from "../../components/QuestShell.tsx";
 import { TitleMenu } from "../../components/TitleMenu.tsx";
-import { Txt } from "../../components/Txt.tsx";
+import { LangTxt, Txt } from "../../components/Txt.tsx";
 import {
   assetById,
   mainQuestProgress,
@@ -63,7 +63,7 @@ export default function TitlePage() {
             <span lang="en">Chapter 01</span> — 근거와 측정
           </p>
           <h1 id="title-name" className="title-name">
-            <Txt>{profile.name}</Txt>
+            <LangTxt>{profile.name}</LangTxt>
           </h1>
           <p className="title-meta">
             <span>
@@ -72,7 +72,9 @@ export default function TitlePage() {
             <span>
               <Txt>{profile.faction.label}</Txt>
             </span>
-            <span>Avatar · 해달</span>
+            <span>
+              <span lang="en">Avatar</span> · 해달
+            </span>
           </p>
           <p className="title-tagline">
             <Txt>{profile.tagline}</Txt>
@@ -106,12 +108,13 @@ export default function TitlePage() {
             asset={assetById(content, profile.avatar)}
             sizes="(max-width: 1023px) 50vw, 420px"
             className="title-avatar__img q-loop q-loop--breathe"
+            firstScreen
           />
           <figcaption>{assetById(content, profile.avatar).label}</figcaption>
         </figure>
         <aside className="hud" aria-label="플레이어 정보">
           <p className="hud__who">
-            <Txt>{profile.name}</Txt> · <Txt>{profile.class}</Txt> ·{" "}
+            <LangTxt>{profile.name}</LangTxt> · <Txt>{profile.class}</Txt> ·{" "}
             <Txt>{profile.faction.label}</Txt>
           </p>
           <div className="hud__quest">
@@ -119,7 +122,7 @@ export default function TitlePage() {
               <span className="hud__label" lang="en">
                 Main quest
               </span>{" "}
-              <span className="hud__value" data-hud-progress="">
+              <span className="hud__value" lang="en" data-hud-progress="">
                 {progress.text}
               </span>
             </p>
@@ -192,9 +195,11 @@ export default function TitlePage() {
           <ul className="q-roster">
             <li>
               <span className="q-roster__name">
-                <Txt>{profile.name}</Txt>
+                <LangTxt>{profile.name}</LangTxt>
               </span>{" "}
-              <span>Owner · 해달 아바타</span>
+              <span>
+                <span lang="en">Owner</span> · 해달 아바타
+              </span>
             </li>
             {party.map((agent) => (
               <li key={agent.id}>
@@ -202,7 +207,7 @@ export default function TitlePage() {
                   {agent.className}
                 </span>{" "}
                 <span>
-                  {agent.role} · {agent.animal} · AI 에이전트 캐릭터
+                  <LangTxt>{agent.role}</LangTxt> · {agent.animal} · AI 에이전트 캐릭터
                 </span>
               </li>
             ))}
@@ -225,7 +230,10 @@ export default function TitlePage() {
             <span className="q-eyebrow" lang="en">
               Main quest
             </span>{" "}
-            <Txt>{mainQuest.title}</Txt> — <span className="hud__value">{progress.text}</span>
+            <Txt>{mainQuest.title}</Txt> —{" "}
+            <span className="hud__value" lang="en">
+              {progress.text}
+            </span>
           </p>
           <ul className="q-questlist">
             {journal.side.map((quest) => (

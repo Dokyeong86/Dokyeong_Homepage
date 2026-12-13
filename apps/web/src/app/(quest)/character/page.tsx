@@ -1,6 +1,6 @@
 import { OrgName } from "../../../components/QuestParts.tsx";
 import { QuestShell } from "../../../components/QuestShell.tsx";
-import { Txt } from "../../../components/Txt.tsx";
+import { LangTxt, Txt } from "../../../components/Txt.tsx";
 import { partySize, skillTree } from "../../../content/derive.ts";
 import { getContent } from "../../../site/content.ts";
 import { pageMetadata, plain } from "../../../site/metadata.ts";
@@ -47,7 +47,7 @@ export default function CharacterPage() {
               <div>
                 <dt>이름</dt>
                 <dd>
-                  <Txt>{profile.name}</Txt>
+                  <LangTxt>{profile.name}</LangTxt>
                 </dd>
               </div>
               <div>
@@ -81,7 +81,8 @@ export default function CharacterPage() {
               <div>
                 <dt lang="en">Party</dt>
                 <dd>
-                  Owner + AI 에이전트 {party.length} (총 {partySize(party.length)})
+                  <span lang="en">Owner</span> + AI 에이전트 {party.length} (총{" "}
+                  {partySize(party.length)})
                 </dd>
               </div>
             </dl>
@@ -119,7 +120,15 @@ export default function CharacterPage() {
                           className="skill__state"
                           data-skill-state={unlocked ? "unlocked" : "locked"}
                         >
-                          {unlocked ? `Unlocked · 근거 ${evidence.length}` : "Locked · 근거 대기"}
+                          {unlocked ? (
+                            <>
+                              <span lang="en">Unlocked</span> · 근거 {evidence.length}
+                            </>
+                          ) : (
+                            <>
+                              <span lang="en">Locked</span> · 근거 대기
+                            </>
+                          )}
                         </span>
                         <span className="skill__desc">
                           <Txt>{skill.description}</Txt>

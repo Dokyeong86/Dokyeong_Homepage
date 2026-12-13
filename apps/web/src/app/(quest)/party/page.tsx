@@ -1,7 +1,7 @@
 import { PartyTabs } from "../../../components/PartyTabs.tsx";
 import { Picture } from "../../../components/Picture.tsx";
 import { QuestShell } from "../../../components/QuestShell.tsx";
-import { Txt } from "../../../components/Txt.tsx";
+import { LangTxt, Txt } from "../../../components/Txt.tsx";
 import { assetById } from "../../../content/derive.ts";
 import { getContent } from "../../../site/content.ts";
 import { pageMetadata } from "../../../site/metadata.ts";
@@ -38,7 +38,7 @@ export default function PartyPage() {
             {agent.className}
           </span>
           <span className="party-card__role">
-            {agent.role} · {agent.animal}
+            <LangTxt>{agent.role}</LangTxt> · {agent.animal}
           </span>
         </span>
       ),
@@ -46,12 +46,14 @@ export default function PartyPage() {
         <>
           <h3 className="agent__name">
             <span lang="en">{agent.className}</span>{" "}
-            <span className="agent__role">{agent.role}</span>
+            <span className="agent__role">
+              <LangTxt>{agent.role}</LangTxt>
+            </span>
           </h3>
           <dl className="agent">
             <div>
               <dt lang="en">Class</dt>
-              <dd>
+              <dd lang="en">
                 {agent.className} — {agent.role}
               </dd>
             </div>
@@ -111,7 +113,7 @@ export default function PartyPage() {
             <figcaption>
               <span className="party-card__label">{owner.label}</span>
               <span className="party-card__name">
-                <Txt>{profile.name}</Txt>
+                <LangTxt>{profile.name}</LangTxt>
               </span>
               <span className="party-card__role">
                 <Txt>{profile.class}</Txt> · 방향 설정과 최종 결정
