@@ -4,7 +4,14 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stringify } from "yaml";
-import { G1_LINE, checkCiPolicy, parseCi } from "../check-ci-policy.ts";
+import {
+  G1_LINE,
+  MR_SAME_IF,
+  ROLLBACK_ID_CHECK_LINE,
+  SAAS_TAG,
+  checkCiPolicy,
+  parseCi,
+} from "../check-ci-policy.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const REAL = readFileSync(join(ROOT, ".gitlab-ci.yml"), "utf8");
@@ -100,10 +107,143 @@ test("production deploy needs must match C-7", () => {
   );
 });
 
-test("RUNNER_TAG jobs: PC runner tag only on MR rules", () => {
+test("RUNNER_TAG jobs: PC runner tag never on main rules", () => {
   has(
-    violations((c) => (c.rust.rules[2].variables.RUNNER_TAG = "$HEAVY_RUNNER_TAG")),
-    /rust: rules\[2\] must set RUNNER_TAG/,
+    violations((c) => (c.rust.rules[3].variables.RUNNER_TAG = "$HEAVY_RUNNER_TAG")),
+    /rust: rules\[3\] must set RUNNER_TAG to the SaaS tag/,
+  );
+});
+
+// --- REVIEW-HP-020 M1: the heavy (PC) runner tag is for same-project MRs only.
+
+const HEAVY_JOBS = ["rust", "build:web:preview", "e2e:web"];
+
+/**
+ * Minimal GitLab `rules:if` evaluator for this file's conditions (`==`, `!=`, `&&`, quoted
+ * literals, $VARS; unset variables are null). `changes` is treated as matched. Returns the
+ * RUNNER_TAG of the first matching rule, or undefined when no rule matches (job not created).
+ */
+function runnerTagFor(job: Obj, vars: Record<string, string>): string | undefined {
+  const operand = (t: string) =>
+    t.startsWith("$") ? (vars[t.slice(1)] ?? null) : t.replace(/^"(.*)"$/, "$1");
+  const matches = (expr: string) =>
+    expr.split(" && ").every((term) => {
+      const m = /^(\S+) (==|!=) (\S+)$/.exec(term.trim());
+      if (!m) throw new Error(`evaluator cannot parse: ${term}`);
+      const eq = operand(m[1]!) === operand(m[3]!);
+      return m[2] === "==" ? eq : !eq;
+    });
+  for (const r of job.rules as Obj[]) {
+    if (r.if === undefined || matches(String(r.if))) return r.variables?.RUNNER_TAG;
+  }
+  return undefined;
+}
+
+const MR_VARS = { CI_PIPELINE_SOURCE: "merge_request_event", CI_PROJECT_ID: "100" };
+
+test("M1: fork MRs resolve to the SaaS tag, same-project MRs to $HEAVY_RUNNER_TAG", () => {
+  const config = parseCi(REAL) as Obj;
+  for (const name of HEAVY_JOBS) {
+    const job = config[name] as Obj;
+    const fork = { ...MR_VARS, CI_MERGE_REQUEST_SOURCE_PROJECT_ID: "200" };
+    const same = { ...MR_VARS, CI_MERGE_REQUEST_SOURCE_PROJECT_ID: "100" };
+    assert.equal(runnerTagFor(job, fork), SAAS_TAG, `${name}: fork MR`);
+    assert.equal(runnerTagFor(job, MR_VARS), SAAS_TAG, `${name}: MR without source project id`);
+    assert.equal(runnerTagFor(job, same), "$HEAVY_RUNNER_TAG", `${name}: same-project MR`);
+    const main = {
+      CI_PIPELINE_SOURCE: "push",
+      CI_COMMIT_BRANCH: "main",
+      CI_DEFAULT_BRANCH: "main",
+      CI_COMMIT_REF_PROTECTED: "true",
+    };
+    assert.equal(runnerTagFor(job, main), SAAS_TAG, `${name}: main`);
+    assert.equal(runnerTagFor(job, { CI_PIPELINE_SOURCE: "web" }), SAAS_TAG, `${name}: web`);
+  }
+});
+
+test("M1: $HEAVY_RUNNER_TAG on the any-MR (fork) rule fails", () => {
+  for (const name of HEAVY_JOBS)
+    has(
+      violations((c) => {
+        const fork = (c[name].rules as Obj[]).find(
+          (r) => r.if === '$CI_PIPELINE_SOURCE == "merge_request_event"',
+        )!;
+        fork.variables.RUNNER_TAG = "$HEAVY_RUNNER_TAG";
+      }),
+      new RegExp(`${name}: rules\\[\\d\\] must set RUNNER_TAG to the SaaS tag`),
+    );
+});
+
+test("M1: a widened same-project condition fails", () => {
+  const v = violations((c) => {
+    const r = (c.rust.rules as Obj[]).find((x) => x.if === MR_SAME_IF)!;
+    r.if = `${MR_SAME_IF} || $CI_PIPELINE_SOURCE == "merge_request_event"`;
+  });
+  has(v, /rust: rules\[\d\] must set RUNNER_TAG to the SaaS tag/);
+  has(v, /rust: rules\[\d\] — \$HEAVY_RUNNER_TAG may only appear/);
+});
+
+test("M1: removing the fork MR rule fails", () => {
+  has(
+    violations((c) => {
+      c["e2e:web"].rules = (c["e2e:web"].rules as Obj[]).filter(
+        (r) => r.if !== '$CI_PIPELINE_SOURCE == "merge_request_event"',
+      );
+    }),
+    /e2e:web: the same-project MR rule needs a later MR rule with the SaaS tag/,
+  );
+});
+
+test("M1: $HEAVY_RUNNER_TAG outside a same-project MR rule fails", () => {
+  has(
+    violations((c) => (c["secrets-scan"].variables = { RUNNER: "$HEAVY_RUNNER_TAG" })),
+    /secrets-scan: \$HEAVY_RUNNER_TAG may only appear/,
+  );
+  has(
+    violations((c) => (c["audit:weekly:npm"].tags = ["$HEAVY_RUNNER_TAG"])),
+    /audit:weekly:npm: \$HEAVY_RUNNER_TAG may only appear/,
+  );
+  has(
+    violations((c) => {
+      c["supply-chain:npm"].rules.unshift({
+        if: MR_SAME_IF,
+        variables: { RUNNER_TAG: "$HEAVY_RUNNER_TAG" },
+      });
+    }),
+    /supply-chain:npm: rules\[0\] — \$HEAVY_RUNNER_TAG may only appear/,
+  );
+  has(
+    violations((c) => (c.default = { tags: ["$HEAVY_RUNNER_TAG"] })),
+    /default: \$HEAVY_RUNNER_TAG must not be used/,
+  );
+});
+
+test("M1: the global HEAVY_RUNNER_TAG default must be the SaaS tag", () => {
+  has(
+    violations((c) => (c.variables.HEAVY_RUNNER_TAG = "dokyeong-pc")),
+    /variables.HEAVY_RUNNER_TAG default must be saas-linux-small-amd64/,
+  );
+});
+
+// --- REVIEW-HP-020 m2: ROLLBACK_VERSION_ID is validated before install and wrangler.
+
+test("m2: rollback:production must validate ROLLBACK_VERSION_ID first", () => {
+  const config = parseCi(REAL) as Obj;
+  assert.equal((config["rollback:production"].script as string[])[0], ROLLBACK_ID_CHECK_LINE);
+  has(
+    violations((c) => {
+      c["rollback:production"].script = (c["rollback:production"].script as unknown[])
+        .flat(9)
+        .filter((l) => l !== ROLLBACK_ID_CHECK_LINE);
+    }),
+    /rollback:production: first script line must be/,
+  );
+  has(
+    violations((c) => {
+      const s = (c["rollback:production"].script as unknown[]).flat(9);
+      c["rollback:production"].script = [...s.slice(1), s[0]];
+    }),
+    /rollback:production: first script line must be/,
   );
 });
 

@@ -107,6 +107,9 @@ variables:
 # Named conditions (C-3).
 .conditions:
   mr: &MR $CI_PIPELINE_SOURCE == "merge_request_event"
+  # Same-project MR only. The only condition that may set RUNNER_TAG to $HEAVY_RUNNER_TAG
+  # (REVIEW-HP-020 M1): fork MRs never reach a PC runner.
+  mr_same: &MR_SAME $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID
   main: &MAIN $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"
   web: &WEB $CI_PIPELINE_SOURCE == "web"
   web_deploy_main: &WEB_DEPLOY_MAIN $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && $WEB_DEPLOY_ENABLED == "true"
@@ -213,9 +216,14 @@ rust:
   rules:
     - if: *WEB
       variables: { RUNNER_TAG: saas-linux-small-amd64 }
-    - if: *MR
+    # Same-project MR → heavy runner (PC runner only if the Owner sets HEAVY_RUNNER_TAG).
+    # Every other MR (forks) falls through to the SaaS rule below (REVIEW-HP-020 M1).
+    - if: *MR_SAME
       changes: *rust_paths
       variables: { RUNNER_TAG: $HEAVY_RUNNER_TAG }
+    - if: *MR
+      changes: *rust_paths
+      variables: { RUNNER_TAG: saas-linux-small-amd64 }
     - if: *MAIN
       changes: *rust_paths
       variables: { RUNNER_TAG: saas-linux-small-amd64 }
@@ -378,9 +386,14 @@ build:web:preview:
   rules:
     - if: *WEB
       variables: { RUNNER_TAG: saas-linux-small-amd64 }
-    - if: *MR
+    # Same-project MR → heavy runner (PC runner only if the Owner sets HEAVY_RUNNER_TAG).
+    # Every other MR (forks) falls through to the SaaS rule below (REVIEW-HP-020 M1).
+    - if: *MR_SAME
       changes: *web_paths
       variables: { RUNNER_TAG: $HEAVY_RUNNER_TAG }
+    - if: *MR
+      changes: *web_paths
+      variables: { RUNNER_TAG: saas-linux-small-amd64 }
     - if: *MAIN
       changes: *web_paths
       variables: { RUNNER_TAG: saas-linux-small-amd64 }
@@ -434,9 +447,14 @@ e2e:web:
   rules:
     - if: *WEB
       variables: { RUNNER_TAG: saas-linux-small-amd64 }
-    - if: *MR
+    # Same-project MR → heavy runner (PC runner only if the Owner sets HEAVY_RUNNER_TAG).
+    # Every other MR (forks) falls through to the SaaS rule below (REVIEW-HP-020 M1).
+    - if: *MR_SAME
       changes: *web_paths
       variables: { RUNNER_TAG: $HEAVY_RUNNER_TAG }
+    - if: *MR
+      changes: *web_paths
+      variables: { RUNNER_TAG: saas-linux-small-amd64 }
     - if: *MAIN
       changes: *web_paths
       variables: { RUNNER_TAG: saas-linux-small-amd64 }
@@ -494,8 +512,10 @@ deploy:preview:
     - bash scripts/ci/check-access-protected.sh "https://dokyeong-web-preview.${CF_WORKERS_SUBDOMAIN}.workers.dev/"
     - *pnpm_install_web
     - CLOUDFLARE_API_TOKEN="$CF_API_TOKEN_PREVIEW" pnpm --filter @dokyeong/web exec wrangler versions upload --env preview --preview-alias "mr-${CI_MERGE_REQUEST_IID}" --tag "${CI_COMMIT_SHORT_SHA}" --message "MR !${CI_MERGE_REQUEST_IID} pipeline ${CI_PIPELINE_ID}"
-    # G4 (after upload): the alias URL must be behind Access too.
-    - bash scripts/ci/check-access-protected.sh "https://mr-${CI_MERGE_REQUEST_IID}-dokyeong-web-preview.${CF_WORKERS_SUBDOMAIN}.workers.dev/"
+    # G4 (after upload): the alias URL must be behind Access too. The version is already uploaded
+    # at this point, so `post-upload` prints the Owner action on failure (REVIEW-HP-020 m4,
+    # docs/dev/GITLAB-MIGRATION.md §7.1).
+    - bash scripts/ci/check-access-protected.sh "https://mr-${CI_MERGE_REQUEST_IID}-dokyeong-web-preview.${CF_WORKERS_SUBDOMAIN}.workers.dev/" post-upload
 
 stop:preview:
   stage: deploy
@@ -587,10 +607,13 @@ verify:production:
     action: verify
   script:
     - *apt_curl
+    # Retries up to 3 times after 10, 20 and 40 s (propagation to all locations; REVIEW-HP-020 m3).
     - bash scripts/ci/verify-production.sh "${PRODUCTION_URL:-https://dokyeong-web.${CF_WORKERS_SUBDOMAIN}.workers.dev}"
 
 # Rollback (ADR-0013 §9): without ROLLBACK_VERSION_ID wrangler rolls back to the previous version.
-# Set ROLLBACK_VERSION_ID when running the manual job to pick a version.
+# Set ROLLBACK_VERSION_ID when running the manual job to pick a version. It must be empty or a UUID
+# (checked before any install or token use, so `--flag` style input never reaches wrangler —
+# REVIEW-HP-020 m2, SEC-06).
 rollback:production:
   stage: deploy
   image: *NODE
@@ -611,5 +634,6 @@ rollback:production:
     name: production
     action: access
   script:
+    - bash scripts/ci/check-version-id.sh "${ROLLBACK_VERSION_ID:-}"
     - *pnpm_install_web
     - CLOUDFLARE_API_TOKEN="$CF_API_TOKEN_PRODUCTION" pnpm --filter @dokyeong/web exec wrangler rollback ${ROLLBACK_VERSION_ID:+"$ROLLBACK_VERSION_ID"} --env="" --message "rollback pipeline ${CI_PIPELINE_ID}" --yes

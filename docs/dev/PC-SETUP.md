@@ -252,3 +252,19 @@ npx --yes wrangler@4.173.1 dev              # http://localhost:8787 (로컬 work
 | WSL2 시계 틀어짐으로 TLS/서명 오류 | `sudo hwclock -s` 또는 `wsl --shutdown` 후 재시작 |
 | `rustc` 버전이 1.97.0이 아님 | 저장소 밖에서 실행 중이거나 rustup 미설치 → 저장소 루트에서 `rustup toolchain install`, `rustup show` |
 | `cargo clippy`가 `--locked`에서 실패 | `Cargo.lock` 변경 필요 — 의존성 변경 MR로만 처리 |
+
+## F. PC runner (선택, ADR-0013 §8.3)
+
+GitLab 호스팅 runner의 compute 분을 아끼려고 Owner PC를 **프로젝트 runner**로 등록할 수 있다. 등록하지 않아도 CI는 그대로 동작한다(`HEAVY_RUNNER_TAG` 기본값 = 호스팅 runner).
+
+| 항목 | 규칙 |
+|---|---|
+| 실행되는 job | **같은 프로젝트 MR**의 `rust`·`build:web:preview`·`e2e:web`만. fork MR·main·web(수동) 파이프라인과 배포·롤백·`supply-chain:*`·`secrets-scan`은 항상 호스팅 runner(`.gitlab-ci.yml` 규칙 + `check-ci-policy.ts` 규칙 10이 강제, REVIEW-HP-020 M1) |
+| runner 종류 | **프로젝트 runner**(그룹·인스턴스 runner 아님). Settings → CI/CD → Runners → New project runner |
+| 태그 | `dokyeong-pc` 하나. **"Run untagged jobs" 끔** — 태그를 지정한 job만 받는다 |
+| 보호 브랜치 전용(Protected) | **끔**. MR 파이프라인은 보호되지 않은 브랜치에서 돌기 때문에 켜면 job을 받지 못한다. 대신 위 태그 규칙으로 범위를 제한한다 |
+| 실행기 | Docker executor, `privileged = false`, 호스트 디렉터리·Docker 소켓 마운트 금지, Owner 홈·SSH 키·자격 증명 접근 불가 |
+| 켜기 / 끄기 | 켜기: GitLab 변수 `HEAVY_RUNNER_TAG=dokyeong-pc`. 끄기(의심 MR, PC 미사용 시): 변수를 지우거나 `saas-linux-small-amd64`로 되돌린다 |
+
+- 등록 명령·config 키 이름은 GitLab Runner 버전에 따라 다르다(확인 필요). 등록 토큰은 저장소·문서·채팅에 쓰지 않는다.
+- 위험: 같은 프로젝트 MR의 코드(에이전트가 만든 브랜치 포함)가 PC에서 무인 실행된다. 로컬 개발과 같은 신뢰 수준이지만 사람이 보지 않는 실행이므로 위 실행기 제한을 지킨다.
