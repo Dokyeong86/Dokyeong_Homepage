@@ -96,3 +96,7 @@ tokens.json (DTCG 2025.10, 단일 원천)
 | React 구현(`packages/ui/`) | dev 소유, HP-103 이후. 이 문서는 스펙 |
 | Claude Design System 시각 아티팩트 | 이번 서브에이전트 환경에서 퍼블리시 권한·도구 미사용 — Orchestrator 판단 대기 |
 | CSS 변수 생성 확인 | B2 생성기 완료 대기(AC1 "대기") |
+
+## 시각 레퍼런스 (Design System 아티팩트)
+
+토큰·글자·간격·에셋을 눈으로 보는 레퍼런스: https://claude.ai/artifact/D4Wfbg5VhV12NzYwexSznK (비공개, Owner 소유). 저장소 `tokens.json`(DTCG)에서 `tools/to-ds-artifact.py`로 변환해 발행한 사본이며, 값의 원천은 항상 저장소다. 토큰을 바꾸면 스크립트를 다시 실행해 레퍼런스를 갱신한다.
