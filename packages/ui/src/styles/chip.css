@@ -1,0 +1,52 @@
+/* Tag · Status chip — COMPONENTS §6 */
+.dk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dk-space-8);
+  min-height: var(--dk-space-24);
+  padding-inline: var(--dk-space-8);
+  border: var(--dk-border-width-hairline) solid var(--dk-color-line-hairline);
+  border-radius: var(--dk-radius-xs);
+  color: var(--dk-color-text-secondary);
+  font-family: var(--dk-type-caption-font-family);
+  font-size: var(--dk-type-caption-font-size);
+  line-height: var(--dk-type-caption-line-height);
+  vertical-align: middle;
+}
+.dk-chip__dot {
+  width: calc(var(--dk-space-4) + var(--dk-border-width-focus));
+  height: calc(var(--dk-space-4) + var(--dk-border-width-focus));
+  border-radius: var(--dk-radius-circle);
+  background: var(--dk-color-text-tertiary);
+}
+.dk-chip--success .dk-chip__dot {
+  background: var(--dk-color-status-success);
+}
+.dk-chip--warning .dk-chip__dot {
+  background: var(--dk-color-status-warning);
+}
+.dk-chip--danger .dk-chip__dot {
+  background: var(--dk-color-status-danger);
+}
+.dk-chip--count .dk-chip__label {
+  font-family: var(--dk-type-data-font-family);
+  font-variant-numeric: tabular-nums;
+}
+.dk-chip__tick {
+  color: var(--dk-color-text-tertiary);
+}
+.dk-chip__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--dk-space-24);
+  min-height: var(--dk-space-24);
+  margin-inline-end: calc(-1 * var(--dk-space-8));
+  border: 0;
+  background: transparent;
+  color: var(--dk-color-text-primary);
+  cursor: pointer;
+}
+.dk-chip__remove:hover {
+  background: var(--dk-color-bg-hover);
+}

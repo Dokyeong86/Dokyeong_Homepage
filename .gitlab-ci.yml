@@ -473,11 +473,15 @@ e2e:web:
     - *pnpm_install
     - pnpm --filter @dokyeong/web exec playwright install --with-deps chromium
     - pnpm --filter @dokyeong/web test:e2e
+    # Component gallery (HP-017, GALLERY.md §6): 3 theme pages under a strict CSP, axe, keyboard,
+    # reduced motion, external requests 0. Screenshots are artifacts only (never committed).
+    - pnpm --filter @dokyeong/ui build:gallery
+    - pnpm --filter @dokyeong/ui test:e2e
   artifacts:
     when: always
-    paths: [apps/web/test-results/]
+    paths: [apps/web/test-results/, packages/ui/test-results/]
     reports:
-      junit: apps/web/test-results/junit.xml
+      junit: [apps/web/test-results/junit.xml, packages/ui/test-results/junit.xml]
     expire_in: 7 days
 
 # ---------------------------------------------------------------------------------------------

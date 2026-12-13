@@ -1,0 +1,31 @@
+/* Link — COMPONENTS §2. Underline offset 3px: GOVERNANCE §4 exception. */
+.dk-link {
+  color: var(--dk-color-link-default);
+  text-underline-offset: 3px;
+  text-decoration-thickness: var(--dk-border-width-hairline);
+  transition: color var(--dk-duration-fast) var(--dk-easing-standard);
+}
+.dk-link:hover {
+  color: var(--dk-color-link-hover);
+  text-decoration-line: underline;
+}
+.dk-link--inline {
+  text-decoration-line: underline;
+}
+.dk-link--standalone {
+  text-decoration-line: none;
+}
+.dk-link--tick {
+  text-decoration-line: none;
+  font-family: var(--dk-type-tick-font-family);
+  font-size: var(--dk-type-tick-font-size);
+  letter-spacing: var(--dk-type-tick-letter-spacing);
+}
+.dk-link:visited {
+  color: var(--dk-color-link-default);
+}
+.dk-link[aria-current="page"] {
+  color: var(--dk-color-text-primary);
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--dk-border-width-selected);
+}

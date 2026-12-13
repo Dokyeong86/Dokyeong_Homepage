@@ -1,0 +1,54 @@
+/* Provenance Tick — COMPONENTS §12 */
+.dk-tick-marker {
+  color: var(--dk-color-link-default);
+  font-family: var(--dk-type-tick-font-family);
+  font-size: var(--dk-type-tick-font-size);
+  letter-spacing: var(--dk-type-tick-letter-spacing);
+  text-decoration-line: none;
+  vertical-align: baseline;
+}
+.dk-tick-marker:hover {
+  color: var(--dk-color-link-hover);
+}
+.dk-provenance__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dk-provenance__item {
+  padding: var(--dk-space-12) var(--dk-space-12) var(--dk-space-12) var(--dk-space-16);
+  border-inline-start: var(--dk-border-width-hairline) solid var(--dk-color-line-hairline);
+  transition: background-color var(--dk-duration-fast) var(--dk-easing-standard);
+}
+.dk-provenance__item:hover {
+  background: var(--dk-color-bg-hover);
+}
+.dk-provenance__item--active,
+.dk-provenance__item:focus {
+  border-inline-start: var(--dk-border-width-selected) solid var(--dk-color-action-primary);
+  background: var(--dk-color-bg-selected);
+}
+.dk-provenance__meta {
+  margin: 0 0 var(--dk-space-4);
+  color: var(--dk-color-text-tertiary);
+  font-family: var(--dk-type-tick-font-family);
+  font-size: var(--dk-type-tick-font-size);
+  letter-spacing: var(--dk-type-tick-letter-spacing);
+}
+.dk-provenance__excerpt {
+  display: -webkit-box;
+  margin: var(--dk-space-4) 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--dk-color-text-secondary);
+  font-size: var(--dk-type-ui-font-size);
+  line-height: var(--dk-type-ui-line-height);
+}
+.dk-provenance__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dk-space-16);
+  margin: 0;
+  font-size: var(--dk-type-ui-font-size);
+}
