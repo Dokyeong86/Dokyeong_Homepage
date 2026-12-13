@@ -5,6 +5,13 @@
 
 ## Open
 
+### ⚠ D-020-2 (즉시) Vercel Git 연동이 에이전트 push마다 배포 실패 메일 발송 · 근거: GitHub Deployments API(2026-12-13)
+**현황**: Vercel GitHub 연동이 살아 있어 `claude/tender-ramanujan-e9yruj` 등 **모든 브랜치 push마다 Preview 배포**를 시도한다. 2026-12-13 하루 Preview 배포 **105건, 확인한 최신 건 모두 실패**(예: `694f655` → Vercel status `failure`). Vercel 프로젝트 2개(`dokyeong-homepage-pxxf`, `dokyoeong-homepage`)가 같은 저장소에 연결됨. 실패 원인(추정, 로그 미확인 — Vercel 접근 권한 없음): 저장소 루트가 pnpm 모노레포(`apps/web`)로 바뀌었고 `vercel.json`이 제거됨(HP-002). 운영(Production)은 `main`(2025-07 구 코드) 기준이라 영향 없음 — 마지막 Production 배포 2025-07-24.
+**권고**: Vercel 대시보드에서 두 프로젝트 모두 Settings → Git → **Disconnect**(메일·실패 즉시 중단). 구 사이트(`*.vercel.app`)를 더 이상 쓰지 않으면 프로젝트 삭제(D-003-4·D-020-2 원래 권고 "해제"). 저장소에 `vercel.json`을 다시 넣어 막는 방식은 쓰지 않는다(Vercel 미사용 결정과 상충).
+**Owner 답변:**
+
+---
+
 ### ⚠ D-020-1 (즉시) GitHub `main` 브랜치 보호 미설정 · 근거: Architect 인계 `docs/architecture/briefs/ARCH-HANDOFF-2026-12-13.md` §2
 **현황**: GitHub API 확인 결과 `main` 보호 없음(`protected=false`, ruleset 0). 클라우드 세션 3개(PO·Architect·Design)가 push 권한을 가진 상태.
 **권고**: 지금 GitHub `main` 보호를 켜거나(`docs/dev/BRANCH_PROTECTION.md`는 GitLab판으로 바뀌었으므로 GitHub에서는 "PR 필수 + force push·삭제 금지"만 설정), gitlab.com 가져오기 직후 GitHub 저장소를 보관(Archive) 처리.
