@@ -90,8 +90,8 @@
 
 | ID | 주제 | 필요 시점 | PM 초기 권고(요지) |
 |---|---|---|---|
-| D-006 | 데이터 저장소 — 근거 **AP-006 §2**(D-028) · ⚠ **ADR-0003 Accepted 원칙(PostgreSQL 중심) 개정 → Owner 명시 승인 필요** | Phase 2 착수 전 | **Architect 재제안 3**: 서비스별 D1 + 사용자별 Durable Object(SQLite) Ontology + Vectorize(사용자 = namespace) + R2. PostgreSQL은 향후 이전 대상(이벤트 재생 + Hyperdrive). 사용자별 물리 분리로 격리 강화, 추가 고정비 거의 없음. 답변 예: "개정 3 승인" / "보류" |
-| D-007 | IdP — 근거 **AP-006 §4**, 선행 D-003 | Phase 2 착수 전 | **Architect 재제안 3**: 전용 IdP Worker(Better Auth + OAuth provider + Passkey, D1 `idp`), 앱은 표준 OIDC로만 연동. OIDC 적합성은 PoC C2로 확인, 미충족 시 재논의 |
+| D-006 | 데이터 저장소 — 근거 **AP-006 §2**(D-028) · ⚠ **ADR-0003 Accepted 원칙(PostgreSQL 중심) 개정 → Owner 명시 승인 필요** — ✅ **2026-12-13 Owner 결정 → Resolved 참조** | Phase 2 착수 전 | **Architect 재제안 3**: 서비스별 D1 + 사용자별 Durable Object(SQLite) Ontology + Vectorize(사용자 = namespace) + R2. PostgreSQL은 향후 이전 대상(이벤트 재생 + Hyperdrive). 사용자별 물리 분리로 격리 강화, 추가 고정비 거의 없음. 답변 예: "개정 3 승인" / "보류" |
+| D-007 | IdP — 근거 **AP-006 §4**, 선행 D-003 — ⏳ 미결. D-006이 PostgreSQL로 정해져 IdP 저장소도 PostgreSQL 기준으로 Architect 재조정(HP-028) | Phase 2 착수 전 | **Architect 재제안 3**: 전용 IdP Worker(Better Auth + OAuth provider + Passkey, D1 `idp`), 앱은 표준 OIDC로만 연동. OIDC 적합성은 PoC C2로 확인, 미충족 시 재논의 |
 | D-008 | 첫 3rd-party 커넥터 우선순위 | Phase 3 착수 전 | Google Calendar, GitHub 우선(Restricted scope 회피), Gmail은 앱 심사 요건 확인 후 |
 
 
@@ -102,11 +102,11 @@
 | D-022 | GitLab compute 예산: 추정 약 410분/월로 Free 400분 초과 → 기본안: MR 미리보기 배포는 수동 실행, 필요 시 PC runner(배포 외 무거운 job만) 등록. 분 추가 구매(유료)는 Owner 결정 | 첫 GitLab 파이프라인 실측 후 | ADR-0013 §예산 |
 | D-016 | Phase 1 웹 실행 방식: 정적 export (ADR-0007) | HP-003 | 가역 항목 — 답이 없으면 권고안(정적 export)으로 진행 |
 | D-017 | Phase 2 BFF 위치: Gateway Worker가 BFF 담당(B2) — v3의 "Next.js = UI + BFF" 정의 변경 (ADR-0006) | Phase 2 착수 전 | Architect 권고 B2, Owner 확인 필요 |
-| D-018 | token-vault·키 관리 — 근거 **AP-006 §5** · ⚠ **ADR-0004 §1 Accepted 원칙(HSM 기반 KMS) 개정 → Owner 명시 승인 필요** | Phase 3 착수 전 | **Architect 재제안 3**: vault Worker + D1 `vault` + KEK = Secrets Store(+분할 키), WebCrypto 봉투 암호화. HSM 아님. Gmail 등 restricted scope·기업 고객 요구 시 외부 KMS로 전환(트리거 명시) |
+| D-018 | token-vault·키 관리 — 근거 **AP-006 §5** · ⚠ **ADR-0004 §1 Accepted 원칙(HSM 기반 KMS) 개정 → Owner 명시 승인 필요** — ✅ **2026-12-13 Owner 결정 → Resolved 참조** | Phase 3 착수 전 | **Architect 재제안 3**: vault Worker + D1 `vault` + KEK = Secrets Store(+분할 키), WebCrypto 봉투 암호화. HSM 아님. Gmail 등 restricted scope·기업 고객 요구 시 외부 KMS로 전환(트리거 명시) |
 | D-019 | Phase 4 전: 로컬 모드 기기·복구 키 동시 분실 시 복구 불가 정책 수용 여부, 코드 서명 인증서(유료) 승인 시점 (ADR-0009) | Phase 4 착수 전 | — |
-| D-024 | Rust 서비스 실행·데이터 접근 경로 — 근거 **AP-006 §3** · ⚠ **AP-002·ADR-0007 변경 수반** | Phase 2 착수 전 | **Architect 재제안 3 — R3**: Workers/Durable Objects = TypeScript 껍데기 + Rust 도메인(Wasm), Containers는 무거운 작업만, 데이터 접근은 Worker 경유 RPC. Rust 단일 도메인 언어 원칙 유지. 대안 R1(Containers 유지) |
+| D-024 | Rust 서비스 실행·데이터 접근 경로 — 근거 **AP-006 §3** · ⚠ **AP-002·ADR-0007 변경 수반** — ✅ **2026-12-13 Owner 결정 → Resolved 참조** | Phase 2 착수 전 | **Architect 재제안 3 — R3**: Workers/Durable Objects = TypeScript 껍데기 + Rust 도메인(Wasm), Containers는 무거운 작업만, 데이터 접근은 Worker 경유 RPC. Rust 단일 도메인 언어 원칙 유지. 대안 R1(Containers 유지) |
 | D-027 | ~~GCP 계정·PoC 예산~~ — **종료 제안**(D-028로 GCP 불필요) | — | Owner 확인 시 Resolved로 이동 |
-| D-029 | 국내 데이터 상주 — 근거 **AP-006 §6** | Phase 2 공개 전 | Cloudflare 네이티브 저장소는 한국 내 보관을 보장하지 못함(DO·D1 관할 지정은 EU·FedRAMP, `apac-ne`는 최선 노력). (a) APAC 최선 노력 + 국외 보관 고지(법률 검토 후) / (b) 국내 상주 필수 → 개인 데이터만 국내 PostgreSQL(Hyperdrive). **Architect 권고 (a) + 법률 확인 — 법률 판단은 확인 필요** |
+| D-029 | 국내 데이터 상주 — 근거 **AP-006 §6** — ⏳ 미결. PostgreSQL 제공자의 서울 리전 여부(HP-028)에 따라 선택지 변동 가능 | Phase 2 공개 전 | Cloudflare 네이티브 저장소는 한국 내 보관을 보장하지 못함(DO·D1 관할 지정은 EU·FedRAMP, `apac-ne`는 최선 노력). (a) APAC 최선 노력 + 국외 보관 고지(법률 검토 후) / (b) 국내 상주 필수 → 개인 데이터만 국내 PostgreSQL(Hyperdrive). **Architect 권고 (a) + 법률 확인 — 법률 판단은 확인 필요** |
 | D-020-4 | 클라우드 세션용 GitLab 자격 증명 — 근거 ADR-0005 §4.1 | GitLab 이전 후, 클라우드 세션 push 시작 전 | gitlab.com Free는 Project Access Token 불가 → **클라우드 세션용 봇 계정** 권고(외부 계정 생성 = Owner 결정, 정지 조건 해당) |
 
 ### Queued 추가 (2026-12-13, PM — Run #3 검수)
@@ -138,6 +138,9 @@
 | D-025 | CODEOWNERS GitLab 사용자명 = `dkyeom`. D-020-1(GitHub main 보호)과 gitlab.com 가져오기는 Owner PC 사용 가능 시 진행 | 2026-12-13 | `.gitlab/CODEOWNERS`, GITLAB-MIGRATION §12 |
 | D-026 | **AWS는 차후 단계로 미룸** — 현재 Phase에서는 AWS 리소스(RDS·KMS·Cognito·ECS 등)를 쓰지 않는다. HP-023(AWS 비용 견적)·HP-025(AWS PoC) 보류. D-006·D-007·D-018·D-024는 **AWS 제외 조건으로 Architect 재제안 필요**(HP-026). D-001c(Cloudflare 우선, 향후 AWS 검토)와 일치 | 2026-12-13 | BACKLOG HP-023·025·026 |
 | D-028 | **GCP도 차후로 미룸 — Phase 2 데이터·인증은 Cloudflare 연동 DB 우선**(D1, Durable Objects SQLite, KV, R2, Vectorize, Secrets Store, 외부 PostgreSQL은 필요 시 Hyperdrive 경유). AWS·GCP는 이전 경로로만 유지. D-006·007·018·024·027의 AP-004/AP-005 권고는 보류, **Cloudflare 네이티브 기준 Architect 재제안(HP-027)** | 2026-12-13 | BACKLOG HP-023·025·027, ADR-0003 재검토 |
+| D-006 | **DB = PostgreSQL** (Owner 답변 "posture 사용" → PostgreSQL로 해석, 이의 시 정정). ADR-0003의 PostgreSQL 중심 원칙 **유지**, AP-006의 D1 중심 저장소안(ADR-0003 §9 개정 3 초안)은 **채택하지 않음**. Cloudflare 연동(Hyperdrive) 관리형 PostgreSQL 제공자 선정은 HP-028(AWS·GCP 직접 계정 운영은 D-026·D-028에 따라 차후) | 2026-12-13 | ADR-0003 유지, HP-028 |
+| D-018 | **권고대로**: vault Worker + KEK = Cloudflare Secrets Store(+분할 키), WebCrypto 봉투 암호화. HSM 아님 → **ADR-0004 §1 개정 승인**. 외부 KMS 전환 트리거(restricted scope·기업 고객 요구) 포함. vault 저장소는 D-006(PostgreSQL)에 맞춰 Architect가 재조정 | 2026-12-13 | ADR-0004 §1 개정(Architect) |
+| D-024 | **권고대로 R3**: Workers/Durable Objects = TypeScript 껍데기 + Rust 도메인(Wasm), Containers는 무거운 작업만, 데이터 접근은 Worker 경유(Hyperdrive 바인딩과 정합). **AP-002·ADR-0007 변경 승인** | 2026-12-13 | AP-002·ADR-0007 개정(Architect) |
 | D-001f | 언어 구성 Rust(백엔드) + TypeScript(UI·Cloudflare 연결 계층), AP-002 균형 원칙 전체 동의 | 2026-12-12 | AP-002 → HP-011에서 ADR 반영 |
 | D-012 | 공개 홈 이미지 원천: (1) Owner 초상 = Owner를 상징하는 **가상 3D 해달 캐릭터**(실사 인물 사진 미사용), (2) 키 아트 = 반 고흐 「별이 빛나는 밤」(1889) **약간 변형한 오마주**를 자체 생성(작가 1890년 사망으로 원작은 퍼블릭 도메인으로 판단되나, 특정 사진 복제본의 권리는 국가별로 다를 수 있어 **확인 필요** → 복제 사진을 쓰지 않고 자체 생성), (3) 에이전트 초상 4종 = **귀여운 3D 동물 캐릭터**("AI 에이전트 캐릭터" 표기) | 2026-12-12 | BACKLOG HP-107·HP-108, `docs/pm/briefs/RUN-03.md`, CONCEPT §10.2 갱신은 design(HP-107) |
 | D-013 | 자율 실행 지시(Run #3): "PM을 중심으로 각종 agent들을 총괄하여 토큰을 모두 소비할 때까지 업무 진행" → 이번 세션은 연속 자율 실행. 모든 작업은 세션 브랜치에 커밋(Owner 요청 전 PR 없음) → 미머지 PR WIP limit 비적용, "런당 작업 ≤ 2개" 제한은 이 세션에 한해 완화. 머지·main 반영은 여전히 Owner만 | 2026-12-12 | RUNLOG Run #3, D-002(부분) |
