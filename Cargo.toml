@@ -14,14 +14,22 @@ license = "UNLICENSED"
 [workspace.dependencies]
 # Internal crates
 domain-core = { path = "crates/domain-core" }
+ontology-core = { path = "crates/ontology-core" }
 ports = { path = "crates/ports" }
 
 # External crates: adapters/services only. Domain crates must stay dependency-free (AP-002 §1.3).
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
 tokio = { version = "1.54.2", default-features = false, features = ["macros", "net", "rt-multi-thread", "signal"] }
 serde = { version = "1.0.230", features = ["derive"] }
+thiserror = { version = "2.0.21", default-features = false }
 uuid = { version = "1.29.3", default-features = false, features = ["std"] }
 tower = { version = "0.5", default-features = false, features = ["util"] }
+
+# Test-only crates (dev-dependencies). serde_json: ADR-0011 §4.2 (dev use in domain crates per
+# AP-003 §1). proptest: AP-003 §1/§8 property tests — default features off (no fork/timeout/
+# tempfile/regex), `std` keeps failure persistence (proptest-regressions/).
+serde_json = { version = "1.0.157" }
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

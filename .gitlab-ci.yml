@@ -228,13 +228,19 @@ rust:
       changes: *rust_paths
       variables: { RUNNER_TAG: saas-linux-small-amd64 }
   cache: *cargo_cache_rw
+  variables:
+    # AP-003 §8: fixed proptest case count in CI.
+    PROPTEST_CASES: "256"
   script:
     # The image ships the 1.97.0 toolchain (minimal profile); add the rust-toolchain.toml components.
     - rustup component add rustfmt clippy
+    # ontology-core must build for wasm32 (AP-003 AC-O-01, REVIEW-HP-020 n2).
+    - rustup target add wasm32-unknown-unknown
     - rustc --version
     - cargo fmt --all -- --check
     - cargo clippy --workspace --all-targets --locked -- -D warnings
     - cargo test --workspace --locked
+    - cargo build -p ontology-core --target wasm32-unknown-unknown --locked
     - ./scripts/check-domain-deps.sh
 
 supply-chain:rust:

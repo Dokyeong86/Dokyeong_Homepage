@@ -87,7 +87,9 @@ check_ts() {
 check_rust() {
   run cargo fmt --all -- --check
   run cargo clippy --workspace --all-targets --locked -- -D warnings
-  run cargo test --workspace --locked
+  run env PROPTEST_CASES=256 cargo test --workspace --locked
+  run rustup target add wasm32-unknown-unknown
+  run cargo build -p ontology-core --target wasm32-unknown-unknown --locked
   run ./scripts/check-domain-deps.sh
   if command -v cargo-deny >/dev/null; then
     run cargo deny --locked --all-features check
