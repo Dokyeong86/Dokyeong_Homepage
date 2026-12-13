@@ -1,6 +1,6 @@
-# ADR-0007 실행 플랫폼: Cloudflare 엣지 + TS Gateway Worker + Cloudflare Containers(Rust), AWS 이전 경로
+# ADR-0007 실행 플랫폼: Cloudflare 엣지 + Workers/Durable Objects(TS 껍데기 + Rust Wasm) + Containers(무거운 작업), AWS 이전 경로
 
-- 상태: **Accepted** — §1·§2·§4(Owner 결정 D-001c·D-001e·D-001f, AP-002 §2), §3.1 Phase 1 정적 export(AP-002 §3.2, D-001f "균형 원칙 전체 동의") / **Proposed** — §3.2 CSP 적용 방식(2026-12-13 개정: 경로별 규칙 + 기본 거부, REVIEW-HP-103a), §3.4 콘텐츠 빌드 모드 가드(신설), §2.3 이미지·서명 도구, §5 미확인 제약 해소 방법
+- 상태: **Accepted** — §1·§2·§4(Owner 결정 D-001c·D-001e·D-001f, AP-002 §2; **개정 2026-12-13: D-024 R3 — Rust 도메인은 Wasm으로 Workers/DO 안에서, Containers는 무거운 작업만**), §3.1 Phase 1 정적 export(AP-002 §3.2, D-001f "균형 원칙 전체 동의") / **Proposed** — §3.2 CSP 적용 방식(2026-12-13 개정: 경로별 규칙 + 기본 거부, REVIEW-HP-103a), §3.4 콘텐츠 빌드 모드 가드(신설), §2.3 이미지·서명 도구, §5 미확인 제약 해소 방법
 - 일자: 2026-12-12
 - 결정자: Owner (Architect 초안, PM 리뷰)
 - 관련 Duet: D-000(Cloudflare), D-001c(Cloudflare 우선·AWS 이전 대비), D-001e·D-001f(균형 원칙), D-003(계정·도메인 — 미결, 배포 실행만 차단)
@@ -10,14 +10,16 @@
 
 ```
 [사용자] ─▶ Cloudflare Edge: DNS · WAF · Bot/Turnstile · Rate limit · Access(관리자·preview)
-              ├─▶ web: Next.js 정적 산출물 (Workers 정적 자산)            ← Phase 1
-              └─▶ gateway: TypeScript Worker (세션 확인·내부 토큰·라우팅·rate limit, 도메인 로직 없음) ← Phase 2
-                     │ Container 바인딩 (Durable Object 기반 Container 클래스)
+              ├─▶ web: Next.js 정적 산출물 (Workers 정적 자산)                       ← Phase 1
+              ├─▶ auth.<도메인>: IdP Worker (OIDC, ADR-0004 §4)                     ← Phase 2
+              └─▶ gateway: TypeScript Worker (세션 확인·내부 토큰·BFF·rate limit)    ← Phase 2
+                     │ service binding / Workers RPC
                      ▼
-              Rust 서비스 컨테이너 (OCI 이미지, 네이티브 바이너리)       ← Phase 2~
-                     ├─▶ 관리형 PostgreSQL (ADR-0003, D-006)
+              서비스 Worker·Durable Object = TypeScript 껍데기(바인딩·I/O) + Rust 도메인(Wasm)   ← D-024 R3
+                     ├─▶ Hyperdrive ─▶ 관리형 PostgreSQL 서울 (ADR-0003 §10)
                      ├─▶ Queue 포트 (Cloudflare Queues → 이전 시 SQS/Kafka)
-                     └─▶ KMS (ADR-0004, D-006)
+                     ├─▶ vault Worker (KEK = Secrets Store + WebCrypto, ADR-0004 §1 개정 3)
+                     └─▶ (무거운 작업만) Rust 네이티브 컨테이너 — 데이터는 outbound Worker → 서비스 RPC 경유
 ```
 
 | 계층 | 결정 | 상태 |
@@ -25,7 +27,8 @@
 | 엣지 | Cloudflare(ADR-0001) | Accepted |
 | 웹 | Phase 1: Next.js 정적 export → Workers 정적 자산 | Accepted |
 | Gateway | TypeScript Worker, 도메인 로직·DB 자격 증명 없음 | Accepted (D-001f) |
-| Rust 서비스 | **Cloudflare Containers**(네이티브 바이너리). Rust→WASM on Workers(workers-rs 0.9.0)는 성숙도 미흡으로 보류 | Accepted (AP-002 §2) |
+| Rust 서비스 | **개정(D-024 R3)**: 1순위 **Workers/Durable Objects = TypeScript 껍데기 + Rust 도메인 crate의 wasm32 빌드**(어댑터 crate `crates/*-wasm`가 wasm-bindgen 경계). 2순위 **Cloudflare Containers**(네이티브) — 대용량 파싱·네이티브 라이브러리·장시간 작업만, DB 직접 연결 금지(데이터는 outbound Worker → 서비스 RPC). 전체 Rust Workers(workers-rs 0.9.0)는 성숙도 미흡으로 계속 보류 | Accepted (D-024, 2026-12-13) |
+| 데이터 접근 | Worker의 **Hyperdrive 바인딩**만(서비스별 구성). 상세 ADR-0003 §10 | Accepted (D-024) |
 | 이식성 | 포트 & 어댑터. 같은 OCI 이미지가 AWS ECS/EKS에서 동작 | Accepted (AP-002 §2.3) |
 
 ## 2. 실행 규칙
@@ -39,7 +42,7 @@
 
 ### 2.2 배포 단위 (AP-002 §3.2 — 균형 원칙)
 - 서비스 crate는 경계대로 분리하되, 초기에는 여러 서비스를 **한 컨테이너 이미지**에 함께 올릴 수 있다(예: Phase 2 identity + audit). 분리는 코드 변경이 아니라 배포 설정 변경.
-- **token-vault는 항상 단독 컨테이너**(ADR-0004).
+- **token-vault는 항상 단독 배포 단위**(개정: 전용 vault Worker — ADR-0004 §1 개정 3).
 - 같은 컨테이너 안 서비스 간 호출도 포트(trait) 경계를 거치며, 분리 배포 시 Connect 클라이언트 어댑터로 교체된다.
 
 ### 2.3 이미지 규칙 (Proposed)
@@ -118,11 +121,11 @@ GitLab CI job 매핑(2026-12-13): [ADR-0013](0013-cicd-gitlab-cloudflare.md) §5
 | 계층 | 플랫폼 비의존(변경 없음) | Cloudflare 어댑터(현재) | AWS 어댑터(이전 시) |
 |---|---|---|---|
 | 도메인 | `crates/domain-*`, `crates/ontology-core` | — | — |
-| 서비스 실행 | `services/*` 바이너리(OCI 이미지) | Cloudflare Containers | ECS 또는 EKS(같은 이미지) |
+| 서비스 실행 | 도메인 crate(Rust) — Wasm(Workers/DO) 또는 네이티브(`services/*` OCI 이미지) | Workers/DO(TS 껍데기) + Containers | 네이티브 바이너리로 ECS 또는 EKS(같은 도메인 crate, TS 껍데기는 Rust/axum 어댑터로 대체) |
 | 진입 | — | Gateway Worker | Cloudflare 엣지 유지 + ALB/API Gateway, 또는 Worker 유지 |
 | 큐 | `Queue` 포트 | Cloudflare Queues | SQS 또는 Kafka(MSK) |
-| DB | sqlx + PostgreSQL | 관리형 PostgreSQL(D-006) | RDS/Aurora PostgreSQL |
-| 키 | `KeyProvider` 포트 | (D-006) | AWS KMS |
+| DB | 저장소 포트(PostgreSQL 스키마) | Hyperdrive + 관리형 PG 서울(ADR-0003 §10) | RDS/Aurora PostgreSQL(sqlx 어댑터) |
+| 키 | `KeyProvider` 포트 | Secrets Store + WebCrypto(ADR-0004 §1 개정 3) | AWS KMS(DEK 재래핑) |
 | 서비스 간 인증 | 서비스 토큰(SEC-16) | 동일 | + 서비스 메시/서비스 연결 mTLS(SEC-17) |
 
 **이전 트리거**(하나 이상 충족 시 Architect가 이전 ADR 작성):
@@ -156,3 +159,4 @@ GitLab CI job 매핑(2026-12-13): [ADR-0013](0013-cicd-gitlab-cloudflare.md) §5
 | 2026-12-13 | D-021 반영(Architect): §3.4 G5 문구에 GitLab job 이름 병기, G1~G5의 GitLab 구현 위치는 ADR-0013 §5.2. 상태 변경 없음 |
 | 2026-12-13 | REVIEW-HP-103a 반영(Architect): §3.1 콘텐츠 형식 YAML(MDX는 개정으로만), §3.2 단일 `/*` 합집합 → 경로별 규칙 R1~R7(기본 거부 R2·R3는 HP-005 웹 배포 전 필수), §3.4 빌드 모드 가드 신설, §5 `_headers` 실환경 확인 항목. 상태 변경 없음(§3.2·§3.4 Proposed — Owner 승인 필요) |
 | 2026-12-13 | AP-004 반영(Architect): §5 Containers egress·사설 DB 연결 조사 결과(미확인) 기록, D-024·PoC P1 연결. 상태 변경 없음 |
+| 2026-12-13 | **개정(Architect, Owner 결정 D-024 R3)**: 제목·§1 도식·계층 표(Rust 서비스 = Workers/DO TS 껍데기 + Rust Wasm 1순위, Containers 2순위, 데이터 접근 = Hyperdrive), §2.2 vault 배포 단위, §4 이전 대응표(서비스 실행·DB·키). §2.1 Containers 제약은 2순위 실행 형태에 계속 적용 |

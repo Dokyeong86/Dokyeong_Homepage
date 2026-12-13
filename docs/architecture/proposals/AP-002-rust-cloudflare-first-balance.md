@@ -1,5 +1,7 @@
 # AP-002 Rust 단일 백엔드 · Cloudflare 우선(AWS 이전 대비) · 장기/단기 균형 원칙
 
+> **개정 (2026-12-13, Owner 결정 D-024 R3)**: §0 "Cloudflare 위 실행" 행 변경 — Rust 도메인 로직은 **wasm32로 빌드해 Workers/Durable Objects 안에서 실행**하고 TypeScript가 바인딩·I/O 껍데기를 맡는다. 네이티브 Containers는 무거운 작업만. **Rust 단일 도메인 언어·TS 연결 계층(D-001f) 원칙은 유지**, "Rust→WASM 보류"는 "전체 Rust Workers(workers-rs) 보류, 도메인 crate의 wasm 탑재는 채택"으로 정정. 근거: [AP-006](AP-006-cloudflare-native-data-identity.md) §3, ADR-0007 개정.
+>
 > Architect agent (2026-12-12). AP-001의 언어·실행 기반 부분을 대체한다.
 > Owner 확정 사항: 실행 환경 Cloudflare 우선(향후 AWS 검토), PC 연산 L1 하이브리드, "멀리 보되 균형 있게".
 
@@ -8,7 +10,7 @@
 | 주제 | 권고 |
 |---|---|
 | 백엔드 언어 | **Rust 단일**에 동의. 전체 스택 언어는 **Rust(백엔드·Ontology 코어·데스크톱 코어) + TypeScript(웹 UI·데스크톱 UI·Cloudflare 연결 계층)** 2개로 고정 |
-| Cloudflare 위 실행 | Rust 서비스는 **네이티브 바이너리 → Cloudflare Containers**, 앞단에 얇은 TypeScript Gateway Worker. Rust→WASM(Workers 직접 실행)은 성숙도 미흡으로 보류 |
+| Cloudflare 위 실행 | ~~Rust 서비스는 네이티브 바이너리 → Cloudflare Containers~~ → **(개정 D-024) Workers/DO = TS 껍데기 + Rust 도메인 Wasm, Containers는 무거운 작업만**. 전체 Rust Workers(workers-rs)는 계속 보류 |
 | AWS 이전 대비 | 도메인 코드는 플랫폼 비의존 crate, Cloudflare 전용 코드는 어댑터로 격리. 같은 컨테이너 이미지가 AWS(ECS/EKS)에서도 동작 |
 | 마이크로서비스 균형 | **서비스 경계·계약은 처음부터 완전 분리**, 배포 단위는 Phase별로 필요한 만큼만. 분리는 코드 변경이 아니라 배포 설정 변경 |
 
