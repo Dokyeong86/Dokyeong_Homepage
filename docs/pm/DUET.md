@@ -90,8 +90,8 @@
 
 | ID | 주제 | 필요 시점 | PM 초기 권고(요지) |
 |---|---|---|---|
-| D-006 | 데이터 저장소·KMS — 근거 **AP-005 §2**(D-026 조건, AP-004는 보류) | Phase 2 착수 전 | **Architect 재제안**: Google Cloud SQL PostgreSQL(서울) 2개(main·vault) + Cloud KMS(서울), 초대 단계 단일 영역 + PITR, 공개 Beta 전 HA, 국내 데이터 상주. 개략 약 US$105/월 + 미확인(견적 필요). NCP는 신규 클러스터 저장 암호화 미제공으로 비권고. 답변 예: "GCP 권고대로, 견적 후 확정" / "국내 CSP 우선" / "보류" |
-| D-007 | IdP — 근거 **AP-005 §6**, 선행 D-003 | Phase 2 착수 전 | **Architect 재제안**: ZITADEL 자체 운영(Cloud Run 서울, DB 서울) — 사용자 식별 데이터 국내 보관·이식성, 대가는 보안 패치 운영. 대안 Keycloak. 답변 예: "ZITADEL PoC" / "Keycloak" |
+| D-006 | 데이터 저장소·KMS — 근거 **AP-005 §2**(D-026 조건, AP-004는 보류) — ⚠ **D-028: Cloudflare 네이티브 재제안 대기(HP-027)**, AP-005 권고 보류 | Phase 2 착수 전 | **Architect 재제안**: Google Cloud SQL PostgreSQL(서울) 2개(main·vault) + Cloud KMS(서울), 초대 단계 단일 영역 + PITR, 공개 Beta 전 HA, 국내 데이터 상주. 개략 약 US$105/월 + 미확인(견적 필요). NCP는 신규 클러스터 저장 암호화 미제공으로 비권고. 답변 예: "GCP 권고대로, 견적 후 확정" / "국내 CSP 우선" / "보류" |
+| D-007 | IdP — 근거 **AP-005 §6**, 선행 D-003 — ⚠ **D-028: Cloudflare 네이티브 재제안 대기(HP-027)**, AP-005 권고 보류 | Phase 2 착수 전 | **Architect 재제안**: ZITADEL 자체 운영(Cloud Run 서울, DB 서울) — 사용자 식별 데이터 국내 보관·이식성, 대가는 보안 패치 운영. 대안 Keycloak. 답변 예: "ZITADEL PoC" / "Keycloak" |
 | D-008 | 첫 3rd-party 커넥터 우선순위 | Phase 3 착수 전 | Google Calendar, GitHub 우선(Restricted scope 회피), Gmail은 앱 심사 요건 확인 후 |
 
 
@@ -102,10 +102,10 @@
 | D-022 | GitLab compute 예산: 추정 약 410분/월로 Free 400분 초과 → 기본안: MR 미리보기 배포는 수동 실행, 필요 시 PC runner(배포 외 무거운 job만) 등록. 분 추가 구매(유료)는 Owner 결정 | 첫 GitLab 파이프라인 실측 후 | ADR-0013 §예산 |
 | D-016 | Phase 1 웹 실행 방식: 정적 export (ADR-0007) | HP-003 | 가역 항목 — 답이 없으면 권고안(정적 export)으로 진행 |
 | D-017 | Phase 2 BFF 위치: Gateway Worker가 BFF 담당(B2) — v3의 "Next.js = UI + BFF" 정의 변경 (ADR-0006) | Phase 2 착수 전 | Architect 권고 B2, Owner 확인 필요 |
-| D-018 | token-vault 위치 — 근거 **AP-005 §5** | Phase 3 착수 전 | **Architect 재제안**: token-vault를 Cloud Run 서울(연결 서비스 계정)에 배치 — KMS 접근에 정적 키 0개. 대안 V1(Containers 유지) |
+| D-018 | token-vault 위치 — 근거 **AP-005 §5** — ⚠ **D-028: Cloudflare 네이티브 재제안 대기(HP-027)**, AP-005 권고 보류 | Phase 3 착수 전 | **Architect 재제안**: token-vault를 Cloud Run 서울(연결 서비스 계정)에 배치 — KMS 접근에 정적 키 0개. 대안 V1(Containers 유지) |
 | D-019 | Phase 4 전: 로컬 모드 기기·복구 키 동시 분실 시 복구 불가 정책 수용 여부, 코드 서명 인증서(유료) 승인 시점 (ADR-0009) | Phase 4 착수 전 | — |
-| D-024 | Containers → DB 연결 경로 — 근거 **AP-005 §3·§4** | Phase 2 착수 전 | **Architect 재제안**: Cloud SQL 커넥터 강제 + Auth Proxy 사이드카 + 워크로드 ID 페더레이션 단기 토큰 → 업무 서비스는 Cloudflare Containers 유지(D-001c 유지). PoC Q1 실패 시 Tunnel 또는 Cloud Run 배치, DB 직접 공개 없음 |
-| D-027 | GCP 조직·결제 계정 개설 + PoC(Q1~Q3) 예산 승인 — 근거 AP-005 §10. **정지 조건(외부 가입·유료)** | D-006 답변과 함께 | 권고: 프로젝트 2개(`dk-poc`, `dk-prod`), 월 예산 경보, Owner 계정 2단계 인증, 에이전트에 GCP 자격 증명 미제공 |
+| D-024 | Containers → DB 연결 경로 — 근거 **AP-005 §3·§4** — ⚠ **D-028: Cloudflare 네이티브 재제안 대기(HP-027)**, AP-005 권고 보류 | Phase 2 착수 전 | **Architect 재제안**: Cloud SQL 커넥터 강제 + Auth Proxy 사이드카 + 워크로드 ID 페더레이션 단기 토큰 → 업무 서비스는 Cloudflare Containers 유지(D-001c 유지). PoC Q1 실패 시 Tunnel 또는 Cloud Run 배치, DB 직접 공개 없음 |
+| D-027 | GCP 조직·결제 계정 개설 + PoC(Q1~Q3) 예산 승인 — 근거 AP-005 §10. **정지 조건(외부 가입·유료)** — ⚠ **D-028: Cloudflare 네이티브 재제안 대기(HP-027)**, AP-005 권고 보류 | D-006 답변과 함께 | 권고: 프로젝트 2개(`dk-poc`, `dk-prod`), 월 예산 경보, Owner 계정 2단계 인증, 에이전트에 GCP 자격 증명 미제공 |
 | D-020-4 | 클라우드 세션용 GitLab 자격 증명 — 근거 ADR-0005 §4.1 | GitLab 이전 후, 클라우드 세션 push 시작 전 | gitlab.com Free는 Project Access Token 불가 → **클라우드 세션용 봇 계정** 권고(외부 계정 생성 = Owner 결정, 정지 조건 해당) |
 
 ### Queued 추가 (2026-12-13, PM — Run #3 검수)
@@ -136,6 +136,7 @@
 | D-023 | 에이전트 실행 위치 변경(D-021c의 "PC 전용" 대체): **Dev만 Owner PC**(개발 환경 구성 목적), **Architect·Designer는 각각 별도 클라우드 Claude Code 세션**(Architect: `arch/session-intake` 브랜치 — PO 브랜치 기준, Designer: `design/` 브랜치). 역할 브랜치의 반영은 PO 세션이 결정, main 머지·운영 배포는 Owner만. GitLab CI에서 에이전트 실행 금지는 유지 | 2026-12-13 | ADR-0005 개정 2, CLAUDE.md §2 |
 | D-025 | CODEOWNERS GitLab 사용자명 = `dkyeom`. D-020-1(GitHub main 보호)과 gitlab.com 가져오기는 Owner PC 사용 가능 시 진행 | 2026-12-13 | `.gitlab/CODEOWNERS`, GITLAB-MIGRATION §12 |
 | D-026 | **AWS는 차후 단계로 미룸** — 현재 Phase에서는 AWS 리소스(RDS·KMS·Cognito·ECS 등)를 쓰지 않는다. HP-023(AWS 비용 견적)·HP-025(AWS PoC) 보류. D-006·D-007·D-018·D-024는 **AWS 제외 조건으로 Architect 재제안 필요**(HP-026). D-001c(Cloudflare 우선, 향후 AWS 검토)와 일치 | 2026-12-13 | BACKLOG HP-023·025·026 |
+| D-028 | **GCP도 차후로 미룸 — Phase 2 데이터·인증은 Cloudflare 연동 DB 우선**(D1, Durable Objects SQLite, KV, R2, Vectorize, Secrets Store, 외부 PostgreSQL은 필요 시 Hyperdrive 경유). AWS·GCP는 이전 경로로만 유지. D-006·007·018·024·027의 AP-004/AP-005 권고는 보류, **Cloudflare 네이티브 기준 Architect 재제안(HP-027)** | 2026-12-13 | BACKLOG HP-023·025·027, ADR-0003 재검토 |
 | D-001f | 언어 구성 Rust(백엔드) + TypeScript(UI·Cloudflare 연결 계층), AP-002 균형 원칙 전체 동의 | 2026-12-12 | AP-002 → HP-011에서 ADR 반영 |
 | D-012 | 공개 홈 이미지 원천: (1) Owner 초상 = Owner를 상징하는 **가상 3D 해달 캐릭터**(실사 인물 사진 미사용), (2) 키 아트 = 반 고흐 「별이 빛나는 밤」(1889) **약간 변형한 오마주**를 자체 생성(작가 1890년 사망으로 원작은 퍼블릭 도메인으로 판단되나, 특정 사진 복제본의 권리는 국가별로 다를 수 있어 **확인 필요** → 복제 사진을 쓰지 않고 자체 생성), (3) 에이전트 초상 4종 = **귀여운 3D 동물 캐릭터**("AI 에이전트 캐릭터" 표기) | 2026-12-12 | BACKLOG HP-107·HP-108, `docs/pm/briefs/RUN-03.md`, CONCEPT §10.2 갱신은 design(HP-107) |
 | D-013 | 자율 실행 지시(Run #3): "PM을 중심으로 각종 agent들을 총괄하여 토큰을 모두 소비할 때까지 업무 진행" → 이번 세션은 연속 자율 실행. 모든 작업은 세션 브랜치에 커밋(Owner 요청 전 PR 없음) → 미머지 PR WIP limit 비적용, "런당 작업 ≤ 2개" 제한은 이 세션에 한해 완화. 머지·main 반영은 여전히 Owner만 | 2026-12-12 | RUNLOG Run #3, D-002(부분) |
