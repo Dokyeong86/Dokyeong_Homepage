@@ -114,7 +114,10 @@ export function DataTable(props: DataTableProps) {
     body = [message(h("span", { "aria-hidden": true }, "···"))];
   } else if (state === "empty") {
     body = [
-      message(props.emptyMessage ?? "연결된 소스가 없습니다", " ", props.emptyAction ?? null),
+      message(
+        props.emptyMessage ?? "연결된 소스가 없습니다",
+        props.emptyAction ? h("span", { className: "dk-table__action" }, props.emptyAction) : null,
+      ),
     ];
   } else if (state === "error") {
     body = [

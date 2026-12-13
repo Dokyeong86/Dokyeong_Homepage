@@ -33,7 +33,15 @@ import {
   Tag,
   TextField,
 } from "../src/index.ts";
-import { COLUMNS, POLICY, POLICY_SCOPE_CHANGE, ROWS, SOURCES, TIME_ZONE } from "./fixtures.ts";
+import {
+  COLUMNS,
+  POLICY,
+  POLICY_REQUEST,
+  POLICY_SCOPE_CHANGE,
+  ROWS,
+  SOURCES,
+  TIME_ZONE,
+} from "./fixtures.ts";
 
 export type GalleryTheme = "instrument-light" | "instrument-dark" | "quest";
 
@@ -219,9 +227,28 @@ function globalNames(prefix: string): GlobalTokenName[] {
   return (Object.keys(globalTokens) as GlobalTokenName[]).filter((n) => n.startsWith(prefix));
 }
 
+const TYPE_ORDER = [
+  "display",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "body",
+  "ui",
+  "caption",
+  "tick",
+  "data",
+  "quest-title",
+  "quest-heading",
+  "quest-menu",
+  "quest-label",
+] as const;
+
 function TypeTokens({ theme }: { theme: ThemeName }) {
-  const styles = [...new Set(globalNames("typography.").map((n) => n.split(".")[1] ?? ""))].filter(
-    (s) => theme === "quest" || !s.startsWith("quest-"),
+  // FOUNDATIONS §2.2 order: size hierarchy, then Quest styles (REVIEW-HP-017 m-2).
+  const present = new Set(globalNames("typography.").map((n) => n.split(".")[1] ?? ""));
+  const styles = TYPE_ORDER.filter(
+    (s) => present.has(s) && (theme === "quest" || !s.startsWith("quest-")),
   );
   return h(
     "ul",
@@ -959,7 +986,12 @@ function Receipts() {
         { id: `rc-${variant}-d`, state: "default" },
         h(AccessReceipt, {
           variant,
-          policy: variant === "scope-change" ? POLICY_SCOPE_CHANGE : POLICY,
+          policy:
+            variant === "scope-change"
+              ? POLICY_SCOPE_CHANGE
+              : variant === "request"
+                ? POLICY_REQUEST
+                : POLICY,
           sourceName: "예시 캘린더",
         }),
       ),

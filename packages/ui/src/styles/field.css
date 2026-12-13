@@ -24,6 +24,7 @@
 }
 .dk-field__input {
   flex: 1;
+  min-width: 0;
   min-height: var(--dk-control-height-md);
   padding-inline: var(--dk-space-12);
   border: var(--dk-border-width-hairline) solid var(--dk-color-line-control);
@@ -73,6 +74,8 @@ textarea.dk-field__input {
   font-weight: var(--dk-font-weight-bold);
 }
 .dk-field__reveal {
+  flex: none;
+  white-space: nowrap;
   min-height: var(--dk-control-height-md);
   padding-inline: var(--dk-space-12);
   border: var(--dk-border-width-hairline) solid var(--dk-color-line-control);

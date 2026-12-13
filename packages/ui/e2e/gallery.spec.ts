@@ -70,6 +70,10 @@ for (const theme of THEMES) {
         "근거 보조 패널 열기",
       ]) {
         await page.getByRole("button", { name: opener }).click();
+        // Measure the settled dialog, not a frame of its opening fade.
+        await page.waitForFunction(() =>
+          document.getAnimations().every((a) => a.playState !== "running"),
+        );
         expect(await axe(page), opener).toEqual([]);
         await page.keyboard.press("Escape");
         await expect(page.getByRole("button", { name: opener })).toBeFocused();
@@ -280,4 +284,85 @@ test.describe("evidence screenshots (test-results/, not committed)", () => {
       });
     }
   }
+});
+
+// --- REVIEW-HP-017 fixes
+
+/** Computed value of a token color in this document (resolved through a probe element). */
+async function tokenColor(page: Page, cssVarName: string): Promise<string> {
+  return page.evaluate((name) => {
+    const probe = document.createElement("span");
+    document.body.append(probe);
+    probe.style.color = `var(${name})`; // CSSOM in the test only, not shipped markup
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  }, cssVarName);
+}
+
+test.describe("REVIEW-HP-017", () => {
+  test("M-1: at 390 px the password reveal button stays on one line inside its cell", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await open(page, "instrument-light");
+    const height = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue("--dk-control-height-md").trim(),
+    );
+    const buttons = page.locator("#c-textfield .dk-field__reveal");
+    expect(await buttons.count()).toBeGreaterThan(0);
+    for (const button of await buttons.all()) {
+      const box = await button.boundingBox();
+      const cell = await button.locator("xpath=ancestor::figure[1]").boundingBox();
+      expect(box && cell).toBeTruthy();
+      if (!box || !cell) continue;
+      expect(`${Math.round(box.height)}px`).toBe(height);
+      expect(box.x + box.width).toBeLessThanOrEqual(cell.x + cell.width);
+    }
+    await context.close();
+  });
+
+  test("m-4: hover — Button secondary uses bg.hover, Link standalone uses link.hover", async ({
+    page,
+  }) => {
+    await open(page, "instrument-light");
+    const button = page.locator("#c-button").getByRole("button", { name: "저장" }).nth(3); // secondary default
+    await expect(button).toHaveClass(/dk-button--secondary/);
+    await button.hover();
+    const hoverBg = await tokenColor(page, "--dk-color-bg-hover");
+    // The color transition takes duration.fast: wait for the settled value.
+    await expect
+      .poll(() => button.evaluate((e) => getComputedStyle(e).backgroundColor))
+      .toBe(hoverBg);
+    const link = page.locator("#c-link").getByRole("link", { name: "설정으로 이동" }).first();
+    await link.hover();
+    const linkHover = await tokenColor(page, "--dk-color-link-hover");
+    await expect.poll(() => link.evaluate((e) => getComputedStyle(e).color)).toBe(linkHover);
+  });
+
+  test("m-1, m-2, m-3: request chip, type order, empty-state spacing", async ({ page }) => {
+    await open(page, "instrument-light");
+    const request = page.locator("#c-receipt figure").first();
+    await expect(request.locator(".dk-receipt__chips")).toContainText("연결 전");
+    await expect(request.locator(".dk-receipt__chips")).not.toContainText("동기화됨");
+    const order = await page.locator(".g-type .g-tick").allTextContents();
+    expect(order).toEqual([
+      "typography.display",
+      "typography.h1",
+      "typography.h2",
+      "typography.h3",
+      "typography.h4",
+      "typography.body",
+      "typography.ui",
+      "typography.caption",
+      "typography.tick",
+      "typography.data",
+    ]);
+    const space12 = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue("--dk-space-12").trim(),
+    );
+    const action = page.locator("#c-table .dk-table__action").first();
+    expect(await action.evaluate((e) => getComputedStyle(e).marginInlineStart)).toBe(space12);
+  });
 });
