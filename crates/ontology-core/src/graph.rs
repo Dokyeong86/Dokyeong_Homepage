@@ -245,6 +245,38 @@ fn ordered_pair(a: EntityId, b: EntityId) -> (EntityId, EntityId) {
     if a <= b { (a, b) } else { (b, a) }
 }
 
+/// Acceptance rules shared by [`Graph::apply`] and [`crate::plan`] (AP-003 §3.4, appendix A §2.1):
+/// owner match (SEC-20 T2), schema version, provenance owner (T4), no self-merge/self-reject.
+pub(crate) fn validate_event(owner: OwnerId, event: &Event) -> Result<(), ApplyError> {
+    if event.owner != owner {
+        return Err(ApplyError::OwnerMismatch);
+    }
+    if let EventPayload::Opaque { .. } = event.payload {
+        return Ok(());
+    }
+    if event.schema_version > CURRENT_SCHEMA_VERSION {
+        return Err(ApplyError::SchemaTooNew);
+    }
+    if event.schema_version == 0 {
+        return Err(ApplyError::InvalidPayload);
+    }
+    if event
+        .payload
+        .provenance()
+        .is_some_and(|p| p.owner() != event.owner)
+    {
+        return Err(ApplyError::InvalidPayload); // T4
+    }
+    match &event.payload {
+        EventPayload::EntitiesMerged { a, b, .. } | EventPayload::MergeRejected { a, b }
+            if a == b =>
+        {
+            Err(ApplyError::InvalidPayload)
+        }
+        _ => Ok(()),
+    }
+}
+
 /// Union-find over entity ids. The root of a component is always its smallest id (union links
 /// the larger root under the smaller), so the root is the merge representative.
 #[derive(Debug, Clone, Default)]
@@ -328,33 +360,7 @@ impl Graph {
     }
 
     fn validate(&self, event: &Event) -> Result<(), ApplyError> {
-        if event.owner != self.owner {
-            return Err(ApplyError::OwnerMismatch);
-        }
-        if let EventPayload::Opaque { .. } = event.payload {
-            return Ok(());
-        }
-        if event.schema_version > CURRENT_SCHEMA_VERSION {
-            return Err(ApplyError::SchemaTooNew);
-        }
-        if event.schema_version == 0 {
-            return Err(ApplyError::InvalidPayload);
-        }
-        if event
-            .payload
-            .provenance()
-            .is_some_and(|p| p.owner() != event.owner)
-        {
-            return Err(ApplyError::InvalidPayload); // T4
-        }
-        match &event.payload {
-            EventPayload::EntitiesMerged { a, b, .. } | EventPayload::MergeRejected { a, b }
-                if a == b =>
-            {
-                Err(ApplyError::InvalidPayload)
-            }
-            _ => Ok(()),
-        }
+        validate_event(self.owner, event)
     }
 
     /// Folds `event` into the state (AP-003 §3.4: tolerant, order-independent).
