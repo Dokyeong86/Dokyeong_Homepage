@@ -102,33 +102,36 @@ export function DataTable(props: DataTableProps) {
     }),
   );
 
-  const message = (content: ReactNode) =>
-    h("tr", null, h("td", { colSpan: cols, className: "dk-table__message" }, content));
+  const message = (...content: ReactNode[]) =>
+    h(
+      "tr",
+      { key: "message" },
+      h("td", { colSpan: cols, className: "dk-table__message" }, ...content),
+    );
 
   let body: ReactNode[];
   if (state === "loading") {
     body = [message(h("span", { "aria-hidden": true }, "···"))];
   } else if (state === "empty") {
     body = [
-      message([props.emptyMessage ?? "연결된 소스가 없습니다", " ", props.emptyAction ?? null]),
+      message(props.emptyMessage ?? "연결된 소스가 없습니다", " ", props.emptyAction ?? null),
     ];
   } else if (state === "error") {
     body = [
-      message([
-        h("span", { key: "i", className: "dk-table__error-icon", "aria-hidden": true }, "!"),
+      message(
+        h("span", { className: "dk-table__error-icon", "aria-hidden": true }, "!"),
         " ",
         props.errorMessage ?? "불러오지 못했습니다.",
         " ",
         props.onRetry
           ? h(Button, {
-              key: "r",
               size: "sm",
               variant: "quiet",
               onClick: props.onRetry,
               children: "다시 시도",
             })
           : null,
-      ]),
+      ),
     ];
   } else {
     body = props.rows.map((r) =>

@@ -22,6 +22,7 @@
   cursor: pointer;
 }
 .dk-checkbox__box {
+  pointer-events: none;
   position: relative;
   flex: none;
   width: var(--dk-space-16);
