@@ -102,14 +102,14 @@ Settings → CI/CD → Variables → Add variable. ADR-0013 §6 표 그대로(HP
 | `PREVIEW_DEPLOY_ENABLED` | Visible | 끔 | `*` | `"true"`일 때만 `deploy:preview`·`stop:preview` 생성 |
 | `GATEWAY_DEPLOY_ENABLED` | Visible | 끔 | `*` | Phase 2 `deploy:production:gateway`용 예약(지금은 만들지 않는다) |
 | `PREVIEW_DEPLOY_MODE` | Visible | 끔 | `*` | `manual`(기본, `.gitlab-ci.yml` 전역 값) 또는 `auto`. compute 절약 기본값은 수동(ADR-0013 §8.2 #4, D-022) |
-| `HEAVY_RUNNER_TAG` | Visible | 끔 | `*` | 기본 `saas-linux-small-amd64`(`.gitlab-ci.yml` 전역 값). PC runner 등록 시 `dokyeong-pc` — MR의 `rust`·`build:web:preview`·`e2e:web`에만 적용, 배포 job은 항상 호스팅 runner |
+| `HEAVY_RUNNER_TAG` | Visible | 끔 | `*` | 기본 `saas-linux-small-amd64`(`.gitlab-ci.yml` 전역 값). PC runner 등록 시 `dokyeong-pc` — **같은 프로젝트 MR**(`$CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID`)의 `rust`·`build:web:preview`·`e2e:web`에만 적용. fork MR·main·배포 job은 항상 호스팅 runner(REVIEW-HP-020 M1, `check-ci-policy.ts` 규칙 10). runner 등록 방법: `PC-SETUP.md` §F |
 
 - **만들지 않는 변수**: `CLOUDFLARE_API_TOKEN`(프로젝트 변수로 두면 모든 job에 노출된다 — SEC-01), `CI_DEBUG_TRACE`·`CI_DEBUG_SERVICES`(마스킹 변수 노출 위험).
 - Expand variable reference: 토큰 변수는 끔(`$` 포함 값의 확장 방지).
 - 프로젝트 수준 변수의 환경 범위(Environment scope)가 Free에서 안 되면(확인 필요) `*`로 두되 Protect는 그대로 켠다 — 운영 토큰 이름은 운영 배포·롤백 job 스크립트에서만 참조된다(`check-ci-policy.ts`가 강제).
 - `CF_API_TOKEN_PREVIEW`는 보호되지 않으므로 MR 브랜치의 `.gitlab-ci.yml`을 고치면 읽을 수 있다. 그래서 권한을 **미리보기 Worker 하나**로 줄인다(§6). 유출되어도 운영 Worker·DNS·Access는 바꿀 수 없다.
 - 실행 시점 변수(파이프라인 화면에서 입력, 저장하지 않음):
-  - `ROLLBACK_VERSION_ID`: 수동 `rollback:production` 실행 시 특정 버전으로 되돌릴 때만(없으면 직전 버전).
+  - `ROLLBACK_VERSION_ID`: 수동 `rollback:production` 실행 시 특정 버전으로 되돌릴 때만(없으면 직전 버전). 비우거나 UUID(`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`, 16진수)만 받는다 — 다른 값이면 wrangler 실행 전에 job이 실패한다(`scripts/ci/check-version-id.sh`, REVIEW-HP-020 m2).
   - 예약 파이프라인 변수 `SCHEDULE_KIND=weekly-audit`: 주간 점검(§12-5)을 켤 때만.
 
 ## 6. Cloudflare Worker·API 토큰 (D-003 이후, per-Worker 최소 권한)
@@ -152,6 +152,20 @@ Cloudflare 대시보드 → Zero Trust → Access → Applications → Add an ap
 - [ ] 확인: 시크릿 창에서 미리보기 URL 접속 시 Access 로그인 화면이 나오고, Owner 외 이메일로는 OTP가 발급되지 않는다.
 - [ ] 미리보기 응답에 `X-Robots-Tag: noindex, nofollow`(ADR-0007 G3)가 있는지 첫 미리보기에서 확인(CI는 업로드 전 `check-preview-artifact.ts`로 산출물을 검사한다).
 - Zero Trust Free 플랜 가입 시 결제 수단 등록을 요구할 수 있다(확인 필요). 요구되면 진행 전 PM에 알린다(신규 유료 리소스 정지 조건 확인용).
+- G4 검사는 403이라도 응답에 `cf-mitigated` 헤더(Cloudflare 봇 챌린지·WAF 차단 표시)가 있으면 실패로 본다 — Access가 꺼진 상태에서 챌린지 403으로 통과하는 경로를 막는다(REVIEW-HP-020 m1). Access 전용 응답 신호(리다이렉트 형태·헤더)는 첫 미리보기에서 시크릿 창 결과와 비교해 조건을 더 좁힐지 판단한다(확인 필요).
+
+### 7.1 G4-post 실패 시 Owner 조치 (REVIEW-HP-020 m4)
+
+`deploy:preview`는 `wrangler versions upload` **후에** alias URL(`mr-<IID>-dokyeong-web-preview.<subdomain>.workers.dev`)을 다시 검사한다. 이 검사가 실패하면 버전은 이미 올라가 있어 alias가 Access 없이 열릴 수 있다. job 로그에 `OWNER ACTION REQUIRED`가 나오면 아래 순서로 처리한다(화면 이름·위치는 Cloudflare 대시보드 개편에 따라 다를 수 있다 — 확인 필요).
+
+1. **노출 차단**: Cloudflare 대시보드 → Workers → `dokyeong-web-preview` → Settings에서 **Preview URLs를 끈다**. 모든 alias URL이 즉시 응답을 멈추는지 시크릿 창으로 확인한다.
+2. **원인 확인**: Zero Trust → Access → Applications → `dokyeong-preview`의 Application domain이 alias 호스트(`*-dokyeong-web-preview.<subdomain>.workers.dev`)를 포함하는지, Policy가 Owner만 Allow인지 확인한다. job 로그의 HTTP 상태도 함께 본다:
+   - `HTTP 200` → Access 애플리케이션 또는 Preview URLs Access 토글이 꺼져 있음.
+   - `HTTP 403 with cf-mitigated` → Access가 아니라 봇 챌린지·WAF가 응답함(Access 미적용 가능성).
+   - `request failed` → DNS·전파 지연 가능성. 2~3분 뒤 재실행해도 같으면 위 두 경우로 본다.
+3. **복구 확인**: 설정을 고친 뒤 Preview URLs를 다시 켜고, 시크릿 창에서 alias URL이 Access 로그인 화면을 보이는지 확인한다.
+4. **재실행**: MR 화면에서 `deploy:preview`를 다시 실행한다. 업로드 전·후 G4 검사가 모두 통과해야 한다.
+5. **기록**: 노출 가능 시간(업로드 시각 ~ 1단계 완료 시각)을 RUNLOG 또는 MR에 남기도록 PM에 알린다. 미리보기 산출물은 noindex + PREVIEW 띠가 있는 preview 빌드이며 시크릿을 담지 않는다(ADR-0007 G3).
 
 ## 8. 로컬 저장소 원격 변경
 

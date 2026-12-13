@@ -14,6 +14,10 @@
  *  7. `build:preview` and `DK_CONTENT_MODE` only in `build:web:preview` (+ the exact G1 lines).
  *  8. No GitHub Actions leftovers (`pull_request`, `${{`, `runs-on`, top-level `on`/`jobs`).
  *  9. Only `audit:weekly*` jobs run in scheduled pipelines; every job declares `rules`.
+ * 10. Heavy (PC) runner tag (REVIEW-HP-020 M1): `$HEAVY_RUNNER_TAG` appears only as
+ *     `RUNNER_TAG` of a rule whose `if` is exactly the same-project MR condition, its global default
+ *     is the SaaS tag, and every such rule is followed by an MR rule with the SaaS tag (fork MRs).
+ * 11. `rollback:production` validates ROLLBACK_VERSION_ID before anything else (REVIEW-HP-020 m2).
  */
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -23,6 +27,14 @@ import { isMain } from "./lib.ts";
 
 export const SAAS_TAG = "saas-linux-small-amd64";
 const RUNNER_TAG = "$RUNNER_TAG";
+const HEAVY_TAG = "$HEAVY_RUNNER_TAG";
+/** The only `if` that may select the heavy (PC) runner: same-project MRs (REVIEW-HP-020 M1). */
+export const MR_SAME_IF =
+  '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID';
+const MR_IF = '$CI_PIPELINE_SOURCE == "merge_request_event"';
+/** First script line of `rollback:production` (REVIEW-HP-020 m2). */
+export const ROLLBACK_ID_CHECK_LINE =
+  'bash scripts/ci/check-version-id.sh "${ROLLBACK_VERSION_ID:-}"';
 
 export const STAGES = ["check", "test", "build", "e2e", "deploy", "verify"];
 
@@ -195,18 +207,58 @@ export function checkCiPolicy(text: string): string[] {
     if (spec.tags && JSON.stringify(job.tags) !== JSON.stringify(spec.tags))
       v.push(`${name}: tags must be ${JSON.stringify(spec.tags)}`);
     if (spec.tags?.[0] === RUNNER_TAG) {
-      // C-6: RUNNER_TAG comes from rules; only MR rules may use the heavy (PC) runner tag.
-      for (const [i, r] of ((job.rules as unknown[]) ?? []).entries()) {
+      // C-6 + M1: RUNNER_TAG comes from rules; only same-project MR rules may use the heavy (PC)
+      // runner tag, and each of them needs a later MR rule with the SaaS tag for fork MRs.
+      const rules = (job.rules as unknown[]) ?? [];
+      let heavyAt = -1;
+      for (const [i, r] of rules.entries()) {
         const tag = isObj(r) && isObj(r.variables) ? r.variables.RUNNER_TAG : undefined;
         const ifExpr = isObj(r) ? String(r.if ?? "") : "";
-        const isMr = ifExpr.includes('"merge_request_event"');
-        if (tag !== SAAS_TAG && !(isMr && tag === "$HEAVY_RUNNER_TAG"))
+        if (tag === HEAVY_TAG && ifExpr === MR_SAME_IF) {
+          heavyAt = i;
+          continue;
+        }
+        if (tag !== SAAS_TAG)
           v.push(
-            `${name}: rules[${i}] must set RUNNER_TAG (SaaS tag; $HEAVY_RUNNER_TAG on MR only)`,
+            `${name}: rules[${i}] must set RUNNER_TAG to the SaaS tag ($HEAVY_RUNNER_TAG only on the same-project MR rule)`,
           );
+        if (heavyAt >= 0 && tag === SAAS_TAG && ifExpr === MR_IF) heavyAt = -2; // fork rule found
       }
+      if (heavyAt >= 0)
+        v.push(
+          `${name}: the same-project MR rule needs a later MR rule with the SaaS tag (fork MRs)`,
+        );
     }
   }
+
+  // --- 10. $HEAVY_RUNNER_TAG only where rule 1 allows it
+  const globalVars = isObj(config.variables) ? config.variables : {};
+  if (globalVars.HEAVY_RUNNER_TAG !== SAAS_TAG)
+    v.push(`variables.HEAVY_RUNNER_TAG default must be ${SAAS_TAG} (the Owner overrides it)`);
+  const heavyRef = (x: unknown) => (JSON.stringify(x) ?? "").includes("HEAVY_RUNNER_TAG");
+  for (const [name, job] of jobs) {
+    const allowRuleTag = REQUIRED_JOBS[name]?.tags?.[0] === RUNNER_TAG;
+    const { rules, ...rest } = job;
+    if (heavyRef(rest))
+      v.push(`${name}: $HEAVY_RUNNER_TAG may only appear in a same-project MR rule's RUNNER_TAG`);
+    for (const [i, r] of (Array.isArray(rules) ? rules : []).entries()) {
+      if (!heavyRef(r)) continue;
+      const ok =
+        allowRuleTag &&
+        isObj(r) &&
+        r.if === MR_SAME_IF &&
+        isObj(r.variables) &&
+        r.variables.RUNNER_TAG === HEAVY_TAG &&
+        Object.keys(r.variables).length === 1 &&
+        !heavyRef({ ...r, variables: {} });
+      if (!ok)
+        v.push(
+          `${name}: rules[${i}] — $HEAVY_RUNNER_TAG may only appear in a same-project MR rule's RUNNER_TAG`,
+        );
+    }
+  }
+  for (const key of ["default", "workflow"])
+    if (heavyRef(config[key])) v.push(`${key}: $HEAVY_RUNNER_TAG must not be used here`);
 
   // --- workflow
   const wf =
@@ -244,6 +296,9 @@ export function checkCiPolicy(text: string): string[] {
   if (rollback) {
     if (rollback.resource_group !== "production")
       v.push("rollback:production: resource_group must be production");
+    // --- 11. ROLLBACK_VERSION_ID is validated first (REVIEW-HP-020 m2)
+    if (scriptLines(rollback)[0] !== ROLLBACK_ID_CHECK_LINE)
+      v.push(`rollback:production: first script line must be: ${ROLLBACK_ID_CHECK_LINE}`);
     for (const [i, r] of ((rollback.rules as unknown[]) ?? []).entries())
       if (!isObj(r) || r.when !== "manual")
         v.push(`rollback:production: rules[${i}] must be when: manual`);
