@@ -31,13 +31,17 @@
 |---|---|
 | 구현·단위/속성/e2e 테스트·로컬 Docker PoC | 클라우드 Dev 세션 |
 | Cloudflare 실환경 PoC(C1′·D1·G1b), 미리보기·운영 배포 | GitLab CI job(수동 실행 버튼, Cloudflare 토큰은 CI 변수 masked·protected·환경 범위) — Dev는 job 정의와 결과 분석 |
-| Dev Container 빌드 확인, 데스크톱 L1 모드, 고정 하드웨어 성능 측정 | Owner PC(필요 시점에만, 체크리스트로 요청) |
+| Dev Container 빌드 확인, 데스크톱 L1 모드, 고정 하드웨어 성능 측정, 한국 내 사용자 관점 지연 1회 측정(G1b 보조) | Owner PC(필요 시점에만, 체크리스트로 요청) |
 | 머지·배포 승인 | Owner만(변경 없음) |
 
 ## 4. 반영 대상(결정 시)
 - D-023 개정 → ADR-0005 개정 3(실행 위치), CLAUDE.md §2 실행 위치 문장, `.claude/agents/dev.md`
 - HP-029 브리프: 실환경 PoC를 CI job으로 수행하도록 설계(Architect)
 
-## 5. 확인 필요
-- 클라우드 환경을 이 저장소 전용으로 분리할지(현재 Default 환경 = 개인 범위, 모든 저장소 공용). ADR-0005 §4.1은 GitLab 토큰을 넣는 환경을 다른 저장소와 공유하지 않도록 권고한다 → 봇 토큰 등록 시 전용 환경 생성 권고.
+## 5. Architect 의견 (2026-12-13, `docs/architecture/briefs/D-034-architect-opinion.md`)
+- **하이브리드 동의, PM과 이견 없음.** ADR-0005 §4.1·ADR-0013과 충돌 없음. PoC C1′·D1·G1b의 CI job 수행 가능 — 조건 C1~C5: Hyperdrive·PlanetScale DB·PoC Worker 1회 생성은 Owner / PoC 전용 per-Worker 토큰(Protected·Masked·Hidden, 환경 범위 `poc`, Hyperdrive 바인딩 배포 권한 확인 필요) / 측정은 `locationHint: apac-ne` Durable Object 안에서(GitLab runner→Worker 태평양 왕복 배제, colo 기록) / 합성 데이터는 Worker가 DB 안 `generate_series`로 생성(CI에 DB 자격 증명 없음) / `poc:*` job은 main 수동 web 파이프라인 전용, `resource_group: poc`, JSON artifact, check-ci-policy 규칙, PoC 후 정리.
+- **전용 클라우드 환경 분리는 필수**(ADR-0005 §4.1 Accepted 요건): 봇 토큰 등록 전에 이 저장소 전용 환경 생성.
+- PC 체크리스트에 한국 내 사용자 관점 지연 1회 측정 추가.
+
+## 6. 확인 필요
 - GitLab Free CI 시간(400분/월, D-022)에 실환경 PoC job이 미치는 영향 — 첫 파이프라인 실측 후 판단.

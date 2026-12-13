@@ -227,7 +227,7 @@ git status            # "Your branch is up to date with 'origin/main'"
 | 3 | 프로젝트 → Manage → Members → 봇 계정 초대, 역할 **Developer**, 만료일 지정(선택) | Maintainer 금지. `main`은 §3 보호(push = No one, merge = Maintainer)로 봇이 push·머지할 수 없다 |
 | 4 | 봇 계정으로 로그인 → Preferences → Access tokens → Personal access token 생성: scope **`read_repository`·`write_repository`만**, 만료 **≤ 30일** | `api` scope 금지(MR·설정 변경 권한이 생김). 만료 시 4·5를 반복 |
 | 5 | 토큰 등록: PO 세션에 "봇 토큰 준비됨"이라고만 알린다 → PO 세션이 Claude Code 클라우드 환경의 **보안 입력 카드**(네트워크 시크릿, 호스트 `gitlab.com`, 사용자명 = 봇 사용자명, 비밀번호 = 토큰)를 띄우고 Owner가 그 카드에 입력 | 세션은 값을 볼 수 없고 프록시가 `gitlab.com` 요청에만 넣는다. 채팅에 붙여 넣지 않는다 |
-| 6 | 환경 분리(권고): 토큰을 넣는 클라우드 환경을 이 저장소 전용으로 만든다(현재 Default 환경은 개인 범위 전 저장소 공용) — PO 세션이 전용 환경 생성을 제안하면 승인 | ADR-0005 §4.1 "다른 저장소 세션과 공유하지 않음" |
+| 6 | 환경 분리(**필수**, 토큰 등록 전): 토큰을 넣는 클라우드 환경을 이 저장소 전용으로 만든다(현재 Default 환경은 개인 범위 전 저장소 공용) — PO 세션이 전용 환경 생성을 제안하면 승인 | ADR-0005 §4.1 "다른 저장소 세션과 공유하지 않음" |
 | 7 | 확인: PO 세션이 GitLab 원격에 역할 브랜치를 push하고 MR을 연다(MR 생성은 Owner 또는 push option — 확인 필요, ADR-0005 §7) | 봇이 `main`에 push를 시도하면 거부되는지도 한 번 확인 |
 
 - 봇 계정 해제: Members에서 제거 → 토큰 폐기(Revoke) → 클라우드 환경의 네트워크 시크릿 삭제.
