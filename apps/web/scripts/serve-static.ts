@@ -1,12 +1,14 @@
 /**
- * Minimal static server for out/ used by the Playwright smoke test (local + CI only, never deployed).
- * Applies out/_headers like Cloudflare would, minus HSTS and `upgrade-insecure-requests`, which do
- * not apply to plain-http localhost.
+ * Minimal static server for out/ used by the Playwright tests (local + CI only, never deployed).
+ * Applies out/_headers per request path like Cloudflare would (rule order, `/*` splat, comma-joined
+ * duplicates), minus HSTS and `upgrade-insecure-requests`, which do not apply to plain-http
+ * localhost.
  */
 import { createServer } from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { type HeaderRule, headersForPath, parseHeadersFile } from "./headers.ts";
 
 const outDir = resolve(dirname(fileURLToPath(import.meta.url)), "..", "out");
 const port = Number(process.env.PORT ?? "4173");
@@ -23,19 +25,22 @@ const TYPES: Record<string, string> = {
   ".avif": "image/avif",
   ".png": "image/png",
   ".woff2": "font/woff2",
+  ".woff": "font/woff",
+  ".jpg": "image/jpeg",
+  ".xml": "application/xml; charset=utf-8",
 };
 
-function loadHeaders(): Record<string, string> {
+function loadRules(): HeaderRule[] {
   const file = join(outDir, "_headers");
   if (!existsSync(file)) throw new Error("out/_headers missing - run the web build first");
-  const headers: Record<string, string> = {};
-  for (const line of readFileSync(file, "utf8").split("\n").slice(1)) {
-    const idx = line.indexOf(":");
-    if (idx > 0) headers[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
-  }
+  return parseHeadersFile(readFileSync(file, "utf8"));
+}
+
+function headersFor(path: string): Record<string, string> {
+  const headers = headersForPath(rules, path);
   delete headers["Strict-Transport-Security"];
   const csp = headers["Content-Security-Policy"];
-  if (csp) headers["Content-Security-Policy"] = csp.replace(/;\s*upgrade-insecure-requests/, "");
+  if (csp) headers["Content-Security-Policy"] = csp.replace(/;\s*upgrade-insecure-requests/g, "");
   return headers;
 }
 
@@ -51,17 +56,19 @@ function resolveFile(urlPath: string): { file: string; status: number } {
   return { file: join(outDir, "404.html"), status: 404 };
 }
 
-const securityHeaders = loadHeaders();
+const rules = loadRules();
 
 createServer((req, res) => {
   let target: { file: string; status: number };
+  let path = "/";
   try {
-    target = resolveFile(new URL(req.url ?? "/", "http://localhost").pathname);
+    path = new URL(req.url ?? "/", "http://localhost").pathname;
+    target = resolveFile(path);
   } catch {
     target = { file: join(outDir, "404.html"), status: 400 };
   }
   res.writeHead(target.status, {
-    ...securityHeaders,
+    ...headersFor(path),
     "Content-Type": TYPES[extname(target.file)] ?? "application/octet-stream",
   });
   res.end(readFileSync(target.file));

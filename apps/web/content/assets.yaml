@@ -1,0 +1,98 @@
+# Asset manifest (SPEC-001 §5.6). Every image the site uses must be listed here (AC-110); the
+# prebuild step copies exactly these files from `sourceDir` into public/assets/quest/ (generated,
+# not committed). Provenance record: docs/design/assets/quest/PROVENANCE.md (HP-109).
+sourceDir: docs/design/assets/quest
+assets:
+  - id: keyart-wide
+    kind: self-generated
+    label: 반 고흐 「별이 빛나는 밤」(1889) 생성형 오마주 — 코드로 생성한 이미지
+    alt: 반 고흐 「별이 빛나는 밤」을 오마주한 밤하늘 아래 업무 지구 스카이라인. 소용돌이치는 푸른 하늘과 노란 초승달, 불 켜진 빌딩 창문.
+    method: Canvas 2D 흐름장 붓 터치(시드 1889), 2560×1440 네이티브 렌더 → AVIF/WebP 반응형 세트
+    provenanceDoc: docs/design/assets/quest/PROVENANCE.md §7
+    width: 2560
+    height: 1440
+    responsive:
+      base: web/keyart-wide
+      formats: [avif, webp]
+      widths: [640, 960, 1440, 1920, 2560]
+  - id: keyart-portrait
+    kind: self-generated
+    label: 반 고흐 「별이 빛나는 밤」(1889) 생성형 오마주 — 코드로 생성한 이미지
+    alt: 반 고흐 「별이 빛나는 밤」을 오마주한 밤하늘 아래 업무 지구 스카이라인. 소용돌이치는 푸른 하늘과 노란 초승달, 불 켜진 빌딩 창문.
+    method: Canvas 2D 흐름장 붓 터치(시드 1889), 1080×1920 세로 네이티브 구도
+    provenanceDoc: docs/design/assets/quest/PROVENANCE.md §7
+    width: 1080
+    height: 1920
+    responsive:
+      base: web/keyart-portrait
+      formats: [avif, webp]
+      widths: [720, 1080]
+  - id: char-otter
+    kind: self-generated
+    label: Owner 아바타 · 가상 캐릭터
+    alt: "Owner 아바타: 파란 스카프를 두르고 지표 태블릿을 든 3D 해달 캐릭터"
+    method: three.js 0.187.0 기본 도형 모델링 → 헤드리스 Chromium 오프라인 렌더(2048×2560) → 트림·AVIF/WebP
+    provenanceDoc: docs/design/assets/quest/PROVENANCE.md §1, §7
+    width: 1200
+    height: 1500
+    responsive:
+      base: web/char-otter
+      formats: [avif, webp]
+      widths: [600, 1200]
+  - id: char-owl
+    kind: self-generated
+    label: AI 에이전트 캐릭터
+    alt: "PM 에이전트 Scribe: 금테 안경을 쓰고 두루마리를 든 청록색 3D 부엉이 캐릭터"
+    method: three.js 0.187.0 기본 도형 모델링 → 헤드리스 Chromium 오프라인 렌더
+    provenanceDoc: docs/design/assets/quest/PROVENANCE.md §1, §7
+    width: 1200
+    height: 1500
+    responsive:
+      base: web/char-owl
+      formats: [avif, webp]
+      widths: [600, 1200]
+  - id: char-beaver
+    kind: self-generated
+    label: AI 에이전트 캐릭터
+    alt: "Architect 에이전트 Builder: 안전모를 쓰고 설계도를 든 3D 비버 캐릭터"
+    method: three.js 0.187.0 기본 도형 모델링 → 헤드리스 Chromium 오프라인 렌더
+    provenanceDoc: docs/design/assets/quest/PROVENANCE.md §1, §7
+    width: 1200
+    height: 1500
+    responsive:
+      base: web/char-beaver
+      formats: [avif, webp]
+      widths: [600, 1200]
+  - id: char-redpanda
+    kind: self-generated
+    label: AI 에이전트 캐릭터
+    alt: "Dev 에이전트 Smith: 고글을 쓰고 망치를 든 3D 레서판다 캐릭터"
+    method: three.js 0.187.0 기본 도형 모델링 → 헤드리스 Chromium 오프라인 렌더
+    provenanceDoc: docs/design/assets/quest/PROVENANCE.md §1, §7
+    width: 1200
+    height: 1500
+    responsive:
+      base: web/char-redpanda
+      formats: [avif, webp]
+      widths: [600, 1200]
+  - id: char-rabbit
+    kind: self-generated
+    label: AI 에이전트 캐릭터
+    alt: "Design 에이전트 Painter: 베레모를 쓰고 붓과 팔레트를 든 흰 3D 토끼 캐릭터"
+    method: three.js 0.187.0 기본 도형 모델링 → 헤드리스 Chromium 오프라인 렌더
+    provenanceDoc: docs/design/assets/quest/PROVENANCE.md §1, §7
+    width: 1200
+    height: 1500
+    responsive:
+      base: web/char-rabbit
+      formats: [avif, webp]
+      widths: [600, 1200]
+  - id: og-default
+    kind: self-generated
+    label: 공유 이미지(OG) — 키 아트 + 해달 + 타이틀 합성
+    alt: Dokyeong — 별밤 오마주 키 아트 위의 해달 아바타와 타이틀
+    method: src/og.html HTML 합성 → Playwright 스크린샷 1200×630
+    provenanceDoc: docs/design/assets/quest/PROVENANCE.md §1
+    width: 1200
+    height: 630
+    file: og-default.jpg

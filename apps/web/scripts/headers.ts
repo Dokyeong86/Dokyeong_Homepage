@@ -1,11 +1,20 @@
 import { createHash } from "node:crypto";
 
 /**
- * Hash-based CSP for the static export (BASELINE SEC-05).
+ * Hash-based CSP for the static export (BASELINE SEC-05, ADR-0007 §3.2 option 1).
  *
  * A static export cannot carry a per-request nonce, so every inline <script>/<style> body found in
- * the exported HTML is allow-listed by its SHA-256 hash instead. Final mechanism (hash vs. edge
- * injection) is decided in HP-006 / HP-011; this is the prepared default.
+ * the exported HTML is allow-listed by its SHA-256 hash instead.
+ *
+ * Per-route rules (HP-103a): with ~15 pages a single `/*` rule holding the union of every page's
+ * hashes exceeds Cloudflare's 2,000-char line limit, so each HTML route gets its own rule with only
+ * its own hashes. `/*` carries the static security headers but *no* CSP: Cloudflare joins a header
+ * set by two matching rules with a comma, which browsers treat as two policies that must both pass
+ * (a page's scripts would be blocked by the other rule's policy).
+ *
+ * Paths that match no route rule (unknown URLs served 404.html, odd spellings) still get a CSP:
+ * the same policy is also injected as a `<meta http-equiv>` into every page (defense in depth —
+ * header + meta, never meta alone; `frame-ancestors` only works as a header and stays there).
  */
 
 const INLINE_SCRIPT = /<script\b(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi;
@@ -26,7 +35,7 @@ function collectHashes(htmlDocuments: readonly string[], pattern: RegExp): strin
   return [...hashes].sort();
 }
 
-export function buildCsp(htmlDocuments: readonly string[]): string {
+function directives(htmlDocuments: readonly string[]): string[] {
   const scriptHashes = collectHashes(htmlDocuments, INLINE_SCRIPT);
   const styleHashes = collectHashes(htmlDocuments, INLINE_STYLE);
   return [
@@ -42,7 +51,36 @@ export function buildCsp(htmlDocuments: readonly string[]): string {
     "form-action 'self'",
     "frame-ancestors 'none'",
     "upgrade-insecure-requests",
-  ].join("; ");
+  ];
+}
+
+export function buildCsp(htmlDocuments: readonly string[]): string {
+  return directives(htmlDocuments).join("; ");
+}
+
+/**
+ * The `<meta>` variant: drops directives that are ignored (and reported as console errors) when
+ * delivered via meta (`frame-ancestors`), and `upgrade-insecure-requests`, which stays header-only.
+ */
+export function buildMetaCsp(html: string): string {
+  return directives([html])
+    .filter((d) => !d.startsWith("frame-ancestors") && d !== "upgrade-insecure-requests")
+    .join("; ");
+}
+
+const META_MARKER = 'http-equiv="Content-Security-Policy"';
+
+/** Inserts the meta CSP as the first element of <head> (before any script). Idempotent. */
+export function injectMetaCsp(html: string): string {
+  if (html.includes(META_MARKER)) return html;
+  const meta = `<meta ${META_MARKER} content="${buildMetaCsp(html).replace(/"/g, "&quot;")}"/>`;
+  const head = /<head\b[^>]*>/i.exec(html);
+  if (!head) throw new Error("HTML document without <head>");
+  const at = head.index + head[0].length;
+  // Keep <meta charset> first if it is the first child (must be within the first 1024 bytes).
+  const charset = /^\s*<meta\s+charset=[^>]*>/i.exec(html.slice(at));
+  const insertAt = charset ? at + charset[0].length : at;
+  return html.slice(0, insertAt) + meta + html.slice(insertAt);
 }
 
 export const STATIC_SECURITY_HEADERS: Readonly<Record<string, string>> = Object.freeze({
@@ -90,16 +128,36 @@ export function validateHeadersFile(content: string): string[] {
   return errors;
 }
 
+export interface HtmlPage {
+  /** out/-relative file, e.g. "quests/abc.html". */
+  file: string;
+  html: string;
+}
+
 /**
- * Renders a Cloudflare `_headers` file applying all headers to every path.
- * Throws when the result would exceed Cloudflare's limits (fail-closed, see above).
+ * URL path a file is served at (Workers static assets, html_handling auto-trailing-slash,
+ * Next `trailingSlash: false`): index.html → "/", a/b.html → "/a/b", a/index.html → "/a/".
  */
-export function renderHeadersFile(htmlDocuments: readonly string[]): string {
-  const headers: Record<string, string> = {
-    "Content-Security-Policy": buildCsp(htmlDocuments),
-    ...STATIC_SECURITY_HEADERS,
-  };
-  const lines = ["/*", ...Object.entries(headers).map(([k, v]) => `  ${k}: ${v}`)];
+export function routeForFile(file: string): string {
+  const posix = file.replace(/\\/g, "/");
+  if (posix === "index.html") return "/";
+  if (posix.endsWith("/index.html")) return `/${posix.slice(0, -"index.html".length)}`;
+  return `/${posix.replace(/\.html$/, "")}`;
+}
+
+/**
+ * Renders a Cloudflare `_headers` file: static headers for every path plus one CSP rule per HTML
+ * route. Throws when the result would exceed Cloudflare's limits (fail-closed, see above).
+ */
+export function renderHeadersFile(pages: readonly HtmlPage[]): string {
+  const lines = ["/*", ...Object.entries(STATIC_SECURITY_HEADERS).map(([k, v]) => `  ${k}: ${v}`)];
+  const routes = new Map<string, string>();
+  for (const page of [...pages].sort((a, b) => a.file.localeCompare(b.file))) {
+    const route = routeForFile(page.file);
+    if (routes.has(route)) throw new Error(`two HTML files map to route ${route}`);
+    routes.set(route, buildCsp([page.html]));
+  }
+  for (const [route, csp] of routes) lines.push(route, `  Content-Security-Policy: ${csp}`);
   const file = `${lines.join("\n")}\n`;
   const errors = validateHeadersFile(file);
   if (errors.length > 0) {
@@ -108,4 +166,56 @@ export function renderHeadersFile(htmlDocuments: readonly string[]): string {
     );
   }
   return file;
+}
+
+export interface HeaderRule {
+  pattern: string;
+  headers: [string, string][];
+  detach: string[];
+}
+
+export function parseHeadersFile(content: string): HeaderRule[] {
+  const rules: HeaderRule[] = [];
+  for (const line of content.split("\n")) {
+    if (line.trim() === "" || line.startsWith("#")) continue;
+    if (!/^\s/.test(line)) {
+      rules.push({ pattern: line.trim(), headers: [], detach: [] });
+      continue;
+    }
+    const rule = rules.at(-1);
+    if (!rule) continue;
+    const text = line.trim();
+    if (text.startsWith("!")) {
+      rule.detach.push(text.slice(1).trim());
+      continue;
+    }
+    const idx = text.indexOf(":");
+    if (idx > 0) rule.headers.push([text.slice(0, idx).trim(), text.slice(idx + 1).trim()]);
+  }
+  return rules;
+}
+
+function matches(pattern: string, path: string): boolean {
+  if (pattern.endsWith("/*"))
+    return path.startsWith(pattern.slice(0, -1)) || path === pattern.slice(0, -2);
+  if (pattern === "/*") return true;
+  return pattern === path;
+}
+
+/**
+ * Headers for a request path, applying rules in file order like Cloudflare: detach (`! Name`)
+ * removes earlier values, a header set by several rules is joined with ", ".
+ */
+export function headersForPath(rules: readonly HeaderRule[], path: string): Record<string, string> {
+  const out = new Map<string, { name: string; value: string }>();
+  for (const rule of rules) {
+    if (!matches(rule.pattern, path)) continue;
+    for (const name of rule.detach) out.delete(name.toLowerCase());
+    for (const [name, value] of rule.headers) {
+      const key = name.toLowerCase();
+      const prior = out.get(key);
+      out.set(key, { name, value: prior ? `${prior.value}, ${value}` : value });
+    }
+  }
+  return Object.fromEntries([...out.values()].map(({ name, value }) => [name, value]));
 }

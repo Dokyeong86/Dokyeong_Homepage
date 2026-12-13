@@ -1,0 +1,21 @@
+title: "{{TBD: 사이드 퀘스트 B 제목}}"
+summary: "{{TBD: 한 줄 요약}}"
+type: side
+status: published
+progress: in-progress
+period:
+  start: "2025-01"
+  end: null
+role: "{{TBD: 역할}}"
+org:
+  name: "{{TBD: 고객사·소속 조직명 B}}"
+  display: anonymized
+skills: [product-strategy]
+objective: "{{TBD: 목표·문제}}"
+choice: "{{TBD: 판단과 근거}}"
+reward:
+  outcome: "{{TBD: 정성 결과}}"
+clearance:
+  status: pending
+  by: owner
+  date: "2026-12-13"

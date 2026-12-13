@@ -48,6 +48,10 @@ export default tseslint.config(
     rules: {
       ...nextPlugin.configs.recommended.rules,
       ...nextPlugin.configs["core-web-vitals"].rules,
+      // HP-103a: the public site is a static export of independent HTML documents and uses plain
+      // <a> on purpose — full-document navigation between the Quest and Instrument worlds (THEMES
+      // §4), no RSC prefetch requests, identical behaviour with JavaScript off (SPEC-001 AC-016).
+      "@next/next/no-html-link-for-pages": "off",
     },
   },
 );

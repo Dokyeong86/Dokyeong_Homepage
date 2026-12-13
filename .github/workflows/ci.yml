@@ -42,9 +42,21 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm test
+      # Content is still {{TBD}} placeholders (D-004 pending, HP-103b): a production build fails by
+      # design (SPEC-001 AC-104), so CI builds in preview mode (noindex + PREVIEW band on every
+      # page). Remove this env when real, approved content lands. A deploy job must never set it.
       - run: pnpm build
-      - name: Playwright smoke (static export + generated CSP, system Chrome)
+        env:
+          DK_CONTENT_MODE: preview
+      - name: Playwright e2e (static export + per-route CSP, a11y, keyboard; system Chrome)
         run: pnpm --filter @dokyeong/web test:e2e
+      - name: Production content status (informational until HP-103b)
+        run: |
+          if pnpm --filter @dokyeong/web content:check; then
+            echo "production content is valid"
+          else
+            echo "::warning::production content check fails (placeholders/unapproved quests remain) - expected until HP-103b"
+          fi
       - name: Guard - no Server Actions anywhere in the repo (ADR-0006 E1, SEC-42)
         run: bash scripts/check-no-server-actions.sh
 

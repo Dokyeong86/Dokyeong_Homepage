@@ -3,12 +3,19 @@ import assert from "node:assert/strict";
 import {
   HEADERS_MAX_LINE_LENGTH,
   HEADERS_MAX_RULES,
+  type HtmlPage,
   buildCsp,
+  buildMetaCsp,
+  headersForPath,
+  injectMetaCsp,
+  parseHeadersFile,
   renderHeadersFile,
+  routeForFile,
   sha256Source,
   validateHeadersFile,
 } from "../scripts/headers.ts";
-import { DOC_LINKS, SITE_TITLE } from "../src/site.ts";
+
+const page = (file: string, html: string): HtmlPage => ({ file, html });
 
 test("hashes inline scripts but not external ones", () => {
   const html = `<script src="/_next/a.js"></script><script>self.__next_f.push([1])</script>`;
@@ -24,7 +31,7 @@ test("matches the known SHA-256 CSP source format", () => {
 });
 
 test("renders a _headers file with the SEC-05 header set", () => {
-  const file = renderHeadersFile(["<p>no scripts</p>"]);
+  const file = renderHeadersFile([page("index.html", "<p>no scripts</p>")]);
   assert.ok(file.startsWith("/*\n"));
   for (const name of [
     "Content-Security-Policy",
@@ -60,9 +67,17 @@ test("CSP matches the ADR-0007 §3.2 default policy directives (REVIEW-RUN03 m2)
   assert.doesNotMatch(directives.join("; "), /data:/);
 });
 
-/** One inline script per page; each adds one 54-char hash source to the CSP line. */
-function pages(count: number): string[] {
-  return Array.from({ length: count }, (_, i) => `<script>self.__next_f.push([${i}])</script>`);
+/** One page per index; page i carries `scripts` inline scripts (54-char hash source each). */
+function pages(count: number, scripts = 1): HtmlPage[] {
+  return Array.from({ length: count }, (_, i) =>
+    page(
+      `p${i}.html`,
+      Array.from(
+        { length: scripts },
+        (_, j) => `<script>self.__next_f.push([${i},${j}])</script>`,
+      ).join(""),
+    ),
+  );
 }
 
 /** Line of exactly `length` bytes, indented like a header line. */
@@ -96,20 +111,64 @@ test("validateHeadersFile enforces the 100-rule limit (comments and header lines
 });
 
 test("renderHeadersFile output for the current site size is within limits", () => {
-  const file = renderHeadersFile(pages(11));
+  // HP-103a: ~20 HTML routes in a preview build, ~8 inline scripts each.
+  const file = renderHeadersFile(pages(20, 8));
   assert.deepEqual(validateHeadersFile(file), []);
   assert.ok(file.split("\n").every((l) => l.length <= HEADERS_MAX_LINE_LENGTH));
 });
 
-test("renderHeadersFile fails closed when the CSP line would exceed 2,000 chars", () => {
+test("renderHeadersFile emits one CSP rule per route and none on /*", () => {
+  const file = renderHeadersFile([
+    page("index.html", "<script>a()</script>"),
+    page("quests/x.html", "<script>b()</script>"),
+  ]);
+  const rules = parseHeadersFile(file);
+  assert.deepEqual(
+    rules.map((r) => r.pattern),
+    ["/*", "/", "/quests/x"],
+  );
+  assert.ok(!rules[0]?.headers.some(([name]) => name === "Content-Security-Policy"));
+  const home = headersForPath(rules, "/")["Content-Security-Policy"] ?? "";
+  const quest = headersForPath(rules, "/quests/x")["Content-Security-Policy"] ?? "";
+  assert.ok(home.includes(sha256Source("a()")) && !home.includes(sha256Source("b()")));
+  assert.ok(quest.includes(sha256Source("b()")) && !quest.includes(sha256Source("a()")));
+  // Exactly one policy per route (Cloudflare would comma-join a second one).
+  assert.equal(home.split("default-src").length, 2);
+  assert.equal(headersForPath(rules, "/quests/x")["X-Content-Type-Options"], "nosniff");
+});
+
+test("renderHeadersFile fails closed when one route's CSP line would exceed 2,000 chars", () => {
   assert.throws(
-    () => renderHeadersFile(pages(40)),
+    () => renderHeadersFile(pages(1, 40)),
     /exceeds Cloudflare limits[\s\S]*Content-Security-Policy/,
   );
 });
 
-test("home page content is a Phase 0 placeholder with doc links", () => {
-  assert.equal(SITE_TITLE, "Dokyeong — Phase 0");
-  assert.ok(DOC_LINKS.length > 0);
-  for (const link of DOC_LINKS) assert.match(link.href, /^https:\/\/github\.com\//);
+test("renderHeadersFile fails closed above 100 rules", () => {
+  assert.throws(() => renderHeadersFile(pages(HEADERS_MAX_RULES)), /101 rules/);
+});
+
+test("routeForFile maps export files to served paths", () => {
+  assert.equal(routeForFile("index.html"), "/");
+  assert.equal(routeForFile("cv.html"), "/cv");
+  assert.equal(routeForFile("quests/side-a.html"), "/quests/side-a");
+  assert.equal(routeForFile("docs/index.html"), "/docs/");
+});
+
+test("meta CSP drops header-only directives and is injected before any script", () => {
+  const html = `<!DOCTYPE html><html><head><meta charSet="utf-8"/><script src="/a.js"></script></head><body><script>x()</script></body></html>`;
+  const meta = buildMetaCsp(html);
+  assert.ok(meta.includes(sha256Source("x()")));
+  assert.doesNotMatch(meta, /frame-ancestors|upgrade-insecure-requests/);
+  const out = injectMetaCsp(html);
+  assert.ok(out.indexOf('http-equiv="Content-Security-Policy"') < out.indexOf("<script"));
+  assert.ok(out.indexOf('<meta charSet="utf-8"/>') < out.indexOf("http-equiv"));
+  assert.equal(injectMetaCsp(out), out, "idempotent");
+});
+
+test("headersForPath joins duplicates and honours detach like Cloudflare", () => {
+  const rules = parseHeadersFile("/*\n  X-A: 1\n/p\n  X-A: 2\n/q\n  ! X-A\n  X-A: 3\n");
+  assert.equal(headersForPath(rules, "/p")["X-A"], "1, 2");
+  assert.equal(headersForPath(rules, "/q")["X-A"], "3");
+  assert.equal(headersForPath(rules, "/other")["X-A"], "1");
 });

@@ -1,0 +1,23 @@
+# Draft: never in production output (AC-062) and never counts toward skill unlocks (AC-042).
+# Preview builds render it with a DRAFT marker so the Owner can check the layout.
+title: "{{TBD: 초안 퀘스트 제목}}"
+summary: "{{TBD: 초안 요약}}"
+type: side
+status: draft
+progress: cleared
+period:
+  start: "2022-01"
+  end: "2022-12"
+role: "{{TBD: 역할}}"
+org:
+  name: "{{TBD: 초안 조직명}}"
+  display: anonymized
+skills: [customer-research]
+objective: "{{TBD: 목표}}"
+choice: "{{TBD: 판단}}"
+reward:
+  outcome: "{{TBD: 결과}}"
+clearance:
+  status: pending
+  by: owner
+  date: "2026-12-13"

@@ -1,0 +1,27 @@
+# Owner profile (SPEC-001 §5.2). Placeholder values use {{TBD: …}} until D-004 is answered;
+# a production build fails while any TBD: marker remains (AC-104).
+name: Dokyeong
+class: "{{TBD: 직함}}"
+faction:
+  label: "{{TBD: 소속 표기(공개 또는 업종 서술)}}"
+  display: anonymized
+tagline: "{{TBD: 한 줄 소개 80자 이내}}"
+summary: "{{TBD: 요약 300자 이내 — 무엇을 했고, 어떤 근거로 일하는지}}"
+# level / base: Owner 공개 승인(O-9) 전에는 넣지 않는다 — 없으면 화면에 노출되지 않는다.
+avatar: char-otter
+career:
+  - start: "2020-01"
+    end: null
+    role: "{{TBD: 현재 역할}}"
+    org:
+      name: "{{TBD: 현재 소속 조직명(익명화)}}"
+      display: anonymized
+    summary: "{{TBD: 역할 요약}}"
+contact:
+  channels:
+    - kind: github
+      label: "{{TBD: GitHub 프로필}}"
+      url: "https://github.com/"
+    - kind: email
+      label: "{{TBD: 이메일 노출 여부(D-004-3)}}"
+      url: "mailto:owner@example.invalid"

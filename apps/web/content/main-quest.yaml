@@ -1,0 +1,23 @@
+# Main quest = platform roadmap (docs/pm/ROADMAP.md). HUD progress is computed from these states
+# only (AC-020). Update a phase's status when the roadmap moves.
+title: 흩어진 업무 도구를 하나의 개인 Ontology로 잇는 비서 플랫폼
+startedAt: "2026-12-12"
+phases:
+  - id: P0
+    label: Foundation
+    status: active
+  - id: P1
+    label: Portfolio MVP
+    status: locked
+  - id: P2
+    label: Accounts & Security
+    status: locked
+  - id: P3
+    label: Integrations
+    status: locked
+  - id: P4
+    label: Ontology & Assistant
+    status: locked
+  - id: P5
+    label: Beta
+    status: locked
