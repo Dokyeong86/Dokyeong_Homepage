@@ -345,3 +345,14 @@ pub fn dump(g: &Graph) -> String {
     writeln!(out, "diagnostics {:?}", g.diagnostics()).unwrap();
     out
 }
+
+/// `dump` without diagnostics: the views AP-003 appendix A §6 P-D1 compares (facts, neighbors,
+/// canonical, entities_of_kind). Kind-conflict diagnostics need the full assertion history,
+/// which the register tables do not keep.
+pub fn dump_views(g: &Graph) -> String {
+    let full = dump(g);
+    full.lines()
+        .filter(|l| !l.starts_with("diagnostics "))
+        .map(|l| format!("{l}\n"))
+        .collect()
+}

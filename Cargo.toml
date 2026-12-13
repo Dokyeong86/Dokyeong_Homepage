@@ -30,6 +30,9 @@ tower = { version = "0.5", default-features = false, features = ["util"] }
 # tempfile/regex), `std` keeps failure persistence (proptest-regressions/).
 serde_json = { version = "1.0.157" }
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+# PG differential test only (crates/ontology-pgdiff, AP-003 appendix A §6, ADR-0011 §4.2).
+# Never in production code. Default features = tokio runtime (connect over TCP).
+tokio-postgres = { version = "0.7.19" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

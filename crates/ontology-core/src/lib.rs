@@ -21,6 +21,7 @@ pub mod identity;
 mod ids;
 mod kind;
 pub mod plan;
+pub mod registers;
 mod value;
 
 pub use command::{Command, CommandError};
@@ -37,6 +38,7 @@ pub use ids::{
 };
 pub use kind::{EntityKind, RelationKind};
 pub use plan::{ChannelState, EventRow, Plan, RegisterOp, plan};
+pub use registers::{Canonical, RegisterState, resolve_canonical};
 pub use value::{
     BoundedText, EmailAddress, MAX_TEXT_BYTES, PropertyKey, PropertyValue, Timestamp, UrlText,
     ValueError,

@@ -82,6 +82,13 @@ cargo run --release -p ontology-core --example perf
 - proptest가 끌어오는 dev 전이 의존성(신규): autocfg 1.5.1, bitflags 2.13.2, chacha20 0.10.2, core_detect 1.0.0, cpufeatures 0.3.2(2026-12-09), getrandom 0.4.4(2026-12-07), num-traits 0.2.19, r-efi 7.2.0, rand 0.10.5(2026-12-09), rand_core 0.10.1, rand_xorshift 0.5.0, regex-syntax 0.8.12, unarray 0.1.4. 모두 게시 후 3일 이상, `cargo deny` licenses·advisories·bans·sources 통과. 정상 트리에는 들어가지 않는다(`check-domain-deps.sh`).
 - `r-efi`는 `MIT OR Apache-2.0 OR LGPL-2.1-or-later` — cargo-deny가 허용 라이선스 조합으로 통과시켰다(MIT 선택).
 
+## 5a. HP-033 ③ — 레지스터 상태와 PG 차분 시험
+
+- `Graph`의 상태를 부록 A §3의 레지스터 테이블(`RegisterState`)로 바꾸고, 접기 = `plan()` 연산 적용으로 통일했다(인메모리와 PostgreSQL이 같은 LWW·집합 규칙). 조회는 레지스터만 읽으므로 `Graph::from_registers(PG 스냅숏)`이 같은 조회 결과를 낸다. `resolve_canonical()`이 `RefreshCanonical`의 공용 함수.
+- 동작 변화 2건: Kind 사실은 **현재 그 엔터티를 주장하는 채널**만 나열(소스에서 삭제된 채널의 과거 주장은 이벤트 로그 몫), `source_ids()`는 채널별 현재 레코드에서 가져온다. KindConflict 진단은 그래프 내부의 `kinds_seen`(레지스터 아님)으로 유지.
+- 성능(같은 예제): 10만 이벤트 접기 약 245 ms(이전 192 ms — 연산 생성 비용), 접기 중 RSS 증가 약 77 MiB(이전 104 MiB — 이력 대신 레지스터만 보관).
+- `crates/ontology-pgdiff`: P-D1~P-D5를 PostgreSQL 17에 대해 검증(상세는 HP-033 인계 문서).
+
 ## 6. 한계·후속
 
 - 메모리: 이벤트 원본을 모두 보관(중복 판정·재전송용)하고 OR-Set 태그·삭제 집합이 줄지 않는다. 스냅숏·인과 안정 이후 압축은 Phase 4(AP-003 §11).

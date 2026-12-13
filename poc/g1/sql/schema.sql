@@ -27,16 +27,28 @@ ALTER TABLE entities  FORCE  ROW LEVEL SECURITY;
 ALTER TABLE relations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE relations FORCE  ROW LEVEL SECURITY;
 
--- Unset setting → NULL → no rows (fail-closed). NULLIF: once a session has used SET LOCAL, the
--- placeholder GUC reverts to '' (not NULL) after COMMIT, and ''::uuid raises an error — seen in the
--- first G1a run (pooled connections hit this). With NULLIF the policy returns 0 rows instead.
+-- Tenant scope function of ADR-0003 §3.3 (decided 2026-12-13 after the first G1a run): unset or ''
+-- scope is an error (42501), never zero rows. The first run's NULLIF policy is kept in
+-- sql/policy_nullif.sql only for the latency/plan comparison (POC-G1A §5).
+CREATE SCHEMA app;
+CREATE FUNCTION app.current_user_id() RETURNS uuid
+  LANGUAGE plpgsql STABLE SET search_path = pg_catalog AS $$
+DECLARE v text := current_setting('app.user_id', true);
+BEGIN
+  IF v IS NULL OR v = '' THEN
+    RAISE EXCEPTION 'tenant scope not set' USING ERRCODE = '42501';
+  END IF;
+  RETURN v::uuid;
+END $$;
 CREATE POLICY owner_isolation ON entities
-  USING (owner_id = NULLIF(current_setting('app.user_id', true), '')::uuid)
-  WITH CHECK (owner_id = NULLIF(current_setting('app.user_id', true), '')::uuid);
+  USING (owner_id = app.current_user_id())
+  WITH CHECK (owner_id = app.current_user_id());
 CREATE POLICY owner_isolation ON relations
-  USING (owner_id = NULLIF(current_setting('app.user_id', true), '')::uuid)
-  WITH CHECK (owner_id = NULLIF(current_setting('app.user_id', true), '')::uuid);
+  USING (owner_id = app.current_user_id())
+  WITH CHECK (owner_id = app.current_user_id());
 
 -- Runtime role: not the table owner, no BYPASSRLS, read-only for the PoC.
 CREATE ROLE app_runtime LOGIN NOBYPASSRLS;
 GRANT SELECT ON entities, relations TO app_runtime;
+GRANT USAGE ON SCHEMA app TO app_runtime;
+GRANT EXECUTE ON FUNCTION app.current_user_id() TO app_runtime;

@@ -90,6 +90,13 @@ variables:
     - deny.toml
     - scripts/check-domain-deps.sh
     - .gitlab-ci.yml
+  # PG differential test (AP-003 appendix A §6): only these inputs can change its result.
+  pgdiff: &pgdiff_paths
+    - crates/ontology-core/**/*
+    - crates/ontology-pgdiff/**/*
+    - crates/domain-core/**/*
+    - Cargo.lock
+    - .gitlab-ci.yml
   npm: &npm_paths
     - package.json
     - apps/*/package.json
@@ -239,9 +246,39 @@ rust:
     - rustc --version
     - cargo fmt --all -- --check
     - cargo clippy --workspace --all-targets --locked -- -D warnings
-    - cargo test --workspace --locked
+    # ontology-pgdiff needs PostgreSQL: it runs in rust:pgdiff (service container).
+    - cargo test --workspace --locked --exclude ontology-pgdiff
     - cargo build -p ontology-core --target wasm32-unknown-unknown --locked
     - ./scripts/check-domain-deps.sh
+
+# HP-033 ③: ontology-core fold vs the PostgreSQL register projection (AP-003 appendix A §6,
+# decision (a)). Separate job so only ontology changes pay for the service container (D-022).
+rust:pgdiff:
+  stage: check
+  image: *RUST
+  tags: [saas-linux-small-amd64]
+  timeout: 15m
+  interruptible: true
+  needs: []
+  rules:
+    - if: *WEB
+    - if: *MR
+      changes: *pgdiff_paths
+    - if: *MAIN
+      changes: *pgdiff_paths
+  services:
+    # postgres:17 (17.12), multi-arch index digest read from registry-1.docker.io 2026-12-13.
+    - name: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+      alias: postgres
+  variables:
+    # Throw-away test database inside the job network; no credentials exist.
+    POSTGRES_HOST_AUTH_METHOD: trust
+    PGDIFF_DATABASE_URL: postgres://postgres@postgres:5432/postgres
+    PROPTEST_CASES: "64"
+  cache: *cargo_cache_ro
+  script:
+    - rustc --version
+    - cargo test -p ontology-pgdiff --locked
 
 supply-chain:rust:
   stage: check

@@ -344,3 +344,27 @@ test("workflow must end with when: never", () => {
     /workflow.rules must end with/,
   );
 });
+
+// --- HP-033 ③: rust:pgdiff (AP-003 appendix A §6)
+
+test("rust:pgdiff is required, on the SaaS runner, with a digest-pinned PG service", () => {
+  has(
+    violations((c) => delete c["rust:pgdiff"]),
+    /rust:pgdiff: required job missing/,
+  );
+  has(
+    violations((c) => (c["rust:pgdiff"].tags = ["$HEAVY_RUNNER_TAG"])),
+    /rust:pgdiff: tags must be \["saas-linux-small-amd64"\]/,
+  );
+  has(
+    violations((c) => (c["rust:pgdiff"].services = [{ name: "postgres:17", alias: "postgres" }])),
+    /rust:pgdiff: service image not pinned by digest/,
+  );
+  const config = parseCi(REAL) as Obj;
+  assert.match(String(config["rust:pgdiff"].services[0].name), /^postgres:17@sha256:[0-9a-f]{64}$/);
+  assert.ok(
+    (config.rust.script as string[]).includes(
+      "cargo test --workspace --locked --exclude ontology-pgdiff",
+    ),
+  );
+});

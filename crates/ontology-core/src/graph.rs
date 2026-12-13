@@ -18,8 +18,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::sync::OnceLock;
 
-use crate::event::{CURRENT_SCHEMA_VERSION, Event, EventPayload, FactRef, MergeActor, OrderKey};
+use crate::event::{CURRENT_SCHEMA_VERSION, Event, EventPayload, FactRef, OrderKey};
 use crate::identity::MatchEvidence;
+use crate::plan::{ChannelState, RegisterOp};
+use crate::registers::{Canonical, PropertyRow, RegisterState, RelationRow, resolve_canonical};
 use crate::{
     EmailAddress, EntityId, EntityKind, EventId, MergeId, OwnerId, PropertyKey, PropertyValue,
     Provenance, ProviderId, RelationId, RelationKind, SourceKind, SuppressionId,
@@ -166,36 +168,6 @@ pub struct ResolvedProperty<'a> {
     pub provenance: &'a Provenance,
 }
 
-#[derive(Debug, Clone)]
-struct Assertion {
-    kind: EntityKind,
-    provenance: Provenance,
-}
-
-#[derive(Debug, Clone)]
-struct Register {
-    key: OrderKey,
-    value: Option<PropertyValue>,
-    provenance: Provenance,
-}
-
-#[derive(Debug, Clone)]
-struct RelationRecord {
-    key: OrderKey,
-    src: EntityId,
-    dst: EntityId,
-    kind: RelationKind,
-    provenance: Provenance,
-}
-
-#[derive(Debug, Clone)]
-struct MergeRecord {
-    key: OrderKey,
-    a: EntityId,
-    b: EntityId,
-    actor: MergeActor,
-}
-
 /// Derived data, rebuilt lazily after each change.
 #[derive(Debug, Default)]
 struct Derived {
@@ -211,21 +183,17 @@ struct Derived {
 }
 
 /// Ontology graph of exactly one owner (SEC-20: there is no API taking two owners or graphs).
+///
+/// State = the register tables of AP-003 appendix A ([`RegisterState`]); events are folded by
+/// applying their [`crate::plan`] operations, the same semantics PostgreSQL applies.
 pub struct Graph {
     owner: OwnerId,
     events: BTreeMap<EventId, Event>,
-    assertions: BTreeMap<EntityId, BTreeMap<OrderKey, Assertion>>,
-    tombstones: BTreeMap<EntityId, BTreeMap<OrderKey, Provenance>>,
-    restores: BTreeMap<EntityId, OrderKey>,
-    properties: BTreeMap<EntityId, BTreeMap<(PropertyKey, SourceKind), Register>>,
-    relations: BTreeMap<RelationId, RelationRecord>,
-    removed: BTreeSet<RelationId>,
+    reg: RegisterState,
+    /// Every kind ever asserted per entity — diagnostics only (not a register).
+    kinds_seen: BTreeMap<EntityId, BTreeSet<EntityKind>>,
+    /// Entity → relation ids touching it (index over `reg.relation_add`).
     adjacency: BTreeMap<EntityId, BTreeSet<RelationId>>,
-    merges: BTreeMap<MergeId, MergeRecord>,
-    reverted: BTreeSet<MergeId>,
-    rejected: BTreeSet<(EntityId, EntityId)>,
-    suppressions: BTreeMap<SuppressionId, (OrderKey, FactRef)>,
-    lifted: BTreeSet<SuppressionId>,
     derived: OnceLock<Derived>,
 }
 
@@ -234,15 +202,11 @@ impl fmt::Debug for Graph {
         f.debug_struct("Graph")
             .field("owner", &self.owner)
             .field("events", &self.events.len())
-            .field("entities", &self.assertions.len())
-            .field("relations", &self.relations.len())
-            .field("merges", &self.merges.len())
+            .field("entities", &self.reg.entity_kind_last.len())
+            .field("relations", &self.reg.relation_add.len())
+            .field("merges", &self.reg.merge_edge.len())
             .finish_non_exhaustive()
     }
-}
-
-fn ordered_pair(a: EntityId, b: EntityId) -> (EntityId, EntityId) {
-    if a <= b { (a, b) } else { (b, a) }
 }
 
 /// Acceptance rules shared by [`Graph::apply`] and [`crate::plan`] (AP-003 §3.4, appendix A §2.1):
@@ -277,69 +241,47 @@ pub(crate) fn validate_event(owner: OwnerId, event: &Event) -> Result<(), ApplyE
     }
 }
 
-/// Union-find over entity ids. The root of a component is always its smallest id (union links
-/// the larger root under the smaller), so the root is the merge representative.
-#[derive(Debug, Clone, Default)]
-struct Dsu {
-    parent: BTreeMap<EntityId, EntityId>,
-}
-
-impl Dsu {
-    fn find(&mut self, x: EntityId) -> EntityId {
-        let mut root = x;
-        while let Some(&p) = self.parent.get(&root) {
-            if p == root {
-                break;
-            }
-            root = p;
-        }
-        let mut cur = x;
-        while let Some(&p) = self.parent.get(&cur) {
-            if p == root {
-                break;
-            }
-            self.parent.insert(cur, root);
-            cur = p;
-        }
-        root
-    }
-
-    fn union(&mut self, a: EntityId, b: EntityId) {
-        self.parent.entry(a).or_insert(a);
-        self.parent.entry(b).or_insert(b);
-        let (ra, rb) = (self.find(a), self.find(b));
-        if ra != rb {
-            let (lo, hi) = if ra < rb { (ra, rb) } else { (rb, ra) };
-            self.parent.insert(hi, lo);
-        }
-    }
-
-    fn nodes(&self) -> impl Iterator<Item = EntityId> + use<> {
-        self.parent.keys().copied().collect::<Vec<_>>().into_iter()
-    }
-}
-
 impl Graph {
     /// Empty graph of `owner`.
     #[must_use]
     pub fn new(owner: OwnerId) -> Self {
+        Self::from_registers(owner, RegisterState::default())
+    }
+
+    /// Graph over register state read back from storage (e.g. the PostgreSQL projection), for
+    /// queries only: it carries no events, and kind-conflict diagnostics see only the last kind.
+    #[must_use]
+    pub fn from_registers(owner: OwnerId, reg: RegisterState) -> Self {
+        let mut adjacency: BTreeMap<EntityId, BTreeSet<RelationId>> = BTreeMap::new();
+        for (id, row) in &reg.relation_add {
+            adjacency.entry(row.src).or_default().insert(*id);
+            adjacency.entry(row.dst).or_default().insert(*id);
+        }
+        let kinds_seen = reg
+            .entity_kind_last
+            .iter()
+            .map(|(e, (_, k))| (*e, BTreeSet::from([*k])))
+            .collect();
         Self {
             owner,
             events: BTreeMap::new(),
-            assertions: BTreeMap::new(),
-            tombstones: BTreeMap::new(),
-            restores: BTreeMap::new(),
-            properties: BTreeMap::new(),
-            relations: BTreeMap::new(),
-            removed: BTreeSet::new(),
-            adjacency: BTreeMap::new(),
-            merges: BTreeMap::new(),
-            reverted: BTreeSet::new(),
-            rejected: BTreeSet::new(),
-            suppressions: BTreeMap::new(),
-            lifted: BTreeSet::new(),
+            reg,
+            kinds_seen,
+            adjacency,
             derived: OnceLock::new(),
         }
+    }
+
+    /// Register state (the server projection of this graph, appendix A §3).
+    #[must_use]
+    pub const fn registers(&self) -> &RegisterState {
+        &self.reg
+    }
+
+    /// Merge representatives as stored in `entity_canonical` (non-trivial components only).
+    #[must_use]
+    pub fn canonical_rows(&self) -> &BTreeMap<EntityId, EntityId> {
+        &self.derived().rep
     }
 
     /// Owner.
@@ -376,123 +318,33 @@ impl Graph {
                 Err(ApplyError::ConflictingDuplicate)
             };
         }
-        self.fold(event);
+        let plan = crate::plan::plan(self.owner, event)?;
+        for op in &plan.ops {
+            self.apply_op(op);
+        }
         self.events.insert(event.id, event.clone());
         self.derived = OnceLock::new();
         Ok(Applied::New)
     }
 
-    fn fold(&mut self, event: &Event) {
-        let key = event.order_key();
-        match &event.payload {
-            EventPayload::EntityAsserted {
+    fn apply_op(&mut self, op: &RegisterOp) {
+        match op {
+            RegisterOp::EntityChannel {
                 entity,
-                kind,
-                provenance,
+                state: ChannelState::Asserted { kind },
+                ..
             } => {
-                self.assertions.entry(*entity).or_default().insert(
-                    key,
-                    Assertion {
-                        kind: *kind,
-                        provenance: provenance.clone(),
-                    },
-                );
+                self.kinds_seen.entry(*entity).or_default().insert(*kind);
             }
-            EventPayload::PropertySet {
-                entity,
-                key: prop,
-                value,
-                provenance,
+            RegisterOp::RelationAdd {
+                relation, src, dst, ..
             } => {
-                let registers = self.properties.entry(*entity).or_default();
-                let slot = (*prop, provenance.source().clone());
-                if registers.get(&slot).is_none_or(|r| r.key < key) {
-                    registers.insert(
-                        slot,
-                        Register {
-                            key,
-                            value: value.clone(),
-                            provenance: provenance.clone(),
-                        },
-                    );
-                }
-            }
-            EventPayload::RelationAdded {
-                relation,
-                src,
-                dst,
-                kind,
-                provenance,
-            } => {
-                if self.relations.get(relation).is_none_or(|r| r.key < key) {
-                    self.relations.insert(
-                        *relation,
-                        RelationRecord {
-                            key,
-                            src: *src,
-                            dst: *dst,
-                            kind: *kind,
-                            provenance: provenance.clone(),
-                        },
-                    );
-                }
                 self.adjacency.entry(*src).or_default().insert(*relation);
                 self.adjacency.entry(*dst).or_default().insert(*relation);
             }
-            EventPayload::RelationRemoved { relations } => {
-                self.removed.extend(relations.iter().copied());
-            }
-            EventPayload::EntitiesMerged {
-                merge, a, b, actor, ..
-            } => {
-                if self.merges.get(merge).is_none_or(|r| r.key < key) {
-                    self.merges.insert(
-                        *merge,
-                        MergeRecord {
-                            key,
-                            a: *a,
-                            b: *b,
-                            actor: *actor,
-                        },
-                    );
-                }
-            }
-            EventPayload::MergeReverted { merges } => {
-                self.reverted.extend(merges.iter().copied());
-            }
-            EventPayload::MergeRejected { a, b } => {
-                self.rejected.insert(ordered_pair(*a, *b));
-            }
-            EventPayload::EntityTombstoned { entity, provenance } => {
-                self.tombstones
-                    .entry(*entity)
-                    .or_default()
-                    .insert(key, provenance.clone());
-            }
-            EventPayload::EntityRestored { entity } => {
-                let slot = self.restores.entry(*entity).or_insert(key);
-                if *slot < key {
-                    *slot = key;
-                }
-            }
-            EventPayload::FactSuppressed {
-                target,
-                suppression,
-            } => {
-                let replace = self
-                    .suppressions
-                    .get(suppression)
-                    .is_none_or(|(old, _)| *old < key);
-                if replace {
-                    self.suppressions
-                        .insert(*suppression, (key, target.clone()));
-                }
-            }
-            EventPayload::SuppressionLifted { suppressions } => {
-                self.lifted.extend(suppressions.iter().copied());
-            }
-            EventPayload::Opaque { .. } => {}
+            _ => {}
         }
+        self.reg.apply(op);
     }
 
     // ---------------------------------------------------------------------------------------
@@ -503,93 +355,40 @@ impl Graph {
         self.derived.get_or_init(|| self.build_derived())
     }
 
-    /// Merge components (AP-003 §3.5, revised by REVIEW-HP-022 M2) — a function of the event
-    /// set, so independent of application order:
-    /// 1. drop reverted edges;
-    /// 2. components of the User edges alone; a rejected pair already joined by User edges is
-    ///    overridden by the user's own merge and ignored;
-    /// 3. add the Auto edges; every component that now contains both ends of a remaining
-    ///    rejected pair has **all** its Auto edges disabled (User edges stay);
-    /// 4. final components = User edges + still-active Auto edges.
-    ///
-    /// Returns `(parent map of the final union-find, disabled Auto edges)`.
-    fn merge_components(&self) -> (Dsu, BTreeSet<MergeId>) {
-        let live: Vec<(&MergeId, &MergeRecord)> = self
-            .merges
-            .iter()
-            .filter(|(id, _)| !self.reverted.contains(id))
-            .collect();
-        let is_auto = |r: &MergeRecord| matches!(r.actor, MergeActor::Auto { .. });
-        let mut user = Dsu::default();
-        for (_, r) in live.iter().filter(|(_, r)| !is_auto(r)) {
-            user.union(r.a, r.b);
-        }
-        let mut rejections: Vec<(EntityId, EntityId)> = Vec::new();
-        for &(a, b) in &self.rejected {
-            if user.find(a) != user.find(b) {
-                rejections.push((a, b));
-            }
-        }
-        let mut with_auto = user.clone();
-        for (_, r) in live.iter().filter(|(_, r)| is_auto(r)) {
-            with_auto.union(r.a, r.b);
-        }
-        let tainted: BTreeSet<EntityId> = rejections
-            .iter()
-            .filter_map(|(a, b)| {
-                let ra = with_auto.find(*a);
-                (ra == with_auto.find(*b)).then_some(ra)
-            })
-            .collect();
-        let mut inactive = BTreeSet::new();
-        let mut last = user;
-        for (id, r) in live.iter().filter(|(_, r)| is_auto(r)) {
-            if tainted.contains(&with_auto.find(r.a)) {
-                inactive.insert(**id);
-            } else {
-                last.union(r.a, r.b);
-            }
-        }
-        (last, inactive)
-    }
-
     fn build_derived(&self) -> Derived {
-        let (mut parent, inactive_auto) = self.merge_components();
+        let reg = &self.reg;
+        let Canonical { rep, inactive_auto } =
+            resolve_canonical(&reg.merge_edge, &reg.merge_reverted, &reg.merge_rejected);
         let mut diagnostics: Vec<Diagnostic> = inactive_auto
             .iter()
             .map(|merge| Diagnostic::AutoMergeRejected { merge: *merge })
             .collect();
-        let nodes: Vec<EntityId> = parent.nodes().collect();
-        let mut rep = BTreeMap::new();
         let mut members: BTreeMap<EntityId, Vec<EntityId>> = BTreeMap::new();
-        for node in nodes {
-            let root = parent.find(node);
-            rep.insert(node, root);
-            members.entry(root).or_default().push(node);
+        for (node, root) in &rep {
+            members.entry(*root).or_default().push(*node);
         }
 
-        let suppressed = self
-            .suppressions
+        let suppressed = reg
+            .suppression
             .iter()
-            .filter(|(id, _)| !self.lifted.contains(id))
-            .map(|(_, (_, target))| target.clone())
+            .filter(|(id, _)| !reg.suppression_lifted.contains(id))
+            .map(|(_, row)| row.target.clone())
             .collect();
 
-        for (entity, list) in &self.assertions {
-            let kinds: BTreeSet<EntityKind> = list.values().map(|a| a.kind).collect();
+        for (entity, kinds) in &self.kinds_seen {
             if kinds.len() > 1 {
                 diagnostics.push(Diagnostic::KindConflict {
                     entity: *entity,
-                    kinds: kinds.into_iter().collect(),
+                    kinds: kinds.iter().copied().collect(),
                 });
             }
         }
-        for (id, record) in &self.relations {
-            if self.removed.contains(id) {
+        for (id, record) in &reg.relation_add {
+            if reg.relation_removed.contains(id) {
                 continue;
             }
             for end in [record.src, record.dst] {
-                if !self.assertions.contains_key(&end) {
+                if !reg.entity_kind_last.contains_key(&end) {
                     diagnostics.push(Diagnostic::PendingRelation {
                         relation: *id,
                         missing: end,
@@ -597,13 +396,17 @@ impl Graph {
                 }
             }
         }
-        for (entity, registers) in &self.properties {
-            if !self.assertions.contains_key(entity)
-                && registers.values().any(|r| r.value.is_some())
-            {
-                diagnostics.push(Diagnostic::PendingProperties { entity: *entity });
-            }
-        }
+        let pending: BTreeSet<EntityId> = reg
+            .property
+            .iter()
+            .filter(|((e, _, _), row)| row.value.is_some() && !reg.entity_kind_last.contains_key(e))
+            .map(|((e, _, _), _)| *e)
+            .collect();
+        diagnostics.extend(
+            pending
+                .into_iter()
+                .map(|entity| Diagnostic::PendingProperties { entity }),
+        );
         diagnostics.sort();
         diagnostics.dedup();
 
@@ -620,45 +423,29 @@ impl Graph {
         self.derived().suppressed.contains(fact)
     }
 
+    fn user_deleted(&self, entity: EntityId) -> bool {
+        let restore = self.reg.user_restore.get(&entity);
+        self.reg
+            .user_tombstone
+            .range((entity, OrderKey::MIN)..=(entity, OrderKey::MAX))
+            .any(|(_, k)| restore.is_none_or(|r| k > r))
+    }
+
     /// True when the entity was asserted, is not deleted by the user, and at least one channel
-    /// still asserts it.
+    /// currently asserts it (its latest channel event is an assertion).
     fn is_visible(&self, entity: EntityId) -> bool {
-        let Some(assertions) = self.assertions.get(&entity) else {
-            return false;
-        };
-        let tombstones = self.tombstones.get(&entity);
-        let restore = self.restores.get(&entity);
-        let user_deleted = tombstones.is_some_and(|t| {
-            t.iter()
-                .filter(|(_, p)| *p.source() == SourceKind::UserInput)
-                .any(|(k, _)| restore.is_none_or(|r| k > r))
-        });
-        if user_deleted {
-            return false;
-        }
-        // Per channel: alive when its latest assertion is newer than its latest tombstone.
-        let mut latest: BTreeMap<&SourceKind, OrderKey> = BTreeMap::new();
-        for (k, a) in assertions {
-            latest.insert(a.provenance.source(), *k); // iteration is ascending: last = max
-        }
-        latest.into_iter().any(|(channel, asserted)| {
-            *channel == SourceKind::UserInput
-                || tombstones.is_none_or(|t| {
-                    t.iter()
-                        .filter(|(_, p)| p.source() == channel)
-                        .all(|(k, _)| *k < asserted)
-                })
-        })
+        !self.user_deleted(entity)
+            && self
+                .reg
+                .channels_of(entity)
+                .any(|(_, row)| matches!(row.state, ChannelState::Asserted { .. }))
     }
 
     fn kind_of(&self, entity: EntityId) -> Option<EntityKind> {
         if self.is_suppressed(&FactRef::Kind { entity }) {
             return None;
         }
-        self.assertions
-            .get(&entity)
-            .and_then(|a| a.values().next_back())
-            .map(|a| a.kind)
+        self.reg.entity_kind_last.get(&entity).map(|(_, k)| *k)
     }
 
     fn members_of(&self, rep: EntityId) -> Vec<EntityId> {
@@ -669,8 +456,10 @@ impl Graph {
             .unwrap_or_else(|| vec![rep])
     }
 
-    fn relation_live(&self, id: RelationId, record: &RelationRecord) -> bool {
-        !self.removed.contains(&id) && self.is_visible(record.src) && self.is_visible(record.dst)
+    fn relation_live(&self, id: RelationId, record: &RelationRow) -> bool {
+        !self.reg.relation_removed.contains(&id)
+            && self.is_visible(record.src)
+            && self.is_visible(record.dst)
     }
 
     // ---------------------------------------------------------------------------------------
@@ -704,7 +493,12 @@ impl Graph {
 
     /// Visible entities whose (representative) kind is `kind`, in id order.
     pub fn entities_of_kind(&self, kind: EntityKind) -> impl Iterator<Item = EntityView<'_>> {
-        let reps: BTreeSet<EntityId> = self.assertions.keys().map(|e| self.canonical(*e)).collect();
+        let reps: BTreeSet<EntityId> = self
+            .reg
+            .entity_kind_last
+            .keys()
+            .map(|e| self.canonical(*e))
+            .collect();
         reps.into_iter()
             .filter_map(|r| self.entity(r))
             .filter(move |v| v.kind() == Some(kind))
@@ -723,7 +517,7 @@ impl Graph {
         let mut out = Vec::new();
         for member in &view.members {
             for rid in self.adjacency.get(member).into_iter().flatten() {
-                let Some(record) = self.relations.get(rid) else {
+                let Some(record) = self.reg.relation_add.get(rid) else {
                     continue;
                 };
                 if (record.src != *member && record.dst != *member)
@@ -776,41 +570,35 @@ impl Graph {
         let mut out = Vec::new();
         for member in &view.members {
             let entity = *member;
-            let mut per_channel: BTreeMap<&SourceKind, &Assertion> = BTreeMap::new();
-            for a in self
-                .assertions
-                .get(member)
-                .into_iter()
-                .flat_map(BTreeMap::values)
-            {
-                per_channel.insert(a.provenance.source(), a);
-            }
             let kind_hidden = self.is_suppressed(&FactRef::Kind { entity });
-            for a in per_channel.into_values() {
-                out.push(Fact::Kind {
-                    entity,
-                    kind: a.kind,
-                    provenance: &a.provenance,
-                    suppressed: kind_hidden,
-                });
+            // One kind fact per channel that currently asserts the entity.
+            for (_, row) in self.reg.channels_of(entity) {
+                if let ChannelState::Asserted { kind } = row.state {
+                    out.push(Fact::Kind {
+                        entity,
+                        kind,
+                        provenance: &row.provenance,
+                        suppressed: kind_hidden,
+                    });
+                }
             }
-            for ((key, channel), register) in self.properties.get(member).into_iter().flatten() {
+            for (key, channel, register) in self.reg.properties_of(entity) {
                 if let Some(value) = &register.value {
                     out.push(Fact::Property {
                         entity,
-                        key: *key,
+                        key,
                         value,
                         provenance: &register.provenance,
                         suppressed: self.is_suppressed(&FactRef::Property {
                             entity,
-                            key: *key,
+                            key,
                             source: channel.clone(),
                         }),
                     });
                 }
             }
             for rid in self.adjacency.get(member).into_iter().flatten() {
-                let Some(r) = self.relations.get(rid) else {
+                let Some(r) = self.reg.relation_add.get(rid) else {
                     continue;
                 };
                 // Report each relation once, from its source side when both ends are members.
@@ -846,7 +634,7 @@ impl Graph {
     #[must_use]
     pub fn is_merge_rejected(&self, a: EntityId, b: EntityId) -> bool {
         let (ra, rb) = (self.canonical(a), self.canonical(b));
-        self.rejected.iter().any(|(x, y)| {
+        self.reg.merge_rejected.iter().any(|(x, y)| {
             let (cx, cy) = (self.canonical(*x), self.canonical(*y));
             (cx == ra && cy == rb) || (cx == rb && cy == ra)
         })
@@ -855,27 +643,22 @@ impl Graph {
     /// True if the entity was asserted and is currently deleted by the user.
     #[must_use]
     pub fn is_user_deleted(&self, entity: EntityId) -> bool {
-        let restore = self.restores.get(&entity);
-        self.assertions.contains_key(&entity)
-            && self.tombstones.get(&entity).is_some_and(|t| {
-                t.iter()
-                    .filter(|(_, p)| *p.source() == SourceKind::UserInput)
-                    .any(|(k, _)| restore.is_none_or(|r| k > r))
-            })
+        self.reg.entity_kind_last.contains_key(&entity) && self.user_deleted(entity)
     }
 
     /// True if `merge` exists and is active (not reverted, not a rejected auto merge).
     #[must_use]
     pub fn is_merge_active(&self, merge: MergeId) -> bool {
-        self.merges.get(&merge).is_some_and(|_| {
-            !self.reverted.contains(&merge) && !self.derived().inactive_auto.contains(&merge)
-        })
+        self.reg.merge_edge.contains_key(&merge)
+            && !self.reg.merge_reverted.contains(&merge)
+            && !self.derived().inactive_auto.contains(&merge)
     }
 
     /// True if `relation` is live (added, not removed, endpoints visible).
     #[must_use]
     pub fn is_relation_live(&self, relation: RelationId) -> bool {
-        self.relations
+        self.reg
+            .relation_add
             .get(&relation)
             .is_some_and(|r| self.relation_live(relation, r))
     }
@@ -883,7 +666,8 @@ impl Graph {
     /// True if `suppression` exists and is not lifted.
     #[must_use]
     pub fn is_suppression_active(&self, suppression: SuppressionId) -> bool {
-        self.suppressions.contains_key(&suppression) && !self.lifted.contains(&suppression)
+        self.reg.suppression.contains_key(&suppression)
+            && !self.reg.suppression_lifted.contains(&suppression)
     }
 
     /// True if `fact` currently exists (used by the command layer before suppressing it).
@@ -898,9 +682,9 @@ impl Graph {
             } => {
                 self.is_visible(*entity)
                     && self
-                        .properties
-                        .get(entity)
-                        .and_then(|p| p.get(&(*key, source.clone())))
+                        .reg
+                        .property
+                        .get(&(*entity, *key, source.clone()))
                         .is_some_and(|r| r.value.is_some())
             }
             FactRef::Relation { src, dst, kind } => self
@@ -908,7 +692,7 @@ impl Graph {
                 .get(src)
                 .into_iter()
                 .flatten()
-                .filter_map(|rid| self.relations.get(rid).map(|r| (rid, r)))
+                .filter_map(|rid| self.reg.relation_add.get(rid).map(|r| (rid, r)))
                 .any(|(rid, r)| {
                     r.src == *src && r.dst == *dst && r.kind == *kind && self.relation_live(*rid, r)
                 }),
@@ -918,11 +702,7 @@ impl Graph {
     /// Merge evidence of an edge, for display. `None` if unknown.
     #[must_use]
     pub fn merge_evidence(&self, merge: MergeId) -> Option<&MatchEvidence> {
-        let key = self.merges.get(&merge)?.key;
-        match &self.events.get(&key.id)?.payload {
-            EventPayload::EntitiesMerged { evidence, .. } => Some(evidence),
-            _ => None,
-        }
+        self.reg.merge_edge.get(&merge).map(|row| &row.evidence)
     }
 }
 
@@ -964,23 +744,21 @@ impl<'a> EntityView<'a> {
 
     fn registers(
         &self,
-    ) -> impl Iterator<Item = (EntityId, PropertyKey, &'a SourceKind, &'a Register)> {
+    ) -> impl Iterator<Item = (EntityId, PropertyKey, &'a SourceKind, &'a PropertyRow)> {
         let graph = self.graph;
         self.members.clone().into_iter().flat_map(move |m| {
             graph
-                .properties
-                .get(&m)
-                .into_iter()
-                .flatten()
-                .filter(move |((key, channel), r)| {
+                .reg
+                .properties_of(m)
+                .filter(move |(key, channel, r)| {
                     r.value.is_some()
                         && !graph.is_suppressed(&FactRef::Property {
                             entity: m,
                             key: *key,
-                            source: channel.clone(),
+                            source: (*channel).clone(),
                         })
                 })
-                .map(move |((key, channel), r)| (m, *key, channel, r))
+                .map(move |(key, channel, r)| (m, key, channel, r))
         })
     }
 
@@ -989,7 +767,7 @@ impl<'a> EntityView<'a> {
     pub fn property(&self, key: PropertyKey) -> Option<ResolvedProperty<'a>> {
         self.registers()
             .filter(|(_, k, _, _)| *k == key)
-            .max_by_key(|(_, _, channel, r)| (channel_rank(channel), r.key))
+            .max_by_key(|(_, _, channel, r)| (channel_rank(channel), r.ok))
             .and_then(|(entity, _, _, r)| {
                 r.value.as_ref().map(|value| ResolvedProperty {
                     entity,
@@ -1019,19 +797,13 @@ impl<'a> EntityView<'a> {
             .collect()
     }
 
-    /// `(provider, source_id)` of every member's assertions.
+    /// `(provider, source_id)` of every member's current channel records.
     #[must_use]
     pub fn source_ids(&self) -> BTreeSet<(&'a ProviderId, &'a str)> {
         let graph = self.graph;
         self.members
             .iter()
-            .flat_map(|m| {
-                graph
-                    .assertions
-                    .get(m)
-                    .into_iter()
-                    .flat_map(BTreeMap::values)
-            })
+            .flat_map(|m| graph.reg.channels_of(*m).map(|(_, row)| row))
             .filter_map(
                 |a| match (a.provenance.source(), a.provenance.source_id()) {
                     (SourceKind::Provider(p), Some(s)) => Some((p, s)),
