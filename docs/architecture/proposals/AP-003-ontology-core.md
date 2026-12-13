@@ -308,3 +308,4 @@ proptest 기본 케이스 수 256, CI에서 `PROPTEST_CASES=256` 고정, 실패 
 | 2026-12-13 | 신규(Architect, RUN-05 B1) |
 | 2026-12-13 | REVIEW-HP-022 반영(Architect): §5.1·§5.2 매칭 총점을 **적용 가능 특징만 분모**로(M1), §3.5 병합 비활성을 **연결 요소 단위**로(M2), 삭제·복원 HLC 근거, 충돌 중복의 저장 제약(m1), §1 서버 경로에서 `Graph` 비적재 + `plan()` 함수, §9 스냅숏·압축 방향, 구현 수용 항목(`SuppressionId`·`UrlText`·인접 태그) |
 | 2026-12-13 | 부록 A(서버 레지스터 스키마: `RegisterOp`·PG 테이블·단조 SQL·차분 시험) 추가(HP-033 ③) |
+| 2026-12-13 | REVIEW-HP-033-PGDIFF 반영: `Graph` 상태 = `RegisterState`(접기 = `plan()` 적용, 인메모리·PG 단일 정의). `facts`의 Kind 사실은 현재 주장 중인 채널만, `source_ids`는 채널별 현재 레코드(엔터티 종류 해석 `entity_kind_last`는 불변) |

@@ -125,7 +125,9 @@ CREATE INDEX ON relation_add (user_id, dst_id, kind) INCLUDE (src_id, relation_i
 CREATE TABLE relation_removed (user_id uuid, relation_id uuid, PRIMARY KEY (user_id, relation_id));
 
 CREATE TABLE merge_edge (user_id uuid, merge_id uuid, a uuid NOT NULL, b uuid NOT NULL,
-  actor text NOT NULL CHECK (actor IN ('auto','user')), evidence jsonb NOT NULL,
+  actor text NOT NULL CHECK (actor IN ('auto','user')),
+  actor_policy_version smallint CHECK ((actor = 'auto') = (actor_policy_version IS NOT NULL)),  -- MergeActor::Auto{policy_version} 복원(REVIEW-HP-033-PGDIFF ②)
+  evidence jsonb NOT NULL,
   ok_hlc bigint, ok_replica uuid, ok_event uuid, PRIMARY KEY (user_id, merge_id));
 CREATE TABLE merge_reverted (user_id uuid, merge_id uuid, PRIMARY KEY (user_id, merge_id));
 CREATE TABLE merge_rejected (user_id uuid, a uuid, b uuid, CHECK (a < b), PRIMARY KEY (user_id, a, b));
@@ -188,7 +190,7 @@ SELECT pg_advisory_xact_lock(hashtextextended($u::text, 0));
 | `neighbors(entity, 1)` | 요소 구성원 기준 `relation_add` − `relation_removed` − 억제 − 대표 치환 | `resolve_neighbors(rows)` 정렬·중복 제거 |
 | `entities_of_kind` | `entity_kind_last` + `entity_visible` + Kind 억제 제외 + 대표 단위 중복 제거 | — |
 
-해석 함수는 `Graph` 조회 함수와 **같은 내부 로직을 공유**하도록 코어에서 추출(입력이 "엔터티 단위 레지스터 행"인 순수 함수).
+해석 함수는 `Graph` 조회 함수와 **같은 내부 로직을 공유**하도록 코어에서 추출(입력이 "엔터티 단위 레지스터 행"인 순수 함수). 현재는 `Graph::from_registers`가 이 역할을 하며, 엔터티 단위 부분 적재 형태는 C1′에서 확정(REVIEW-HP-033-PGDIFF ④). **진단(KindConflict 등)은 인메모리 전용** — 레지스터에는 마지막 kind만 있으므로 서버 경로 결과에 포함하지 않는다(③).
 
 ## 6. 차분 시험 (HP-033 ③ 수용 기준 초안)
 | ID | 내용 |
@@ -212,3 +214,4 @@ SELECT pg_advisory_xact_lock(hashtextextended($u::text, 0));
 | 2026-12-13 | POC-G1A 반영: RLS 정책 함수 `app.current_user_id()`, `relation_add` INCLUDE 인덱스 |
 | 2026-12-13 | §6 차분 시험 하네스 결정: (a) Rust `crates/ontology-pgdiff` + tokio-postgres + PG17 서비스 컨테이너, 별도 CI job |
 | 2026-12-13 | §2 `EventRow`에서 `payload_json`·`content_hash` 제외 수용(HP-033 plan), 정규 직렬화 주체·규칙 명시 |
+| 2026-12-13 | REVIEW-HP-033-PGDIFF 반영: `merge_edge.actor_policy_version`, 진단 = 인메모리 전용, 해석 함수 추출 C1′ 연기 |
