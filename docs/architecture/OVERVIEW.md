@@ -17,6 +17,7 @@
 | 로컬 연산 | L1 하이브리드(선택형 Tauri 컴패니언, E2EE 동기화) | 0009 |
 | 공개 홈 미디어 | 사전 렌더 정적 이미지(AVIF/WebP), 라이브 WebGL은 후속 선택 | 0010 |
 | 저장소 | pnpm + Cargo workspace, 포트 & 어댑터, 버전·lockfile 고정 | 0011 |
+| 형상관리·CI/CD | gitlab.com(원본·CI/CD), Owner PC(개발·에이전트 실행), Cloudflare(서빙). 배포는 GitLab CI의 wrangler, 운영은 수동 승인, MR 미리보기는 Access 뒤 | 0001, 0005, 0013 |
 
 ## 2. 컨텍스트 다이어그램
 
@@ -81,7 +82,7 @@
 | TB5 | token-vault ↔ KMS | KEK 오남용 | KMS 키 정책(vault 주체만 Decrypt), 감사 로그, 회전 |
 | TB6 | 서버 ↔ 데스크톱 | 기기 탈취, 악성 업데이트 | E2EE, 기기 키, 서명된 업데이트, OS 키체인 |
 | TB7 | 서비스 ↔ 3rd-party API·LLM | 응답 내 prompt injection, 과도한 권한 | 최소 scope, 콘텐츠-지시 분리, 외부 URL 호출 제한 |
-| TB8 | CI·에이전트 ↔ 저장소 | 공급망 오염, 시크릿 유출 | lockfile, cargo-deny, pnpm 스크립트 차단, SHA 고정 Action, gitleaks, Owner만 머지 |
+| TB8 | CI(gitlab.com)·에이전트(Owner PC) ↔ 저장소·배포 | 공급망 오염, 시크릿 유출, MR 브랜치의 CI 정의 변조 | lockfile, cargo-deny, pnpm 스크립트 차단, digest 고정 이미지·체크섬 검증 도구, gitleaks, GitLab SAST gate, per-Worker 토큰(운영/미리보기 분리), 수동 운영 배포, Owner만 머지(ADR-0013, SEC-43) |
 
 ## 6. 관측성 기본값
 - OpenTelemetry(트레이스·메트릭·로그), W3C `traceparent`를 gateway에서 시작해 모든 서비스·큐 메시지에 전파. 로그는 구조화(JSON)하고 `trace_id` 포함.

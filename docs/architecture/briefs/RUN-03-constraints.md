@@ -2,6 +2,7 @@
 
 > Architect agent, 2026-12-12 (HP-011 / 브리프 `docs/pm/briefs/RUN-03.md` B1 산출물 6).
 > 근거: ADR-[0002](../../adr/0002-application-stack.md), [0006](../../adr/0006-server-boundary-no-rsc.md), [0007](../../adr/0007-runtime-platform.md), [0010](../../adr/0010-landing-3d-and-media.md), [0011](../../adr/0011-monorepo-and-toolchain.md), [BASELINE v0.2](../../security/BASELINE.md).
+> **2026-12-13 갱신**: 형상관리·CI/CD가 gitlab.com으로 이전(D-021). B3(C3-1~C3-14)의 GitHub Actions 전용 항목은 [HP-020 기술 제약](HP-020-constraints.md)으로 대체된다(보안 원칙은 유지).
 > 이 문서의 각 항목은 Dev가 그대로 따를 수 있는 수준으로 쓴다. 따를 수 없으면 구현하지 말고 사유를 RUNLOG에 남긴 뒤 Architect 확인을 받는다.
 
 ## B2 — HP-002 + HP-003 Legacy 정리 · 모노레포 스캐폴드

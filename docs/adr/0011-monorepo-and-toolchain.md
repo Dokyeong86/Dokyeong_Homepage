@@ -130,7 +130,7 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 | cargo-deny (0.22.3) | `advisories`(RustSec, yanked = deny), `licenses`(허용 목록: MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0, Zlib, CC0-1.0; MPL-2.0은 사유 기록 시 허용; GPL·AGPL·SSPL·BUSL 금지), `bans`(wildcard 버전 금지, 중복 버전 warn), `sources`(crates.io만, git·기타 레지스트리 금지) | SEC-08 |
 | cargo-audit (0.23.0) | RustSec 검사 보조(일 1회 또는 PR) — cargo-deny advisories가 필수 게이트 | SEC-08 |
 | 도구 설치 | CI에서 cargo-deny 등은 버전 고정 설치(`cargo install --locked cargo-deny@0.22.3`) 또는 체크섬 검증 바이너리. SHA 고정 Action을 쓸 때는 Action 내부 도구 버전·다운로드 검증 여부를 확인한다(`EmbarkStudios/cargo-deny-action` v2.1.5는 내부 cargo-deny 0.22.2를 체크섬 없이 다운로드 — REVIEW-RUN03 m6) | SEC-02 |
-| Dependabot | npm·cargo·github-actions 주 1회, 그룹화. 쿨다운 설정은 pnpm `minimumReleaseAge`와 정합(옵션 지원 확인 필요) | SEC-02 |
+| 자동 의존성 갱신 | ~~Dependabot~~(GitHub 시기) → **Renovate**(2026-12-13, D-021): npm·cargo·CI 이미지 digest, 비주요 갱신 1개 MR로 묶음, `minimumReleaseAge: "3 days"`. 설정·실행 방식은 ADR-0013·HP-020 C-14 | SEC-02 |
 | 신규 의존성 | 1.x 이상 우선, 0.x는 어댑터 뒤 + 사유. 최근 12개월 릴리스, 라이선스 허용 목록, 유지보수 주체 확인 | SEC-02, SEC-08 |
 
 ## 7. 결정의 결과
@@ -144,11 +144,12 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 - Node 22 LTS 지원 종료 일자(nodejs.org 릴리스 일정)
 - pnpm 10.28.0에서 `trustPolicy`·`blockExoticSubdeps`·`strictDepBuilds` 설정 인식 여부
 - Dependabot의 pnpm lockfile(v9) 지원·쿨다운 옵션
-- GitHub CodeQL의 Rust 분석 지원 등급(codeql-action v4.39.6 `builtin.json`에 `rust` 존재 — GA·`build-mode: none` 동작은 첫 CI 실행으로 확인)
-- `packageManager`의 `+sha512` 무결성 접미사와 `pnpm/action-setup` v6 호환 여부 — 확인 후 HP-005 전 적용(REVIEW-RUN03 D3)
+- ~~GitHub CodeQL의 Rust 분석 지원 등급~~ — GitLab 이전(D-021)으로 해당 없음. 정적 분석은 ADR-0013 §4(GitLab SAST, Rust는 보완 통제)
+- `packageManager`의 `+sha512` 무결성 접미사 — GitLab CI는 corepack으로 pnpm을 받으므로 접미사 적용 권고(ADR-0013 §3.5). 적용 후 PC·CI 동작 확인
 
 ## 9. 개정 이력
 | 일자 | 내용 |
 |---|---|
 | 2026-12-13 | REVIEW-RUN03 반영(Architect): §4.1 ESLint 10.x 통일·`@next/eslint-plugin-next`로 대체, 스캐폴드 실제 고정 버전 주석, §4.2 `tower`(dev) 추가, §3 release `panic` 정책, §6 `trustPolicyExclude`·도구 설치 검증, §8 갱신. 상태 변경 없음(Proposed 유지) |
+| 2026-12-13 | D-021 반영(Architect): §6 Dependabot → Renovate, §8 CodeQL 항목 종료·`+sha512` 항목 갱신(ADR-0013). 상태 변경 없음 |
 | 2026-12-13 | REVIEW-HP-103a 반영(Architect): §4.1 `yaml`·`@fontsource/*`·`@axe-core/playwright`(dev) 추가, `no-html-link-for-pages` 해제 기록. 상태 변경 없음(Proposed 유지) |
