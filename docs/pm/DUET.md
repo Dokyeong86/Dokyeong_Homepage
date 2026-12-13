@@ -91,7 +91,7 @@
 | ID | 주제 | 필요 시점 | PM 초기 권고(요지) |
 |---|---|---|---|
 | D-006 | 데이터 저장소 — 근거 **AP-006 §2**(D-028) · ⚠ **ADR-0003 Accepted 원칙(PostgreSQL 중심) 개정 → Owner 명시 승인 필요** — ✅ **2026-12-13 Owner 결정 → Resolved 참조** | Phase 2 착수 전 | **Architect 재제안 3**: 서비스별 D1 + 사용자별 Durable Object(SQLite) Ontology + Vectorize(사용자 = namespace) + R2. PostgreSQL은 향후 이전 대상(이벤트 재생 + Hyperdrive). 사용자별 물리 분리로 격리 강화, 추가 고정비 거의 없음. 답변 예: "개정 3 승인" / "보류" |
-| D-007 | IdP — 근거 **AP-006 §4**, 선행 D-003 — ⏳ 미결. D-006이 PostgreSQL로 정해져 IdP 저장소도 PostgreSQL 기준으로 Architect 재조정(HP-028) | Phase 2 착수 전 | **Architect 재제안 3**: 전용 IdP Worker(Better Auth + OAuth provider + Passkey, D1 `idp`), 앱은 표준 OIDC로만 연동. OIDC 적합성은 PoC C2로 확인, 미충족 시 재논의 |
+| D-007 | IdP — 근거 **AP-006 §4**, 선행 D-003 — ⏳ 미결. D-006이 PostgreSQL로 정해져 IdP 저장소도 PostgreSQL 기준으로 Architect 재조정(HP-028) | Phase 2 착수 전 | **Architect 재제안 4**(AP-007 §4): 전용 IdP Worker(Better Auth) + PostgreSQL `idp` DB(Hyperdrive, 캐시 끔), 표준 OIDC로만 연동. OIDC 적합성 PoC C2 실패 시 IdP 컨테이너 예외(ZITADEL) 재상정. 답변 예: "C2 PoC 진행" |
 | D-008 | 첫 3rd-party 커넥터 우선순위 | Phase 3 착수 전 | Google Calendar, GitHub 우선(Restricted scope 회피), Gmail은 앱 심사 요건 확인 후 |
 
 
@@ -106,7 +106,10 @@
 | D-019 | Phase 4 전: 로컬 모드 기기·복구 키 동시 분실 시 복구 불가 정책 수용 여부, 코드 서명 인증서(유료) 승인 시점 (ADR-0009) | Phase 4 착수 전 | — |
 | D-024 | Rust 서비스 실행·데이터 접근 경로 — 근거 **AP-006 §3** · ⚠ **AP-002·ADR-0007 변경 수반** — ✅ **2026-12-13 Owner 결정 → Resolved 참조** | Phase 2 착수 전 | **Architect 재제안 3 — R3**: Workers/Durable Objects = TypeScript 껍데기 + Rust 도메인(Wasm), Containers는 무거운 작업만, 데이터 접근은 Worker 경유 RPC. Rust 단일 도메인 언어 원칙 유지. 대안 R1(Containers 유지) |
 | D-027 | ~~GCP 계정·PoC 예산~~ — **종료 제안**(D-028로 GCP 불필요) | — | Owner 확인 시 Resolved로 이동 |
-| D-029 | 국내 데이터 상주 — 근거 **AP-006 §6** — ⏳ 미결. PostgreSQL 제공자의 서울 리전 여부(HP-028)에 따라 선택지 변동 가능 | Phase 2 공개 전 | Cloudflare 네이티브 저장소는 한국 내 보관을 보장하지 못함(DO·D1 관할 지정은 EU·FedRAMP, `apac-ne`는 최선 노력). (a) APAC 최선 노력 + 국외 보관 고지(법률 검토 후) / (b) 국내 상주 필수 → 개인 데이터만 국내 PostgreSQL(Hyperdrive). **Architect 권고 (a) + 법률 확인 — 법률 판단은 확인 필요** |
+| D-029 | 국내 데이터 상주 — 근거 **AP-006 §6** — ⏳ 미결. PostgreSQL 제공자의 서울 리전 여부(HP-028)에 따라 선택지 변동 가능 | Phase 2 공개 전 | **Architect 재제안 (a′)**(AP-007 §5): 저장 원본은 서울 PostgreSQL, 엣지 처리·큐·R2는 규칙(캐시 끔, 큐에 ID만, R2 암호화)으로 최소화 + 처리방침 고지. 엣지 처리·암호화 국외 저장의 국외 이전 해당 여부는 **법률 확인 필요**. 답변 예: "(a′), 법률 검토 요청" |
+| D-030 | 관리형 PostgreSQL 허용 범위 — 근거 AP-007 §6 | D-006 후속 | Hyperdrive 연동 관리형 PostgreSQL 후보는 하부가 GCP(PlanetScale 서울) 또는 AWS(Supabase 서울). D-026·D-028을 "우리 AWS/GCP 계정을 직접 운영하지 않음"으로 해석해 **관리형 SaaS는 허용**할지. Architect 권고: 허용. 답변 예: "허용" / "국내 CSP만" |
+| D-031 | D-006 후속 — PostgreSQL 제공자 — 근거 AP-007 §2 | Phase 2 착수 전 | **Architect 권고**: PlanetScale Postgres 서울(Cloudflare 계정에서 생성·청구), 클러스터 2개(main·vault), 약 US$10/월 + 사용량. PoC D1 게이트(서울 beta·저장 암호화·verify-full·PITR·pgvector) 실패 시 Supabase 서울. 답변 예: "PlanetScale PoC" / "Supabase로" |
+| D-006-확인 | Owner 원문 "posture 사용"을 **PostgreSQL**로 해석해 기록함 — 확정 확인 요청 | 즉시(가벼운 확인) | 이의 없으면 확정 |
 | D-020-4 | 클라우드 세션용 GitLab 자격 증명 — 근거 ADR-0005 §4.1 | GitLab 이전 후, 클라우드 세션 push 시작 전 | gitlab.com Free는 Project Access Token 불가 → **클라우드 세션용 봇 계정** 권고(외부 계정 생성 = Owner 결정, 정지 조건 해당) |
 
 ### Queued 추가 (2026-12-13, PM — Run #3 검수)
