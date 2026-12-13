@@ -23,9 +23,9 @@ export interface CssResult {
   skipped: string[];
 }
 
-type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
-interface TokenEntry {
+export interface TokenEntry {
   value: Json;
   type: string | undefined;
   unit: string | undefined;
@@ -34,9 +34,9 @@ interface TokenEntry {
 const PREFIX = "--dk-";
 const UNIT_EXTENSION = "com.dokyeong.unit";
 const DEFAULT_THEME = "instrument";
-const NAME_SEGMENT = /^[A-Za-z0-9_-]+$/;
+export const NAME_SEGMENT = /^[A-Za-z0-9_-]+$/;
 // Characters that could terminate a declaration/rule or open markup are refused (CSS injection guard).
-const UNSAFE_VALUE = /[;{}<>\\]|\/\*|\*\//;
+export const UNSAFE_VALUE = /[;{}<>\\]|\/\*|\*\//;
 const ALIAS = /^\{([A-Za-z0-9_.-]+)\}$/;
 
 function isObject(value: Json | undefined): value is { [key: string]: Json } {
@@ -47,12 +47,12 @@ function kebab(segment: string): string {
   return segment.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 }
 
-function varName(segments: readonly string[]): string {
+export function varName(segments: readonly string[]): string {
   return `${PREFIX}${segments.map(kebab).join("-")}`;
 }
 
 /** Flattens the token tree into path -> entry, applying DTCG $type / unit-extension inheritance. */
-function flatten(tree: Json): Map<string, TokenEntry> {
+export function flatten(tree: Json): Map<string, TokenEntry> {
   const out = new Map<string, TokenEntry>();
   const walk = (node: Json, path: string[], type?: string, unit?: string): void => {
     if (!isObject(node)) return;
@@ -73,7 +73,7 @@ function flatten(tree: Json): Map<string, TokenEntry> {
 }
 
 /** Global (non-theme) variable name for a token path, or undefined if it is not emitted globally. */
-function globalName(path: string): string | undefined {
+export function globalName(path: string): string | undefined {
   const [root, ...rest] = path.split(".");
   if (root === "primitive" && rest.length >= 2 && rest[0] !== "color") return varName(rest);
   if (root === "typography" && rest.length === 2) return varName(["type", ...rest]);
@@ -105,7 +105,7 @@ function formatFontName(name: string): string {
   return /^[A-Za-z-][A-Za-z0-9-]*$/.test(name) ? name : `"${name.replace(/"/g, "")}"`;
 }
 
-class Formatter {
+export class Formatter {
   private readonly tokens: Map<string, TokenEntry>;
 
   constructor(tokens: Map<string, TokenEntry>) {
