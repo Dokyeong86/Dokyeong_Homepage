@@ -68,15 +68,15 @@ gitlab.com Free는 보호 환경·승인 규칙(Premium)이 없어서, "에이�
 | Cloudflare 자격 증명 | 에이전트 환경에 없음. 배포 토큰은 GitLab CI 변수에만(ADR-0013 §6) | SEC-01 |
 | 별도 봇 계정 | 지금은 쓰지 않음(D-020-4 권고 유지). 도입하면 Free 사용자 수 한도·새 계정 생성 → Duet 결정 | 외부 계정 생성은 정지 조건 |
 
-### 4.1 클라우드 세션(PO·Architect·Design) 자격 증명 (Proposed — D-023 후속, Architect 2026-12-13)
+### 4.1 클라우드 세션(PO·Architect·Design·Dev) 자격 증명 (**Accepted — D-020-4**, 2026-12-13 / 대안 행은 기록용)
 D-023으로 PC 밖(클라우드 Claude Code 세션)에서도 에이전트가 push한다. 위 표는 PC·Dev Container 기준이라 아래를 추가한다.
 
 | 항목 | 사실 / 권고 | 근거 |
 |---|---|---|
 | GitLab 토큰 종류 | **Project Access Token은 GitLab.com에서 Premium 이상**(Free 불가) → 프로젝트 한정 토큰을 쓸 수 없다. Personal Access Token은 Free이나 **해당 계정의 모든 프로젝트**에 효력 | GitLab 문서 원본 `user/project/settings/project_access_tokens.md`, `user/profile/personal_access_tokens.md`(2026-12-13) |
-| 권고: 클라우드 세션용 계정 | **별도 봇 계정**(이 프로젝트에만 Developer 역할) + 그 계정의 PAT(`read_repository`·`write_repository`, 만료 ≤ 30일). Owner PAT를 클라우드에 두면 Owner의 다른 GitLab 프로젝트까지 쓰기 권한이 노출된다 | D-020-4 재검토 — 외부 계정 생성이므로 **Owner 결정**(정지 조건) |
-| 대안(봇 계정 미도입 시) | Owner PAT(`api` 제외, 만료 ≤ 30일)를 쓰되, 이 저장소 전용 클라우드 환경에만 저장하고 Owner의 다른 GitLab 프로젝트에도 `main` 보호(push = No one)를 적용 | 노출 범위 축소 |
-| 토큰 보관 | Claude Code 클라우드 환경의 **네트워크 시크릿**(프록시가 `gitlab.com` 요청에 주입, 세션은 값을 보지 못함). 저장소·환경 변수·채팅에 값 기록 금지. 이 환경을 다른 저장소 세션과 공유하지 않는다 | SEC-01 |
+| **결정: 클라우드 세션용 계정** | **별도 봇 계정**(이 프로젝트에만 Developer 역할) + 그 계정의 PAT(`read_repository`·`write_repository`, 만료 ≤ 30일). Owner PAT를 클라우드에 두지 않는다(Owner의 다른 GitLab 프로젝트 노출 방지). Owner 절차: `docs/dev/GITLAB-MIGRATION.md` §13 | **Owner 결정 D-020-4(A안), 2026-12-13** |
+| (기록) 대안 — 채택 안 함 | Owner PAT(`api` 제외, 만료 ≤ 30일)를 쓰되, 이 저장소 전용 클라우드 환경에만 저장하고 Owner의 다른 GitLab 프로젝트에도 `main` 보호(push = No one)를 적용 | 노출 범위 축소 |
+| 토큰 보관 | Claude Code 클라우드 환경의 **네트워크 시크릿**(프록시가 `gitlab.com` 요청에 주입, 세션은 값을 보지 못함). 저장소·환경 변수·채팅에 값 기록 금지. **이 저장소 전용 클라우드 환경**에 등록하고 다른 저장소 세션과 공유하지 않는다(현재 Default 환경은 모든 저장소 공용 → 봇 토큰 등록 전 전용 환경 생성) | SEC-01 |
 | `main` 보호 | GitLab `main`: Allowed to push = No one(ADR-0013 §7) → 어떤 토큰으로도 직접 push 불가. 역할 브랜치 반영은 MR로만 | SEC-04 |
 | GitHub(이전 완료 전 과도기) | 클라우드 세션은 Claude GitHub App 권한으로 이 저장소에 push한다. **GitHub `main` 브랜치 보호(D-020-1)가 아직 미설정이면 기술적으로 `main` push가 가능** → D-020-1을 지금 설정하거나, GitLab 이전 직후 GitHub 저장소를 보관(archive, 읽기 전용) 처리(ADR-0001 §3) | 2026-12-13 GitHub API 확인: `main` `protected=false`, ruleset 0개 → 서버 측 강제 없음 |
 | Cloudflare·AWS 자격 증명 | 클라우드 세션에 두지 않는다(PC와 동일) | ADR-0013 §6 |
@@ -109,3 +109,4 @@ D-023으로 PC 밖(클라우드 Claude Code 세션)에서도 에이전트가 pus
 | 2026-12-13 | **개정 1 (Architect, D-021·D-021c)**: 실행 위치를 Owner PC Claude Code로 한정(클라우드 예약·GitLab CI 실행 배제), PR → MR로 통제 재정의, 에이전트 자격 증명 범위(§4), Duet 채널 = DUET.md + GitLab MR·Issue |
 | 2026-12-13 | **개정 2 (PO 세션, Owner 결정 D-023)**: 실행 위치를 역할별로 분리 — Dev = Owner PC, PM/Orchestrator·Architect·Design = 각각 클라우드 Claude Code 세션(Architect `arch/session-intake`, Design `design/…`). 역할 브랜치 → PO 브랜치 반영은 PO 세션 결정, main 머지·운영 배포는 Owner만. D-021c 중 "GitLab CI에서 에이전트 실행 금지"는 유지, "PC 전용"은 대체. §4 자격 증명 범위는 클라우드 세션 기준 재검토 필요(Architect) |
 | 2026-12-13 | §4.1 신설(Architect): 클라우드 세션 자격 증명 — Project Access Token Free 불가(원문 확인), 봇 계정 권고(D-020-4 재검토), 네트워크 시크릿 보관, GitHub 과도기 `main` 보호. 상태 변경 없음(§4 Proposed) |
+| 2026-12-13 | §4.1 Accepted(Owner 결정 D-020-4 A안 — 봇 계정·Developer·PAT read/write_repository·만료 ≤ 30일·네트워크 시크릿), 전용 클라우드 환경 요건 명시. Dev 실행 위치는 D-034(미결) |

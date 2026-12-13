@@ -1,6 +1,6 @@
 # ADR-0012 Ontology 코어: UUIDv7 · HLC · 상태 기반 CRDT 의미론 · 간선 집합 병합
 
-- 상태: **Proposed** — 전체(Owner 승인 전). 원칙 근거인 ADR-0003 §3.1(전역 ID·이벤트 기반·Provenance 필수)은 Accepted
+- 상태: **Accepted** — 결론 표(UUIDv7·HLC·집합 기반 접기·사용자 교정 우선·단일 소유자 그래프·의존성 제한·서버에서 전체 그래프 비적재)(Owner 결정 **D-033**, 2026-12-13) / **Proposed** — 매칭 가중치·임계값 기본값, schema.org 정렬 3종(`Project`·`Task`·`Topic`), 압축 시점
 - 일자: 2026-12-13
 - 결정자: Owner (Architect 초안, PM 리뷰)
 - 관련 Duet: D-001d(L1 하이브리드), D-001e·D-001f(AP-002 §3.1 데이터 모델 고정)
@@ -48,6 +48,7 @@ ADR-0003 §3.2·§4는 세부 설계를 Proposed로 남겼다. L1 하이브리�
 |---|---|
 | 2026-12-13 | 신규 Proposed(Architect, RUN-05 B1). ADR-0013 §0의 "0012 예약" 사용 |
 | 2026-12-13 | REVIEW-HP-022 반영: 구현(HP-022)으로 핵심 불변식 검증, 매칭 총점·병합 비활성 규칙 개정(AP-003), 서버 실행 행 추가. **Owner 승인 요청 준비됨** — 승인 범위: 결론 표(매칭 정책 기본값·schema.org 정렬·압축 시점은 Proposed 유지) |
+| 2026-12-13 | **Owner 승인(D-033)**: 결론 표 Accepted. 매칭 기본값·schema.org 정렬 3종·압축 시점은 Proposed 유지. 구현 근거: HP-022·HP-033(속성 테스트, PG 차분 시험 P-D1~P-D5) |
 
 ## 출처
 - crates.io API(2026-12-13 조회): proptest 1.12.0(2026-10-10, MIT OR Apache-2.0, MSRV 1.88), uuid 1.29.3, serde_json 1.0.157
