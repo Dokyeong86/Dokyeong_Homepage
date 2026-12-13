@@ -30,18 +30,36 @@
 │  ├─ domain-core/         공유 커널: UserId·UserScope newtype, 공통 오류 (플랫폼 비의존)
 │  ├─ domain-<context>/    바운디드 컨텍스트별 도메인 로직 (예: domain-identity)
 │  ├─ ports/               플랫폼 비의존 포트 trait (Queue, KeyProvider, Clock, 저장소 trait)
-│  ├─ ontology-core/       (Phase 4) 서버·데스크톱·WASM 공용 — ADR-0009
+│  ├─ ontology-core/       서버·데스크톱·WASM 공용 — ADR-0009·ADR-0012
+│  ├─ <ctx>-wasm/          (R3, D-024) Wasm 어댑터 crate: 도메인 crate를 wasm-bindgen 경계로 노출 (예: ontology-wasm) — §2.1
 │  ├─ contracts/           (Phase 2) Protobuf 생성 Rust 코드 — ADR-0008
 │  └─ adapter-<tech>/      어댑터 (예: adapter-postgres, adapter-http, adapter-rpc, adapter-cf-queues, adapter-aws-kms)
+├─ workers/                (R3, D-024) 내부 서비스 Worker·Durable Object = TS 껍데기 `@dokyeong/worker-<name>` — §2.1
+│  └─ <name>/              바인딩(Hyperdrive·Queues·Secrets Store)·RPC·트랜잭션, 도메인 로직은 `crates/*-wasm` 호출
 ├─ services/
-│  └─ <name>/              서비스 바이너리 패키지 `svc-<name>` (예: services/identity → svc-identity)
+│  └─ <name>/              네이티브 서비스 바이너리 `svc-<name>` — R3 이후 Containers(무거운 작업) 전용
 ├─ proto/                  (Phase 2) dokyeong/<service>/v1/*.proto, buf.yaml
 ├─ docs/
 ├─ Cargo.toml  Cargo.lock  rust-toolchain.toml  deny.toml
 └─ package.json  pnpm-workspace.yaml  pnpm-lock.yaml  .npmrc  tsconfig.base.json
 ```
 
-의존 방향(위반 시 리뷰 반려): `services/*` → `adapter-*` → `ports` → `domain-*`(→ `domain-core`). `domain-*`·`ports`·`ontology-core`는 `adapter-*`·`services/*`에 의존하지 않는다. TS 쪽은 `apps/*` → `packages/*`, `packages/*`는 `apps/*`에 의존하지 않는다.
+의존 방향(위반 시 리뷰 반려): `services/*` → `adapter-*` → `ports` → `domain-*`(→ `domain-core`). `domain-*`·`ports`·`ontology-core`는 `adapter-*`·`services/*`·`*-wasm`에 의존하지 않는다. TS 쪽은 `apps/*` → `packages/*`, `packages/*`는 `apps/*`에 의존하지 않는다. R3: `workers/*` → `packages/*` + `crates/*-wasm` 빌드 산출물, `crates/*-wasm` → `domain-*`·`ontology-core`·`ports`.
+
+### 2.1 R3 배치 규칙 — TS 껍데기 + Rust Wasm (Proposed — D-024 승인에 따른 세부, 2026-12-13)
+
+| 항목 | 규칙 |
+|---|---|
+| 책임 분리 | **TS 껍데기(`workers/*`)**: 바인딩(Hyperdrive·Queues·Secrets Store·service binding), RPC 진입, 트랜잭션 경계, 인증 컨텍스트(검증된 토큰 → `OwnerId`) 전달. **업무 규칙·검증·상태 전이는 Rust(`crates/*-wasm` 경유)에만** — TS에 도메인 로직을 복제하지 않는다 |
+| Wasm 어댑터 crate | `crates/<ctx>-wasm`: `crate-type = ["cdylib", "rlib"]`, 의존 = 해당 도메인 crate + `wasm-bindgen` + (경계 직렬화용) `serde_json`. **I/O·시계·난수 없음** — 시각·ID는 TS가 인자로 전달(AP-003 §1 포트 원칙) |
+| 경계 형태 | 거친 단위 API(예: `apply_batch(events_json) -> result_json`) — 호출 횟수를 줄여 직렬화 비용 최소화. 오류는 구조화된 JSON(코드·메시지), panic은 경계에서 오류로 변환(`panic = "unwind"` 유지 시 wasm에서는 abort — 경계 함수는 `Result` 반환으로 panic 경로를 두지 않는다) |
+| 빌드 | `cargo build -p <ctx>-wasm --target wasm32-unknown-unknown --release --locked` → `wasm-bindgen`(CLI 버전 = crate 버전 **정확히 일치**) → (선택) `wasm-opt`. `--target` 값(`web`/`bundler`)은 PoC C1′에서 wrangler 번들링과 함께 확정 |
+| 산출물 | `workers/<name>/generated/`(git 제외), CI에서만 생성. 커밋 금지 |
+| CI | `rust` job에 `rustup target add wasm32-unknown-unknown` + `*-wasm` 및 그것이 의존하는 도메인 crate의 wasm32 빌드(AP-003 AC-O-01, REVIEW-HP-020 n2). `ts` job은 생성물 빌드 후 `workers/*` typecheck·test |
+| 크기 | Worker 스크립트 크기 한도(**확인 필요**) 대비 wasm 크기를 PoC C1′에서 측정·기록 |
+| PG 드라이버(TS) | Hyperdrive 호환 드라이버 1개로 통일(`pg` 또는 `postgres` — Phase 2 브리프에서 결정, Cloudflare 권장 확인 필요). SQL은 저장소 어댑터 모듈에만, `SET LOCAL app.user_id`는 트랜잭션 헬퍼가 강제(ADR-0003 §10) |
+| pnpm | 루트 `pnpm-workspace.yaml`에 `workers/*` 추가(Dev 작업) |
+
 
 ## 3. 명명·버전 고정 (Proposed — 값은 2026-12-12 개발 환경 가용 버전 기준, PM 브리프 RUN-03 AC3)
 
@@ -106,10 +124,13 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 | (Phase 2) rustls / aws-lc-rs | 0.23.49 / 1.20.0 | 1.71 | Apache-2.0 OR ISC OR MIT / ISC AND (Apache-2.0 OR ISC) | 어댑터만 |
 | (Phase 2) connectrpc 또는 tonic | 0.10.0 / 0.14.10 | 1.88 | Apache-2.0 / MIT | `adapter-rpc`만(ADR-0008) |
 | (Phase 2) opentelemetry | 0.33.1 | 1.75 | Apache-2.0 | 서비스·어댑터 |
+| (R3) wasm-bindgen | 0.2.130(2026-10-30) | 1.81 | MIT OR Apache-2.0 | `crates/*-wasm`만 — 조회 2026-12-13 crates.io |
+| (R3 도구) wasm-bindgen-cli | 0.2.130 | — | MIT OR Apache-2.0 | CI·PC 빌드 도구 — **crate 버전과 정확히 일치**, `cargo install --locked --version` |
+| (R3 도구, 선택) binaryen(`wasm-opt`) | 132.0.0(npm, 2026-08-13) | — | Apache-2.0(확인 필요) | 크기 최적화 필요 시에만 |
 
 ## 5. 도메인 crate 금지 의존성 (Proposed — CI 검사)
 
-대상: `crates/domain-*`, `crates/ports`, `crates/ontology-core`. 검사: `cargo tree -p <crate> -e normal --prefix none` 출력에 아래 이름이 있으면 실패.
+대상: `crates/domain-*`, `crates/ports`, `crates/ontology-core`(**`crates/*-wasm`은 어댑터이므로 대상 아님** — 대신 `domain-*`가 `wasm-bindgen`을 끌어오지 않는지 이 검사로 보장). 검사: `cargo tree -p <crate> -e normal --prefix none` 출력에 아래 이름이 있으면 실패.
 
 | 분류 | 금지 crate |
 |---|---|
@@ -153,3 +174,4 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 | 2026-12-13 | REVIEW-RUN03 반영(Architect): §4.1 ESLint 10.x 통일·`@next/eslint-plugin-next`로 대체, 스캐폴드 실제 고정 버전 주석, §4.2 `tower`(dev) 추가, §3 release `panic` 정책, §6 `trustPolicyExclude`·도구 설치 검증, §8 갱신. 상태 변경 없음(Proposed 유지) |
 | 2026-12-13 | D-021 반영(Architect): §6 Dependabot → Renovate, §8 CodeQL 항목 종료·`+sha512` 항목 갱신(ADR-0013). 상태 변경 없음 |
 | 2026-12-13 | REVIEW-HP-103a 반영(Architect): §4.1 `yaml`·`@fontsource/*`·`@axe-core/playwright`(dev) 추가, `no-html-link-for-pages` 해제 기록. 상태 변경 없음(Proposed 유지) |
+| 2026-12-13 | D-024 R3 반영(Architect, HP-030): §2 디렉터리(`workers/*`, `crates/*-wasm`)·의존 방향, §2.1 R3 배치 규칙 신설, §4.2 wasm-bindgen·도구 추가, §5 대상 설명. 상태 변경 없음(Proposed) |

@@ -1,6 +1,6 @@
 # Security Baseline
 
-> 상태: Draft v0.3 (2026-12-13, D-021 GitLab 이전 — Architect; v0.2.1 = REVIEW-HP-103a SEC-05 보강, v0.2 = 2026-12-12 HP-011 개정). 각 통제는 ID로 참조한다(작업 브리프·PR의 "보안 체크"). Phase 열은 늦어도 해당 Phase 종료 시점까지 충족해야 함을 뜻한다.
+> 상태: Draft v0.4 (2026-12-13, D-006·D-018·D-024 반영 — Architect, HP-030; v0.3 = D-021 GitLab 이전; v0.2.1 = REVIEW-HP-103a SEC-05 보강, v0.2 = 2026-12-12 HP-011 개정). 각 통제는 ID로 참조한다(작업 브리프·PR의 "보안 체크"). Phase 열은 늦어도 해당 Phase 종료 시점까지 충족해야 함을 뜻한다.
 > ID 규칙: 기존 ID는 번호를 바꾸지 않는다. 문구가 개정된 통제는 "(v0.x 개정)"으로 표시하고, 신규 통제는 "(v0.x 신규)"로 표시한다. 폐기 시 행을 지우지 않고 "폐기"로 표시한다.
 > 근거 아키텍처: [OVERVIEW](../architecture/OVERVIEW.md), ADR-0001~0011, [ADR-0013](../adr/0013-cicd-gitlab-cloudflare.md)(CI/CD).
 
@@ -9,7 +9,7 @@
 | 자산 | 위협 (STRIDE 요약) | 영향 |
 |---|---|---|
 | 3rd-party OAuth 토큰 | 탈취(I), 오남용(E) | 사용자 외부 계정 전체 노출 — 최고 |
-| KMS KEK·DEK (v0.2 신규) | 키 오남용(E), 유출(I) | 전 토큰 복호화 가능 — 최고 |
+| KEK·DEK (v0.2 신규, v0.4 개정: KEK 위치 = Cloudflare Secrets Store — HSM 아님) | 키 오남용(E), 유출(I) | 전 토큰 복호화 가능 — 최고 |
 | 사용자 Ontology·원본 데이터 | 테넌트 간 노출(I), 변조(T) | 개인정보 유출 |
 | 세션·계정 | 탈취(S), CSRF(T) | 계정 탈취 |
 | 내부 서비스 자격 증명(서비스 토큰 서명 키, DB 계정) (v0.2 신규) | 사칭(S), 권한 상승(E) | 서비스 경계 무력화 |
@@ -43,11 +43,11 @@
 | SEC-18 | **서비스별 DB 최소 권한** (v0.2 신규): 서비스별 DB·계정, 런타임 계정(DML)과 마이그레이션 계정(DDL) 분리, 타 서비스 DB 접근 권한 없음, `BYPASSRLS`·슈퍼유저 사용 금지 | 2 |
 | SEC-19 | **컨테이너 이미지** (v0.2 신규): 최소 베이스(distroless 등)·non-root·읽기 전용 루트 FS, CI 전용 빌드, SBOM 생성, 이미지 취약점 스캔(Critical/High 차단), 이미지 서명 및 배포 시 검증(지원 여부 확인 필요 — ADR-0007 §2.3) | 2 |
 | SEC-20 | 테넌트 격리: 모든 데이터 접근 `userId` 스코프 강제(저장소 포트의 `UserScope` 필수 인자), 서비스별 데이터 소유(ADR-0003) (v0.2 개정: 강제 수단 명시) | 3 |
-| SEC-21 | 3rd-party 토큰 봉투 암호화(연결별 DEK AES-256-GCM + **KMS 보관 KEK**, AAD 바인딩, KEK 회전 절차), 브라우저 미노출 (v0.2 개정: KEK 위치를 KMS로 — ADR-0004) | 3 |
+| SEC-21 | 3rd-party 토큰 봉투 암호화(연결별 DEK AES-256-GCM + KEK, AAD 바인딩, KEK 회전 절차), 브라우저 미노출. **KEK = Cloudflare Secrets Store(GA 전 vault Worker 전용 Secret) + 분할 키(HKDF), vault Worker가 WebCrypto `extractable=false`로만 사용, 바인딩은 vault Worker에만, vault 배포는 별도 수동 job·per-Worker 토큰.** 외부 KMS(HSM) 전환 트리거: restricted scope 커넥터 도입(전환 전 도입 금지)·기업 고객 요구·사용자 1만 명 (v0.2 개정: KMS / **v0.4 개정: D-018 — ADR-0004 §1 개정 3**) | 3 |
 | SEC-22 | 최소 scope·읽기 전용 기본, 연결 화면에 scope·저장 데이터·해제 방법 표시 | 3 |
 | SEC-23 | **token-vault 격리** (v0.2 신규): 단독 컨테이너, 별도 DB 클러스터·계정, OAuth 코드 교환·refresh는 vault 내부에서만, refresh token은 vault 밖으로 반출 금지, 호출 주체 허용 목록(SEC-16 `sub`) + `user_id` 일치 검사, 복호화 DEK 메모리 캐시 ≤ 5분·소거 | 3 |
 | SEC-24 | **KMS 키 관리** (v0.2 신규): HSM 기반 KEK, 키 정책상 Decrypt 권한은 token-vault 주체만, 자동 회전 + DEK 재래핑 절차, KMS 사용 감사 로그·이상 사용 알림. 장기 자격 증명 사용 시 단일 키 최소 권한 + 90일 회전(ADR-0004 §3.2) | 3 |
-| SEC-25 | **DB 계층 테넌트 격리** (v0.2 신규): 사용자 데이터 테이블 RLS `FORCE` + 트랜잭션별 `SET LOCAL app.user_id`, 런타임 계정은 테이블 비소유. SEC-20의 이중 방어 | 3 |
+| SEC-25 | **DB 계층 테넌트 격리** (v0.2 신규, v0.4 개정): 사용자 데이터 테이블 RLS `FORCE` + 트랜잭션별 `SET LOCAL app.user_id`, 런타임 계정은 테이블 비소유. SEC-20의 이중 방어. **Hyperdrive(트랜잭션 풀링) 경유이므로 `SET LOCAL`은 반드시 트랜잭션 안에서, 세션 수준 `SET`·세션 변수 의존 금지** — 트랜잭션 헬퍼로 강제하고 교차 사용자 누수 0 통합 테스트 — ADR-0003 §10 | 3 |
 | SEC-30 | 비서 도구 기본 읽기 전용, 쓰기 작업은 사용자 명시 확인 | 4 |
 | SEC-31 | 3rd-party 콘텐츠를 LLM 지시와 분리(데이터 경계 표기), 외부 URL 호출 도구 제한 | 4 |
 | SEC-32 | 사용자 데이터 모델 학습 미사용 원칙 명시(관련 3rd-party 정책 준수 — 현행 조항 확인 필요) | 4 |
@@ -57,6 +57,7 @@
 | SEC-41 | **생성 에셋 출처·라벨링** (v0.2 신규): 에이전트·자체 생성 렌더/이미지는 출처 기록부(`docs/design/assets/PROVENANCE.md`: 생성 방식·시드·도구 버전·외부 입력 유무)에 등록, 화면에 "AI 에이전트 캐릭터"·"자체 생성 이미지/오마주" 등 표기, 실존 인물(Owner 제외)·상업 캐릭터·기업 로고 모사 금지, 권리 판단은 단정하지 않고 "확인 필요" 표기(ADR-0010 §6) | 1 |
 | SEC-42 | **웹 계층 경계** (v0.2 신규): `"use server"` 0건(CI 검사), `apps/web`에 DB 드라이버·KMS SDK·토큰 라이브러리 의존성과 DB URL·client secret 환경 변수 금지(ADR-0006 §3) | 1 |
 | SEC-43 | **CI/CD 배포 경로** (v0.3 신규): (1) 배포는 GitLab CI job의 wrangler로만 — Workers Builds 등 다른 배포 경로 금지, (2) Cloudflare 토큰은 per-Worker Editor로 범위 제한, 운영·미리보기 토큰 분리(미리보기 토큰은 운영 Worker 권한 없음), 90일 회전, (3) 배포·롤백 job은 GitLab 호스팅 runner 전용(태그 고정), (4) PC 등 프로젝트 runner는 MR 파이프라인의 비배포 job만, Docker executor 비특권·호스트 마운트 금지, (5) `include: remote` 금지, 다른 프로젝트 include는 커밋 SHA 고정, (6) GitLab CI에서 LLM 에이전트 실행 금지·LLM API 키 미보관(D-021c) — ADR-0013 §3.5·§6·§8.3 | 0 |
+| SEC-44 | **Cloudflare 데이터 경로** (v0.4 신규, D-006·D-024): (1) PG 접근은 Worker의 Hyperdrive 바인딩만 — 서비스(DB 계정)별 구성, 바인딩은 소유 Worker에만, (2) 사용자 데이터·인증·vault 구성은 **Hyperdrive 쿼리 캐시 끔**, (3) TLS `verify-full`(+제공자 지원 시 mTLS·Hyperdrive IP 대역 제한), (4) Containers는 DB 직접 연결 금지 — outbound Worker → 소유 서비스 RPC, (5) Queues 메시지 본문에 개인정보 금지(ID만), (6) R2 사용자 객체는 사용자 DEK 암호화 — ADR-0003 §10, AP-007 §2.2·§5 | 2 |
 
 ## 3. 에이전트 운영 보안
 - 에이전트는 시크릿 값을 열람·출력·커밋하지 않는다. 값 등록은 Owner가 직접 수행.
