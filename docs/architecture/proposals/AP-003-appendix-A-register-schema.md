@@ -195,7 +195,7 @@ SELECT pg_advisory_xact_lock(hashtextextended($u::text, 0));
 | P-D3 | 동시성: 같은 사용자 이벤트를 2~4개 병렬 트랜잭션으로 적용 → P-D1과 같은 결과 |
 | P-D4 | 충돌 중복: 같은 `event_id`·다른 내용 → 두 번째 트랜잭션 롤백, 상태 불변 |
 | P-D5 | RLS: 다른 `app.user_id`로는 0행(교차 사용자 누수 0) |
-| 실행 환경 | CI: Node 테스트에서 Wasm 빌드 + 내장 PG(PGlite 등 — 버전·RLS·행 비교 지원 **확인 필요**) 또는 Postgres 컨테이너(CI 분 소모 — ADR-0013 §8). PoC C1′: 실제 제공자(D-031) + Hyperdrive |
+| 실행 환경 | **결정(2026-12-13, Architect): 선택지 (a)** — Rust 통합 시험 전용 crate `crates/ontology-pgdiff`(`publish = false`, 라이브러리 소비자 없음, `tests/`만) + dev 의존성 `tokio-postgres` 0.7.19(2026-12-03, MIT OR Apache-2.0, MSRV 1.85)·workspace `tokio` + **PostgreSQL 17 서비스 컨테이너(digest 고정)**. 근거: P-D3(병렬 트랜잭션) 가능, 운영과 같은 PG 17(PGlite는 PG 19·단일 연결), proptest 축소 그대로, wasm-bindgen 도입은 C1′까지 보류. 도메인 crate 제한: `ontology-core`의 의존성은 변하지 않음(새 crate에만 추가, `check-domain-deps.sh` 대상 아님). CI: 별도 job `rust:pgdiff`(check stage, `saas-linux-small-amd64`, timeout 15m, `PROPTEST_CASES=64`), 규칙 = WEB · (MR·MAIN) + `changes`: `crates/ontology-core/**/*`, `crates/ontology-pgdiff/**/*`, `crates/domain-core/**/*`, `Cargo.lock`, `.gitlab-ci.yml` — `rust` job에 합치지 않음(서비스 컨테이너 분 절약, D-022). `check-ci-policy.ts` job 목록·이미지 digest 규칙에 추가. cargo-deny·3일 규칙은 기존 게이트로 검사. TS 드라이버 경로는 C1′(실제 Hyperdrive)에서 따로 검증 |
 
 ## 7. 확인 필요
 - PGlite(또는 대안)의 RLS·`ON CONFLICT … WHERE`·행 비교 지원, CI 시간
@@ -207,3 +207,4 @@ SELECT pg_advisory_xact_lock(hashtextextended($u::text, 0));
 |---|---|
 | 2026-12-13 | 신규(Architect, HP-033 ③ 요청) |
 | 2026-12-13 | POC-G1A 반영: RLS 정책 함수 `app.current_user_id()`, `relation_add` INCLUDE 인덱스 |
+| 2026-12-13 | §6 차분 시험 하네스 결정: (a) Rust `crates/ontology-pgdiff` + tokio-postgres + PG17 서비스 컨테이너, 별도 CI job |

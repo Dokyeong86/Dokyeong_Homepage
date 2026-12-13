@@ -124,6 +124,7 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 | (Phase 2) rustls / aws-lc-rs | 0.23.49 / 1.20.0 | 1.71 | Apache-2.0 OR ISC OR MIT / ISC AND (Apache-2.0 OR ISC) | 어댑터만 |
 | (Phase 2) connectrpc 또는 tonic | 0.10.0 / 0.14.10 | 1.88 | Apache-2.0 / MIT | `adapter-rpc`만(ADR-0008) |
 | (Phase 2) opentelemetry | 0.33.1 | 1.75 | Apache-2.0 | 서비스·어댑터 |
+| (시험) tokio-postgres | 0.7.19(2026-12-03) | 1.85 | MIT OR Apache-2.0 | **`crates/ontology-pgdiff` dev 전용**(PG 차분 시험, AP-003 부록 A §6). 운영 코드 사용 금지 — 조회 2026-12-13 crates.io |
 | (R3) wasm-bindgen | 0.2.130(2026-10-30) | 1.81 | MIT OR Apache-2.0 | `crates/*-wasm`만 — 조회 2026-12-13 crates.io |
 | (R3 도구) wasm-bindgen-cli | 0.2.130 | — | MIT OR Apache-2.0 | CI·PC 빌드 도구 — **crate 버전과 정확히 일치**, `cargo install --locked --version` |
 | (R3 도구, 선택) binaryen(`wasm-opt`) | 132.0.0(npm, 2026-08-13) | — | Apache-2.0(확인 필요) | 크기 최적화 필요 시에만 |
