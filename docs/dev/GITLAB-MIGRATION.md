@@ -215,3 +215,20 @@ git status            # "Your branch is up to date with 'origin/main'"
 5. **주간 점검(선택)**: Build → Pipeline schedules → main, 주 1회, 변수 `SCHEDULE_KIND=weekly-audit`(`audit:weekly`·`audit:weekly:npm`만 실행, 회당 약 2.5분). 기본은 꺼 둠(ADR-0013 §8.2 #5).
 6. **Renovate 실행 방식 결정**(Mend 호스팅 앱 / CI 예약 / PC 실행 — 외부 서비스·새 토큰이 필요하면 정지 조건 → DUET). 설정은 `renovate.json5`.
 7. **롤백**: (1) main 파이프라인의 수동 `rollback:production`(필요하면 `ROLLBACK_VERSION_ID` 입력), (2) CI 불가·분 소진 시 Cloudflare 대시보드 Workers → `dokyeong-web` → Deployments에서 이전 버전으로, 또는 PC에서 Owner 본인 로그인 `pnpm --filter @dokyeong/web exec wrangler rollback --env="" --message "<사유>"`. 에이전트는 수행하지 않는다(ADR-0013 §9).
+
+## 13. 클라우드 세션용 봇 계정 (D-020-4 A안, ADR-0005 §4.1)
+
+가져오기(§2) 이후 클라우드 Claude Code 세션(PO·Architect·Design·Dev)이 GitLab에 역할 브랜치를 push하기 위한 계정이다. **모든 단계는 Owner가 직접** 한다(외부 계정 생성·권한 부여는 에이전트 금지). 값(이메일·비밀번호·토큰)은 이 저장소·채팅·이슈에 쓰지 않는다.
+
+| 순서 | 할 일 | 메모 |
+|---|---|---|
+| 1 | gitlab.com에 봇 계정 생성(예: 사용자명 `dkyeom-agent`). Owner 개인 계정과 **다른 이메일** 사용 | 이메일 주소는 저장소에 기록하지 않는다 |
+| 2 | 봇 계정 2단계 인증 켜기, 비밀번호는 Owner 비밀번호 관리자에만 보관 | — |
+| 3 | 프로젝트 → Manage → Members → 봇 계정 초대, 역할 **Developer**, 만료일 지정(선택) | Maintainer 금지. `main`은 §3 보호(push = No one, merge = Maintainer)로 봇이 push·머지할 수 없다 |
+| 4 | 봇 계정으로 로그인 → Preferences → Access tokens → Personal access token 생성: scope **`read_repository`·`write_repository`만**, 만료 **≤ 30일** | `api` scope 금지(MR·설정 변경 권한이 생김). 만료 시 4·5를 반복 |
+| 5 | 토큰 등록: PO 세션에 "봇 토큰 준비됨"이라고만 알린다 → PO 세션이 Claude Code 클라우드 환경의 **보안 입력 카드**(네트워크 시크릿, 호스트 `gitlab.com`, 사용자명 = 봇 사용자명, 비밀번호 = 토큰)를 띄우고 Owner가 그 카드에 입력 | 세션은 값을 볼 수 없고 프록시가 `gitlab.com` 요청에만 넣는다. 채팅에 붙여 넣지 않는다 |
+| 6 | 환경 분리(권고): 토큰을 넣는 클라우드 환경을 이 저장소 전용으로 만든다(현재 Default 환경은 개인 범위 전 저장소 공용) — PO 세션이 전용 환경 생성을 제안하면 승인 | ADR-0005 §4.1 "다른 저장소 세션과 공유하지 않음" |
+| 7 | 확인: PO 세션이 GitLab 원격에 역할 브랜치를 push하고 MR을 연다(MR 생성은 Owner 또는 push option — 확인 필요, ADR-0005 §7) | 봇이 `main`에 push를 시도하면 거부되는지도 한 번 확인 |
+
+- 봇 계정 해제: Members에서 제거 → 토큰 폐기(Revoke) → 클라우드 환경의 네트워크 시크릿 삭제.
+- GitHub 쪽 클라우드 push(과도기)는 §9 GitHub 보관(Archive) 후 종료된다.
