@@ -1,4 +1,4 @@
-# AP-003 데이터·키·IdP 제공자 선택과 Cloudflare ↔ AWS 연결 경로 (D-006 · D-007 · D-018 보강)
+# AP-004 데이터·키·IdP 제공자 선택과 Cloudflare ↔ AWS 연결 경로 (D-006 · D-007 · D-018 보강)
 
 > Architect agent, 2026-12-13. 상태: **제안(Proposed)** — Owner 결정 전까지 어떤 리소스도 생성하지 않는다(CLAUDE.md §3 정지 조건: 유료 리소스·외부 서비스 가입).
 > 대체: `docs/architecture/briefs/RUN-03-constraints.md`의 "D-006 보강"·"D-007 보강" 문안은 이 문서 §6으로 대체한다.
@@ -12,7 +12,7 @@
 | 1 | **D-006 DB** | **Amazon RDS for PostgreSQL 17, 서울(ap-northeast-2)**. 클러스터 2개(공용 1 + `vault` 전용 1, ADR-0003 §1). Phase 2~4(초대 기반)는 **Single-AZ + 자동 백업·PITR**, 공개 Beta(Phase 5) 또는 SLO 미달 시 **Multi-AZ 전환** | 중상 — 엔진·제공자는 근거 충분, 인스턴스 규격·요금은 확인 필요 |
 | 2 | **D-006 KMS** | **AWS KMS**(고객 관리형 대칭 키). vault KEK 1개 + RDS 암호화 키 클러스터별 1개 | 상 |
 | 3 | **D-018 token-vault 위치** | **Phase 3부터 token-vault만 AWS(서울, ECS Fargate + IAM 태스크 역할)에 배치**. Cloudflare에 정적 AWS 키를 두지 않는다 | 중상 — §3의 근거로 ADR-0007 이전 트리거 4에 해당한다고 판단 |
-| 4 | **신규 D-023 DB 연결 경로** | Containers → RDS 사설 연결을 **PoC P1로 확인**한 뒤 결정. 실패하면 RDS를 인터넷에 공개하지 않고, **DB를 쓰는 Rust 서비스도 AWS로 배치**(Cloudflare는 엣지·정적·Gateway 유지) | 중 — 공식 문서에 Containers의 비-HTTP(TCP) 사설 연결 방법이 없음 |
+| 4 | **신규 D-024 DB 연결 경로** | Containers → RDS 사설 연결을 **PoC P1로 확인**한 뒤 결정. 실패하면 RDS를 인터넷에 공개하지 않고, **DB를 쓰는 Rust 서비스도 AWS로 배치**(Cloudflare는 엣지·정적·Gateway 유지) | 중 — 공식 문서에 Containers의 비-HTTP(TCP) 사설 연결 방법이 없음 |
 | 5 | **D-007 IdP** | **Amazon Cognito user pool(Essentials 플랜, 서울)** + IdP 중립 호스트명 **`auth.<도메인>`**(커스텀 도메인 = Passkey RP ID) | 중 — Passkey 이식성과 법률 검토가 남음 |
 
 **핵심 판단:** 보안 > 안정성 우선순위(architect.md)에 따라, Cloudflare에 **장기 AWS 자격 증명을 두는 구성**과 **인터넷에 공개된 DB 엔드포인트**는 기본안으로 채택하지 않는다. 이 원칙을 지키면 token-vault(및 PoC 결과에 따라 DB 사용 서비스)는 AWS 쪽에 둘 수밖에 없다. 이는 D-001c "Cloudflare 우선"을 **엣지·정적·Gateway는 Cloudflare, 데이터 평면은 AWS 서울**로 구체화하는 것이며, Owner 결정이 필요하다.
@@ -83,7 +83,7 @@ Single-AZ로 시작하는 근거: 초대 기반 단계의 가용성 요구보다
 - Rust 바이너리·OCI 이미지는 동일(ADR-0007 §4 표의 "ECS 또는 EKS(같은 이미지)"). 코드 변경 없이 배포 설정만 달라진다(AP-002 §3.4 원칙).
 - 서비스 간 인증(SEC-16)은 그대로 적용하고, Tunnel 구간은 Cloudflare 측 정책으로 vault 호스트명에 대한 접근을 서비스 토큰으로 한정한다(세부는 Phase 3 설계).
 
-## 4. 신규 결정 후보 D-023 — Containers → RDS 연결 경로
+## 4. 신규 결정 후보 D-024 — Containers → RDS 연결 경로
 
 F2·F4 때문에 Cloudflare Containers의 Rust 서비스가 **인터넷에 공개되지 않은** RDS에 접속하는 방법이 문서로 확인되지 않는다.
 
@@ -146,16 +146,16 @@ PoC 리소스는 종료 즉시 삭제하고 비용·측정값을 이 문서 §8�
 
 ## 8. DUET 등록 문안 (PM이 등록 — Architect는 `docs/pm/**` 미수정)
 
-**D-006 데이터 저장소·KMS** · Phase 2 착수 전 · 근거: AP-003 §2
+**D-006 데이터 저장소·KMS** · Phase 2 착수 전 · 근거: AP-004 §2
 > Architect 권고: **AWS RDS for PostgreSQL 17(서울) 클러스터 2개(main·vault) + AWS KMS**. 초대 기반 단계는 Single-AZ + PITR, 공개 Beta 전 Multi-AZ. 개략 비용 약 US$44/월 + 미확인 항목(PM 견적 확정 필요). — 답변 예: "권고대로, 견적 후 확정" / "GCP" / "보류"
 
-**D-007 IdP** · Phase 2 착수 전 · 선행: D-003(도메인) · 근거: AP-003 §6
+**D-007 IdP** · Phase 2 착수 전 · 선행: D-003(도메인) · 근거: AP-004 §6
 > Architect 권고: **Amazon Cognito Essentials(서울)**, 비밀번호 미사용(Passkey + Google/GitHub), 호스트명 `auth.<도메인>`. MAU 1만까지 무료. 한국 리전이 없는 Zitadel·Auth0 public은 국외 이전 검토가 필요. — 답변 예: "Cognito PoC 진행" / "Keycloak 자체 운영"
 
-**D-018 token-vault 위치** · Phase 3 착수 전 · 근거: AP-003 §3
+**D-018 token-vault 위치** · Phase 3 착수 전 · 근거: AP-004 §3
 > Architect 권고: **token-vault만 AWS 서울(ECS Fargate + IAM 태스크 역할)**. Cloudflare에 AWS 장기 키를 두지 않기 위함(Cloudflare 워크로드 ID 페더레이션 미확인). — 답변 예: "K4로" / "K1(Cloudflare 유지, 장기 키 + 회전)"
 
-**D-023 (신규) Containers → DB 연결 경로** · Phase 2 착수 전 · 근거: AP-003 §4
+**D-024 (신규) Containers → DB 연결 경로** · Phase 2 착수 전 · 근거: AP-004 §4
 > Architect 권고: **PoC P1로 사설 연결을 확인**하고, 실패하면 DB를 쓰는 Rust 서비스를 AWS 서울로 배치(Cloudflare는 정적·Gateway·Access 유지). DB를 인터넷에 공개하는 안(N1)은 쓰지 않음. D-001c(Cloudflare 우선)의 적용 범위를 "엣지·Gateway"로 좁히는 결정이 될 수 있음. — 답변 예: "P1 PoC 승인" / "처음부터 N4"
 
 ## 9. 리스크
@@ -171,4 +171,4 @@ PoC 리소스는 종료 즉시 삭제하고 비용·측정값을 이 문서 §8�
 ## 10. 변경 이력
 | 일자 | 내용 |
 |---|---|
-| 2026-12-13 | 신규(Architect). D-006·D-007 보강, D-018 권고 구체화(K4), D-023 후보 신설 |
+| 2026-12-13 | 신규(Architect). D-006·D-007 보강, D-018 권고 구체화(K4), D-024 후보 신설 |

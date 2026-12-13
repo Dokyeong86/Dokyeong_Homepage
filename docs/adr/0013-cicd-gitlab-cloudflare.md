@@ -244,7 +244,7 @@ MR ≈ 6×1×1.5 + 10×13×1.5 + 2×5×1.5 + 2×18.5×1.5 ≈ 275분, main ≈ 1
 
 ## 10. 컨테이너(Rust 서비스) 배포 메모 — Phase 2 (Proposed)
 - wrangler `containers.image`가 **Dockerfile**을 가리키면 `wrangler deploy`가 로컬 Docker로 빌드해 Cloudflare 관리 레지스트리에 push한다 → **배포 job 안에서 스캔 안 된 이미지가 빌드**된다. `image`가 **레지스트리 참조**(Cloudflare 관리 레지스트리 `registry.cloudflare.com`, Docker Hub, Amazon ECR, Google Artifact Registry)이면 배포 시 Docker가 필요 없다. 사설 레지스트리는 `wrangler containers registries configure` 선행(2026-12-13, Cloudflare Image Management 문서 — 검색 요약 기준).
-- 권고: 이미지 빌드(`cargo build --locked --release`, distroless·non-root — ADR-0007 §2.3) → SBOM → 취약점 스캔(Critical·High 차단, SEC-19) → 레지스트리 push를 별도 job으로 하고, 배포 job은 **사전 빌드 이미지 참조**만 배포한다(레지스트리 참조 지원은 확인됨). **digest(`@sha256:`) 고정 지원은 미확인** → Phase 2 PoC. 미지원이면 불변 태그(커밋 SHA) + 레지스트리 측 태그 덮어쓰기 금지로 대체. AP-003의 AWS 배치안(K4·N4)이 채택되면 ECR을 단일 원천으로 쓰는 안을 우선 검토.
+- 권고: 이미지 빌드(`cargo build --locked --release`, distroless·non-root — ADR-0007 §2.3) → SBOM → 취약점 스캔(Critical·High 차단, SEC-19) → 레지스트리 push를 별도 job으로 하고, 배포 job은 **사전 빌드 이미지 참조**만 배포한다(레지스트리 참조 지원은 확인됨). **digest(`@sha256:`) 고정 지원은 미확인** → Phase 2 PoC. 미지원이면 불변 태그(커밋 SHA) + 레지스트리 측 태그 덮어쓰기 금지로 대체. AP-004의 AWS 배치안(K4·N4)이 채택되면 ECR을 단일 원천으로 쓰는 안을 우선 검토.
 - 호스팅 runner에서 Docker 빌드가 필요하면 docker-in-docker(privileged) 서비스가 필요하다 — 이 job에는 Cloudflare 토큰을 주지 않는다(빌드와 배포 job 분리).
 - 컨테이너 Worker의 MR 미리보기는 alias 방식을 쓰지 않는다(§5.1 — 운영 바인딩·Durable Object 공유). Worker Previews 또는 staging 환경(ADR-0007 §2.4)으로.
 
