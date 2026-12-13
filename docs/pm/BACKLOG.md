@@ -38,6 +38,7 @@
 | HP-028 | Owner 결정 반영(D-006·D-018·D-024): ① Cloudflare 연동(Hyperdrive) 관리형 PostgreSQL 제공자 비교·선정안 — 서울 리전·저장 암호화·pgvector·백업/PITR·연결 방식·비용·이전성, 제공자의 하부 클라우드(AWS/GCP) 사용 여부를 D-026·D-028 해석과 함께 명시 ② ADR-0003에서 AP-006 §9 개정 3 초안을 '불채택'으로 정리, 사용자별 Ontology 저장 위치(PostgreSQL vs DO SQLite 캐시) 재정리 ③ ADR-0004 §1 개정(Secrets Store KEK + WebCrypto, 외부 KMS 전환 트리거) ④ AP-002·ADR-0007 개정(R3) ⑤ D-007 IdP·D-029 국내 상주를 PostgreSQL 기준으로 재제안 | architect (클라우드 세션) | P1 | In Review (AP-007, ce45de7) | D-006, D-018, D-024 (2026-12-13) | 개정 ADR + DUET 문안 |
 | HP-029 | PoC D1(PlanetScale 서울 게이트 5개)·C1′·C2(IdP OIDC 적합성)·C3 — AP-007 §8 | architect + dev | P1 | Blocked | D-003(Cloudflare 계정), D-030, D-031 | 게이트별 통과/실패 기록 |
 | HP-030 | Architect 소규모 후속: ADR-0011 R3 배치 규칙(TS 껍데기·Rust Wasm 패키지 구조), BASELINE SEC-21·25 문구(Secrets Store KEK) | architect (클라우드 세션) | P2 | In Review | D-018, D-024 | — |
+| HP-031 | Ontology 그래프 저장소 비교 제안(D-032): ① Neo4j 원본 ② PostgreSQL 원본 + Neo4j 읽기 프로젝션 ③ PostgreSQL + Apache AGE — 사용자 격리(SEC-20)·Cloudflare 연결(Workers/R3, Hyperdrive)·서울 리전·L1 로컬 이식성·원본 이중화·표준성(GQL/Cypher, RDF/JSON-LD)·그래프 질의/알고리즘/GraphRAG·비용·운영·이전성 비교, 실측 가능한 항목은 PoC 설계 포함 | architect (클라우드 세션) | P1 | Ready | D-032 | AP 문서 + DUET 문안 |
 | HP-009 | 자율 실행 루프 가동 | PM | P0 | Blocked | D-002 (부분: D-013 세션 연속 실행 운영 중) | 합의된 주기로 자율 실행, RUNLOG 기록, 정지 조건 동작 확인 |
 
 ## Phase 1 — Portfolio MVP
