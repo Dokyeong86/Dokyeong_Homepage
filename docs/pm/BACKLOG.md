@@ -29,7 +29,7 @@
 | HP-019 | CI 첫 실행 검증 + `deploy.yml` 처리 | dev + architect | P0 | Blocked | Owner PR 생성 요청(D-013) 또는 D-020 | 첫 PR에서 7개 필수 체크 결과 기록, `codeql (rust)` 지원·비공개 저장소 GHAS 요건 확인, cargo-deny-action 이미지 다이제스트, `deploy.yml` 분리 또는 C3-1 개정(Architect) |
 | HP-020 | GitLab 전환: ADR-0001·0005 개정·CI/CD ADR, `.gitlab-ci.yml`(검사 이식·변경 영역별 실행·캐시·MR 미리보기·수동 승인 배포), Renovate, MR 템플릿·CODEOWNERS, PC 개발 가이드 + Dev Container, Owner 이전·설정 가이드 | architect + dev | P0 | In Review (Owner 가져오기·첫 MR 실측 대기) | D-021 | GitHub 전용 설정 제거 또는 보관 표시, 로컬에서 `.gitlab-ci.yml` 문법 검증, 월 400분 예산 추정 |
 | HP-021 | Ontology 코어 설계 명세 AP-003 (+ADR-0012 필요 시) | architect (클라우드 세션 `arch/session-intake`, D-023) | P1 | In Review (AP-003·ADR-0012 Proposed, 642e7b9) | ADR-0003 원칙 Accepted | 브리프 `docs/pm/briefs/RUN-05-handoff.md` B1, AC-O-xx 포함 |
-| HP-022 | ontology-core 구현(AC-O-01~11) — 반영 완료(PO 브랜치 병합, 테스트 72건·wasm32 빌드·의존성 검사 통과). 잔여: ① Architect 확인 3건(매칭 가중치 해석, AP-003 해석 15항목, Workers 메모리 — DEV-HANDOFF-2026-12-13-HP-022) ② ADR-0012 Owner 승인 ③ `*-wasm` crate 도입 시 `workers/*`·wasm-bindgen-cli 고정 | dev (클라우드 세션) | P1 | In Review | AP-003 §10, ADR-0012(Proposed) | `crates/ontology-core`, 속성 기반 테스트, native·wasm32 빌드 |
+| HP-022 | ontology-core 구현(AC-O-01~11) — PO 브랜치 병합(dee1738), Architect 조건부 승인(REVIEW-HP-022: blocker 0, major 2는 명세 결함으로 AP-003 개정). 후속은 HP-033 | dev (클라우드 세션) | P1 | Done (조건부 승인) | AP-003 §10, ADR-0012(Proposed, D-033) | `crates/ontology-core`, 속성 기반 테스트, native·wasm32 빌드 |
 | HP-024 | REVIEW-HP-020 후속: M1 fork MR + heavy runner 처리(PC runner 등록 전), m1~m4 Access 검사 강화·롤백 입력 검증·운영 검증 재시도·G4-post 실패 절차(HP-005 전) — 브리프 DEV-LOCAL-01 | dev (Owner PC) | P1 | Done (754258f — M1, m1~m4, 정책 규칙 10·11, 변이 시험 10/10) | REVIEW-HP-020 §3 | — |
 | HP-025 | 데이터·IdP PoC Q1~Q3 (GCP: Cloud SQL 커넥터·WIF, ZITADEL, token-vault) — AWS PoC 대체(D-026) | architect + dev | P1 | Deferred (D-028: GCP 차후) | D-006, D-007, D-024, D-027 | AP-004 §5 |
 | HP-023 | GCP 비용 견적 확정(Cloud SQL·Cloud KMS·Cloud Run 서울) — AWS 견적 대체(D-026) | PM | P1 | Deferred (D-028: GCP 차후) | D-006 방향(GCP 여부) 확인 | D-006 답변 전 Owner에게 제시 |
@@ -40,6 +40,7 @@
 | HP-030 | Architect 소규모 후속: ADR-0011 R3 배치 규칙(TS 껍데기·Rust Wasm 패키지 구조), BASELINE SEC-21·25 문구(Secrets Store KEK) | architect (클라우드 세션) | P2 | In Review | D-018, D-024 | — |
 | HP-031 | Ontology 그래프 저장소 비교 제안(D-032): ① Neo4j 원본 ② PostgreSQL 원본 + Neo4j 읽기 프로젝션 ③ PostgreSQL + Apache AGE — 사용자 격리(SEC-20)·Cloudflare 연결(Workers/R3, Hyperdrive)·서울 리전·L1 로컬 이식성·원본 이중화·표준성(GQL/Cypher, RDF/JSON-LD)·그래프 질의/알고리즘/GraphRAG·비용·운영·이전성 비교, 실측 가능한 항목은 PoC 설계 포함 | architect (클라우드 세션) | P1 | Done (D-032 ② 확정) | D-032 | AP 문서 + DUET 문안 |
 | HP-032 | PoC G1a — 로컬 PostgreSQL 17 + 합성 그래프(10⁴·10⁵·10⁶ 노드)로 1~3홉·최단 경로 p50/p95, Rust 메모리 내 알고리즘 시간·메모리 | dev (Owner PC) | P1 | Ready | D-032 | `docs/dev/POC-G1A.md`, `poc/g1/` (DEV-LOCAL-01 T3) |
+| HP-033 | HP-022 후속(REVIEW-HP-022 §5): ① M1 매칭 총점 = 적용 가능 특징만 분모, `MatchEvidence.applicable` 기록, 예시 4개 테스트 ② M2 거부 쌍이 포함된 연결 요소의 Auto 병합 간선 전부 비활성 + 속성 테스트 ③ `plan(event) -> Vec<RegisterOp>` + PG 차분 시험(레지스터 스키마는 Architect) | dev + architect | P1 | Ready (①② 먼저, ③은 PoC C1′과 함께) | AP-003 개정(REVIEW-HP-022), ADR-0003 §10 | 코드·테스트, 갱신된 ONTOLOGY-CORE.md |
 | HP-009 | 자율 실행 루프 가동 | PM | P0 | Blocked | D-002 (부분: D-013 세션 연속 실행 운영 중) | 합의된 주기로 자율 실행, RUNLOG 기록, 정지 조건 동작 확인 |
 
 ## Phase 1 — Portfolio MVP

@@ -111,6 +111,7 @@
 | D-030 | 관리형 PostgreSQL 허용 범위 — 근거 AP-007 §6 — ✅ **2026-12-13 Owner 결정 → Resolved** | D-006 후속 | Hyperdrive 연동 관리형 PostgreSQL 후보는 하부가 GCP(PlanetScale 서울) 또는 AWS(Supabase 서울). D-026·D-028을 "우리 AWS/GCP 계정을 직접 운영하지 않음"으로 해석해 **관리형 SaaS는 허용**할지. Architect 권고: 허용. 답변 예: "허용" / "국내 CSP만" |
 | D-031 | D-006 후속 — PostgreSQL 제공자 — 근거 AP-007 §2 — ✅ **2026-12-13 Owner 결정 → Resolved** | Phase 2 착수 전 | **Architect 권고**: PlanetScale Postgres 서울(Cloudflare 계정에서 생성·청구), 클러스터 2개(main·vault), 약 US$10/월 + 사용량. PoC D1 게이트(서울 beta·저장 암호화·verify-full·PITR·pgvector) 실패 시 Supabase 서울. 답변 예: "PlanetScale PoC" / "Supabase로" |
 | D-006-확인 | Owner 원문 "posture 사용"을 **PostgreSQL**로 해석해 기록함 — 확정 확인 요청 | 즉시(가벼운 확인) | 이의 없으면 확정 |
+| D-033 | **ADR-0012 Ontology 코어 승인** — 근거 [`REVIEW-HP-022`](../architecture/reviews/REVIEW-HP-022.md) §4 Q4 | Phase 4 착수 전(급하지 않음) | **Architect 권고: 승인.** 승인 범위 = ADR-0012 결론 표(UUIDv7 ID·HLC·집합 기반 접기·사용자 교정 우선·단일 소유자 그래프·의존성 제한·서버에서 전체 그래프 비적재). 구현(HP-022)·속성 테스트·변이 시험으로 검증됨. **Proposed 유지**: 매칭 가중치·임계값 기본값, schema.org 정렬 3종, 압축 시점. 답변 예: "ADR-0012 승인" / "보류" |
 | D-020-4 | 클라우드 세션용 GitLab 자격 증명 — 근거 ADR-0005 §4.1 | GitLab 이전 후, 클라우드 세션 push 시작 전 | gitlab.com Free는 Project Access Token 불가 → **클라우드 세션용 봇 계정** 권고(외부 계정 생성 = Owner 결정, 정지 조건 해당) |
 
 ### Queued 추가 (2026-12-13, PM — Run #3 검수)
