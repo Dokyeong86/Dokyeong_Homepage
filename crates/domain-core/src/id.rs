@@ -5,7 +5,6 @@
 //! ids (UUIDv7) is an adapter concern behind a port; the domain only parses and formats them.
 
 use std::fmt;
-use std::str::FromStr;
 
 use uuid::Uuid;
 
@@ -22,66 +21,99 @@ impl fmt::Display for IdParseError {
 impl std::error::Error for IdParseError {}
 
 /// Only the canonical hyphenated form is accepted at boundaries (no braces/urn/simple forms).
-fn parse_canonical(input: &str) -> Result<Uuid, IdParseError> {
+#[doc(hidden)]
+pub fn parse_canonical(input: &str) -> Result<Uuid, IdParseError> {
     if input.len() != 36 {
         return Err(IdParseError);
     }
     Uuid::try_parse(input).map_err(|_| IdParseError)
 }
 
-macro_rules! id_type {
+/// Defines a UUID newtype identifier with the same rules as [`UserId`] / [`EntityId`]: canonical
+/// hyphenated text form only, `Display`/`FromStr`, and serde as that string (AP-003 §2.1, §7).
+///
+/// ```
+/// domain_core::define_id!(
+///     /// Example identifier.
+///     WidgetId
+/// );
+/// let id: WidgetId = "0190f3a2-7b1c-7d3e-9f00-1234567890ab".parse().unwrap();
+/// assert_eq!(id.to_string(), "0190f3a2-7b1c-7d3e-9f00-1234567890ab");
+/// ```
+#[macro_export]
+macro_rules! define_id {
     ($(#[$meta:meta])* $name:ident) => {
         $(#[$meta])*
         #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-        pub struct $name(Uuid);
+        pub struct $name($crate::__private::Uuid);
 
         impl $name {
             /// Wraps a UUID (e.g. produced by an id-generator adapter).
             #[must_use]
-            pub const fn from_uuid(id: Uuid) -> Self {
+            pub const fn from_uuid(id: $crate::__private::Uuid) -> Self {
                 Self(id)
             }
 
             /// Builds an id from raw bytes.
             #[must_use]
             pub const fn from_bytes(bytes: [u8; 16]) -> Self {
-                Self(Uuid::from_bytes(bytes))
+                Self($crate::__private::Uuid::from_bytes(bytes))
             }
 
             /// Underlying UUID.
             #[must_use]
-            pub const fn as_uuid(&self) -> &Uuid {
+            pub const fn as_uuid(&self) -> &$crate::__private::Uuid {
                 &self.0
             }
         }
 
-        impl FromStr for $name {
-            type Err = IdParseError;
+        impl ::core::str::FromStr for $name {
+            type Err = $crate::IdParseError;
 
-            fn from_str(s: &str) -> Result<Self, Self::Err> {
-                parse_canonical(s).map(Self)
+            fn from_str(s: &str) -> ::core::result::Result<Self, Self::Err> {
+                $crate::__private::parse_canonical(s).map(Self)
             }
         }
 
-        impl fmt::Display for $name {
-            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                fmt::Display::fmt(&self.0.hyphenated(), f)
+        impl ::core::fmt::Display for $name {
+            fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                ::core::fmt::Display::fmt(&self.0.hyphenated(), f)
             }
         }
 
-        impl fmt::Debug for $name {
-            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        impl ::core::fmt::Debug for $name {
+            fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
                 write!(f, "{}({})", stringify!($name), self.0.hyphenated())
+            }
+        }
+
+        impl $crate::__private::serde::Serialize for $name {
+            fn serialize<S: $crate::__private::serde::Serializer>(
+                &self,
+                serializer: S,
+            ) -> ::core::result::Result<S::Ok, S::Error> {
+                serializer.collect_str(&self.0.hyphenated())
+            }
+        }
+
+        impl<'de> $crate::__private::serde::Deserialize<'de> for $name {
+            fn deserialize<D: $crate::__private::serde::Deserializer<'de>>(
+                deserializer: D,
+            ) -> ::core::result::Result<Self, D::Error> {
+                let s = <::std::borrow::Cow<'de, str> as $crate::__private::serde::Deserialize>::deserialize(deserializer)?;
+                $crate::__private::parse_canonical(&s)
+                    .map(Self)
+                    .map_err(<D::Error as $crate::__private::serde::de::Error>::custom)
             }
         }
     };
 }
 
-id_type!(
+define_id!(
     /// Tenant identifier. Every user-data access must be scoped by a `UserId` (SEC-20).
     UserId
 );
-id_type!(
+define_id!(
     /// Identifier of an Ontology entity (person, event, document, ...).
     EntityId
 );
@@ -121,6 +153,19 @@ mod tests {
         ] {
             assert_eq!(bad.parse::<UserId>(), Err(IdParseError), "{bad:?}");
         }
+    }
+
+    #[test]
+    fn serde_uses_the_canonical_string_and_rejects_other_forms() {
+        let id: EntityId = SAMPLE.parse().expect("valid id");
+        let json = serde_json::to_string(&id).expect("serialize");
+        assert_eq!(json, format!("\"{SAMPLE}\""));
+        assert_eq!(
+            serde_json::from_str::<EntityId>(&json).expect("deserialize"),
+            id
+        );
+        assert!(serde_json::from_str::<EntityId>("\"0190f3a27b1c7d3e9f001234567890ab\"").is_err());
+        assert!(serde_json::from_str::<EntityId>("42").is_err());
     }
 
     #[test]

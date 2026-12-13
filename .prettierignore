@@ -12,3 +12,5 @@ packages/design-tokens/src
 test-results
 playwright-report
 apps/web/src/fonts/pretendard
+# Byte-exact serde output (ontology-core golden files, AP-003 §7)
+crates/*/tests/golden

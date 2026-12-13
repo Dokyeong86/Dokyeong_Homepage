@@ -9,6 +9,7 @@ license.workspace = true
 
 [dependencies]
 domain-core.workspace = true
+ontology-core.workspace = true
 
 [lints]
 workspace = true

@@ -1,0 +1,22 @@
+{
+  "id": "06000000-0000-0000-0000-000000000008",
+  "owner": "a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1",
+  "replica": "05000000-0000-0000-0000-000000000001",
+  "hlc": "115709313024000003",
+  "schema_version": 1,
+  "payload": {
+    "type": "entity_tombstoned",
+    "entity": "01000000-0000-0000-0000-000000000000",
+    "provenance": {
+      "owner": "a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1",
+      "source": {
+        "type": "user_input"
+      },
+      "source_id": null,
+      "fetched_at": 1700000000000,
+      "scope": null,
+      "confidence": 10000,
+      "transform_version": 0
+    }
+  }
+}

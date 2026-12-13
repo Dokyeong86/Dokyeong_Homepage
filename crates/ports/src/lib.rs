@@ -3,6 +3,7 @@
 //! | Port          | Cloudflare adapter (now)        | AWS adapter (later) |
 //! |---------------|---------------------------------|---------------------|
 //! | `Clock`       | system clock                    | system clock        |
+//! | `IdSource`    | UUIDv7 generator                | UUIDv7 generator    |
 //! | `KeyProvider` | Secrets Store / external KMS    | AWS KMS             |
 //! | `Queue`       | Cloudflare Queues               | SQS / Kafka         |
 //!
@@ -11,7 +12,8 @@
 use std::fmt;
 use std::future::Future;
 
-use domain_core::Timestamp;
+use domain_core::{EntityId, Timestamp};
+use ontology_core::{EventId, MergeId, RelationId, SuppressionId};
 
 /// Error surfaced by an adapter. The message must not contain secrets, tokens or PII (SEC-13).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,6 +39,22 @@ impl std::error::Error for PortError {}
 pub trait Clock: Send + Sync {
     /// Current time.
     fn now(&self) -> Timestamp;
+}
+
+/// Source of new identifiers (UUIDv7, RFC 9562) for the Ontology core (AP-003 §1). The core
+/// never generates ids or reads randomness; adapters implement this (deterministic in tests).
+pub trait IdSource {
+    /// New event id.
+    fn new_event_id(&mut self) -> EventId;
+    /// New entity id.
+    fn new_entity_id(&mut self) -> EntityId;
+    /// New relation id (connectors should derive it deterministically from
+    /// `(provider, source_id, kind)` — scheme decided in the connector ADR, AP-003 §11).
+    fn new_relation_id(&mut self) -> RelationId;
+    /// New merge edge id.
+    fn new_merge_id(&mut self) -> MergeId;
+    /// New suppression id.
+    fn new_suppression_id(&mut self) -> SuppressionId;
 }
 
 /// Opaque identifier of a key-encryption key (KEK) managed by the key provider.
@@ -117,6 +135,41 @@ mod tests {
                 .push((topic.to_owned(), payload));
             Ok(())
         }
+    }
+
+    /// Counter-based ids: deterministic, unique per instance.
+    struct SeqIds(u128);
+    impl SeqIds {
+        fn next(&mut self) -> [u8; 16] {
+            self.0 += 1;
+            self.0.to_be_bytes()
+        }
+    }
+    impl IdSource for SeqIds {
+        fn new_event_id(&mut self) -> EventId {
+            EventId::from_bytes(self.next())
+        }
+        fn new_entity_id(&mut self) -> EntityId {
+            EntityId::from_bytes(self.next())
+        }
+        fn new_relation_id(&mut self) -> RelationId {
+            RelationId::from_bytes(self.next())
+        }
+        fn new_merge_id(&mut self) -> MergeId {
+            MergeId::from_bytes(self.next())
+        }
+        fn new_suppression_id(&mut self) -> SuppressionId {
+            SuppressionId::from_bytes(self.next())
+        }
+    }
+
+    #[test]
+    fn id_source_port_is_object_safe_and_injectable() {
+        let mut ids: Box<dyn IdSource> = Box::new(SeqIds(0));
+        let a = ids.new_entity_id();
+        let b = ids.new_entity_id();
+        assert_ne!(a, b);
+        assert_ne!(ids.new_event_id().as_uuid(), a.as_uuid());
     }
 
     #[test]
