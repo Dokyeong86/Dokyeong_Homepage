@@ -48,9 +48,71 @@
 .agent dt,
 .q-dl dt,
 .q-roster__name {
+  --q-track: var(--dk-type-quest-label-letter-spacing);
   font-family: var(--dk-type-quest-label-font-family);
   text-transform: uppercase;
-  letter-spacing: var(--dk-type-quest-label-letter-spacing);
+  letter-spacing: var(--q-track);
+}
+
+/*
+ * Tracking is a Latin-caps device (FOUNDATIONS §2.2): Hangul runs keep normal spacing.
+ * Labels inherit lang="ko" unless marked; Latin runs inside mixed labels carry lang="en".
+ * :is() (not :where) so the reset outranks `.q-dl dt` / `.agent dt` (class + type).
+ */
+:is(
+  .q-logo,
+  .q-nav a,
+  .q-eyebrow,
+  .q-heading,
+  .q-title,
+  .chapter,
+  .title-meta,
+  .title-menu__label,
+  .press-enter,
+  .hud__label,
+  .skill__state,
+  .panel__title,
+  .party-card__name,
+  .agent dt,
+  .q-dl dt,
+  .q-roster__name
+):lang(ko) {
+  letter-spacing: var(--dk-font-letter-spacing-normal);
+}
+
+:is(
+    .q-logo,
+    .q-nav a,
+    .q-eyebrow,
+    .q-heading,
+    .q-title,
+    .chapter,
+    .title-meta,
+    .title-menu__label,
+    .press-enter,
+    .hud__label,
+    .skill__state,
+    .panel__title,
+    .party-card__name,
+    .agent dt,
+    .q-dl dt,
+    .q-roster__name
+  )
+  :lang(en) {
+  letter-spacing: var(--q-track);
+}
+
+/* Large display text uses the heading/menu tier (0.08em), not the 14px label tier (0.16em). */
+.q-heading,
+.q-heading[lang],
+.q-title,
+.q-title[lang],
+.party-card__name {
+  --q-track: var(--dk-type-quest-heading-letter-spacing);
+}
+
+.title-menu__label {
+  --q-track: var(--dk-type-quest-menu-letter-spacing);
 }
 
 /* ---------- Header (sticky, AC-003) ---------- */
@@ -265,7 +327,7 @@
   font-family: var(--dk-type-quest-title-font-family);
   font-weight: var(--dk-type-quest-title-font-weight);
   line-height: var(--dk-type-quest-title-line-height);
-  letter-spacing: 0.02em;
+  letter-spacing: var(--dk-type-quest-title-letter-spacing);
   /* 124px token at wide screens, shrinks for 320px reflow (AC-144). */
   font-size: clamp(var(--dk-font-size-900), 10vw, var(--dk-type-quest-title-font-size));
 }
@@ -343,6 +405,8 @@
 }
 
 .title-menu__hint {
+  /* Same basis for every item: all hints sit beside their label, or all wrap below (narrow). */
+  flex: 1 1 10rem;
   font-size: var(--dk-type-ui-font-size);
   color: var(--dk-color-text-secondary);
 }
@@ -1148,6 +1212,7 @@
 }
 
 .party-card {
+  position: relative;
   display: block;
   width: 100%;
   padding: 0;
@@ -1169,7 +1234,15 @@ button.party-card:hover {
 
 .party-card[aria-selected="true"] {
   border-color: var(--dk-color-quest-rarity);
+}
+
+/* Inner rule drawn above the portrait so the selected frame is 2px on all sides. */
+.party-card[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   box-shadow: inset 0 0 0 var(--dk-border-width-hairline) var(--dk-color-quest-rarity);
+  pointer-events: none;
 }
 
 .party-card__face {

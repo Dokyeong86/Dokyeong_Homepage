@@ -7,7 +7,7 @@
 | 파일 | 내용 | 크기 | 생성 방법 | 라이선스·권리 | 표기 |
 |---|---|---|---|---|---|
 | `otter.webp` | Owner 아바타 — 3D 해달 (Product Strategist, 블루 스카프, 지표 태블릿) | 42.5 KB | three.js 0.187.0 기본 도형 모델링 → 헤드리스 Chromium(SwiftShader) 렌더 | 프로젝트 자체 제작 | "Owner 아바타" |
-| `owl.webp` | Scribe — PM Agent (올빼미, 금테 안경, 두루마리) | 44.6 KB | 동일 | 자체 제작 | "AI 에이전트 캐릭터" |
+| `owl.webp` | Scribe — PM Agent (부엉이, 금테 안경, 두루마리) | 44.6 KB | 동일 | 자체 제작 | "AI 에이전트 캐릭터" |
 | `beaver.webp` | Builder — Architect Agent (비버, 안전모, 설계도) | 36.1 KB | 동일 | 자체 제작 | "AI 에이전트 캐릭터" |
 | `redpanda.webp` | Smith — Dev Agent (레서판다, 고글, 망치) | 48.2 KB | 동일 | 자체 제작 | "AI 에이전트 캐릭터" |
 | `rabbit.webp` | Painter — Design Agent (토끼, 베레모, 붓·팔레트) | 34.8 KB | 동일 | 자체 제작 | "AI 에이전트 캐릭터" |
