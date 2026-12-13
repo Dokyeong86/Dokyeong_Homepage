@@ -26,9 +26,12 @@ pub struct Plan { pub event: EventRow, pub ops: Vec<RegisterOp> }
 pub struct EventRow {               // events 테이블 1행
     pub owner: OwnerId, pub id: EventId, pub replica: ReplicaId, pub hlc: Hlc,
     pub schema_version: u16, pub type_tag: &'static str,
-    pub payload_json: String,       // 정규 직렬화(AP-003 §7 골든과 동일 규칙)
-    pub content_hash: [u8; 32],     // SHA-256(payload_json) — 해시 구현은 어댑터(TS WebCrypto)도 가능, 코어는 정규 바이트만 제공해도 됨
+    // payload_json·content_hash는 코어에 두지 않는다(2026-12-13 수용 — AC-O-03, 코어에 serde_json·SHA-256 비도입). 어댑터가 생성.
 }
+// 정규 직렬화 규칙(결정): ontology-core 타입을 **Rust serde_json(compact, 필드 = 선언 순서)으로 직렬화한 바이트**가 유일한 정규형이며,
+// 기준은 crates/ontology-core/tests/golden/*.json. 이 바이트는 Rust 어댑터 crate(ontology-wasm·ontology-pgdiff)만 만든다 —
+// TS는 payload JSON을 직접 만들거나 재직렬화하지 않고 Wasm이 돌려준 바이트를 그대로 저장·해시한다. content_hash = SHA-256(그 바이트)
+// (TS는 WebCrypto, Rust 시험은 dev 의존성). jsonb 재직렬화로 해시를 다시 계산하지 않는다(§7).
 
 pub enum Channel { UserInput, Provider(ProviderId), Derived }   // SourceKind와 동일, 텍스트 표현 "user" | "p:<id>" | "derived"
 
@@ -208,3 +211,4 @@ SELECT pg_advisory_xact_lock(hashtextextended($u::text, 0));
 | 2026-12-13 | 신규(Architect, HP-033 ③ 요청) |
 | 2026-12-13 | POC-G1A 반영: RLS 정책 함수 `app.current_user_id()`, `relation_add` INCLUDE 인덱스 |
 | 2026-12-13 | §6 차분 시험 하네스 결정: (a) Rust `crates/ontology-pgdiff` + tokio-postgres + PG17 서비스 컨테이너, 별도 CI job |
+| 2026-12-13 | §2 `EventRow`에서 `payload_json`·`content_hash` 제외 수용(HP-033 plan), 정규 직렬화 주체·규칙 명시 |
