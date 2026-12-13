@@ -285,7 +285,7 @@ MR ≈ 6×1×1.5 + 10×13×1.5 + 2×5×1.5 + 2×18.5×1.5 ≈ 275분, main ≈ 1
 | CodeQL CLI의 비공개 저장소 사용 조건(라이선스) | §4 C 배제 근거 | CodeQL 이용 약관 |
 | 정적 자산 전용 Worker에서 `versions upload --preview-alias` 동작, alias 재사용(같은 MR 재업로드 시 alias 이동) | §5.1 | 부분 확인(2026-12-13, 검색 요약): alias는 업로드 시에만 생성, wrangler ≥ 4.21.0, 최근 1,000개 alias만 보존, alias가 버전 삭제를 막지 않음. **재사용 시 이동 여부는 미확인** → 미리보기 PoC |
 | Access "Preview URLs" 보호가 미리보기 Worker의 모든 alias URL에 적용되는지 | G4 | PoC(인증 없는 요청이 2xx가 아님) |
-| `wrangler rollback`의 정적 자산 포함 여부·비대화형 플래그 | §9 | 대부분 해소(2026-12-13, §9 참조). 남은 것: 설치 버전 `--help`로 `-y`·`--message` 확인 |
+| ~~`wrangler rollback`의 정적 자산 포함 여부·비대화형 플래그~~ | §9 | **해소(2026-12-13)**: §9 참조. wrangler 4.172.1 `--help`로 `-m/--message`·`-y/--yes`, `versions upload`의 `--tag`·`--message`·`--preview-alias` 확인(REVIEW-HP-020 §2) |
 | wrangler `containers` 사전 빌드 이미지(digest) 참조 지원 | §10 | 레지스트리 참조는 지원 확인(검색 요약). **digest 고정만 미확인** → Phase 2 PoC |
 | `pnpm audit`(pnpm 10.28.0)의 npm 감사 엔드포인트 의존 — 제3자 자료는 구 엔드포인트 폐지(2026-07-15)로 pnpm 10.x audit 중단을 보고. **이 조사 환경에서는 2026-12-13 실측으로 정상 동작**(취약 버전 lodash 4.17.20 → 6건 탐지, 종료 코드 1). 실패 시 대체: pnpm 11 상향(ADR-0011 개정) 또는 OSV-Scanner(체크섬 고정 바이너리) | `supply-chain:npm` | 첫 파이프라인 + 주기 확인 |
 

@@ -93,7 +93,7 @@ workflow:
 | 앵커 | 경로 |
 |---|---|
 | `ts_paths` | `apps/**/*`, `packages/**/*`, `tools/**/*`, `scripts/**/*`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`, `.node-version`, `tsconfig.base.json`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `renovate.json5`, `.gitlab-ci.yml` |
-| `web_paths` | `apps/web/**/*`, `packages/**/*`, `scripts/ci/**/*`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`, `.node-version`, `tsconfig.base.json`, `.gitlab-ci.yml` |
+| `web_paths` | `apps/web/**/*`, `packages/**/*`, `docs/design/assets/quest/web/**/*`(2026-12-13 PO 추가, REVIEW-HP-020 D6), `scripts/ci/**/*`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`, `.node-version`, `tsconfig.base.json`, `.gitlab-ci.yml` |
 | `rust_paths` | `crates/**/*`, `services/**/*`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`, `deny.toml`, `scripts/check-domain-deps.sh`, `.gitlab-ci.yml` |
 | `npm_paths` | `package.json`, `apps/*/package.json`, `packages/*/package.json`, `tools/**/package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`, `scripts/ci/check-npm-licenses.ts`, `.gitlab-ci.yml` |
 | `sast_paths` | `**/*.{ts,tsx,js,jsx,mjs,cjs}`, `.gitlab-ci.yml` |
@@ -130,7 +130,7 @@ workflow:
 |---|---|---|
 | `ts` | 준비 → `pnpm typecheck` → `pnpm lint` → `pnpm format:check` → `pnpm test` → `node scripts/ci/check-ci-policy.ts` → `bash scripts/check-no-server-actions.sh` | — |
 | `rust` | `cargo fmt --all -- --check` → `cargo clippy --workspace --all-targets --locked -- -D warnings` → `cargo test --workspace --locked` → `./scripts/check-domain-deps.sh` | — |
-| `supply-chain:rust` | cargo-deny 설치(C-6) → `cargo deny --locked check --all-features` | — |
+| `supply-chain:rust` | cargo-deny 설치(C-6) → `cargo deny --locked --all-features check`(전역 옵션은 `check` 앞 — REVIEW-HP-020 D1) | — |
 | `supply-chain:npm` | 준비 → `pnpm audit --audit-level high` → `node scripts/ci/check-npm-licenses.ts` | — |
 | `secrets-scan` | gitleaks(C-6) | — |
 | `semgrep-sast` | 템플릿 그대로. 재정의 키: `stage: check`, `rules`(C-3), `variables: SAST_EXCLUDED_PATHS: "spec, test, tests, tmp, e2e, node_modules, target, apps/web/out, apps/web/.next, .pnpm-store, .cargo-home, .ms-playwright, docs"`, `artifacts: paths: [gl-sast-report.json]`(보고서를 다음 job에 넘기기 위함, `reports`는 템플릿 값 유지) | `gl-sast-report.json` |
