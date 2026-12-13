@@ -1,0 +1,23 @@
+# Line endings: LF in the repo and in every working tree (Windows/WSL2/macOS/Linux, HP-020).
+* text=auto eol=lf
+
+# Shell scripts must stay LF even if a tool guesses wrong.
+*.sh text eol=lf
+
+# Binary assets: no EOL conversion, no textual diff/merge.
+*.woff2 binary
+*.woff binary
+*.ttf binary
+*.otf binary
+*.webp binary
+*.avif binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.glb binary
+*.ktx2 binary
+*.mp4 binary
+*.webm binary
+*.pdf binary

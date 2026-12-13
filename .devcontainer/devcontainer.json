@@ -1,0 +1,34 @@
+{
+  // HP-020 dev environment (D-021). Guide: docs/dev/PC-SETUP.md (path A).
+  "name": "Dokyeong Homepage",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "remoteUser": "node",
+  "containerUser": "node",
+  "updateRemoteUserUID": true,
+  "init": true,
+  // Chromium needs more than Docker's default 64 MB /dev/shm.
+  "runArgs": ["--shm-size=1g"],
+  // corepack shims are enabled in the image (root-owned /usr/local/bin); `corepack install`
+  // fetches the pnpm version from package.json "packageManager" if it ever differs from the image.
+  "postCreateCommand": "corepack install && pnpm install --frozen-lockfile",
+  "forwardPorts": [3000, 4173, 8787],
+  "portsAttributes": {
+    "3000": { "label": "web: next dev", "onAutoForward": "notify" },
+    "4173": { "label": "web: static export (serve:out / e2e)", "onAutoForward": "silent" },
+    "8787": { "label": "gateway: wrangler dev", "onAutoForward": "notify" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "customizations": {
+    "vscode": {
+      "extensions": ["rust-lang.rust-analyzer", "dbaeumer.vscode-eslint", "esbenp.prettier-vscode"],
+      "settings": {
+        "files.eol": "\n",
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "[rust]": { "editor.defaultFormatter": "rust-lang.rust-analyzer" }
+      }
+    }
+  }
+}
