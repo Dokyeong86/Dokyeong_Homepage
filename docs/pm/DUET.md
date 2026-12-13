@@ -91,7 +91,7 @@
 | ID | 주제 | 필요 시점 | PM 초기 권고(요지) |
 |---|---|---|---|
 | D-006 | 데이터 저장소 — 근거 **AP-006 §2**(D-028) · ⚠ **ADR-0003 Accepted 원칙(PostgreSQL 중심) 개정 → Owner 명시 승인 필요** — ✅ **2026-12-13 Owner 결정 → Resolved 참조** | Phase 2 착수 전 | **Architect 재제안 3**: 서비스별 D1 + 사용자별 Durable Object(SQLite) Ontology + Vectorize(사용자 = namespace) + R2. PostgreSQL은 향후 이전 대상(이벤트 재생 + Hyperdrive). 사용자별 물리 분리로 격리 강화, 추가 고정비 거의 없음. 답변 예: "개정 3 승인" / "보류" |
-| D-007 | IdP — 근거 **AP-006 §4**, 선행 D-003 — ⏳ 미결. D-006이 PostgreSQL로 정해져 IdP 저장소도 PostgreSQL 기준으로 Architect 재조정(HP-028) | Phase 2 착수 전 | **Architect 재제안 4**(AP-007 §4): 전용 IdP Worker(Better Auth) + PostgreSQL `idp` DB(Hyperdrive, 캐시 끔), 표준 OIDC로만 연동. OIDC 적합성 PoC C2 실패 시 IdP 컨테이너 예외(ZITADEL) 재상정. 답변 예: "C2 PoC 진행" |
+| D-007 | IdP — 근거 **AP-006 §4**, 선행 D-003 — ⏳ 미결. D-006이 PostgreSQL로 정해져 IdP 저장소도 PostgreSQL 기준으로 Architect 재조정(HP-028) — ✅ **2026-12-13 Owner 결정 → Resolved** | Phase 2 착수 전 | **Architect 재제안 4**(AP-007 §4): 전용 IdP Worker(Better Auth) + PostgreSQL `idp` DB(Hyperdrive, 캐시 끔), 표준 OIDC로만 연동. OIDC 적합성 PoC C2 실패 시 IdP 컨테이너 예외(ZITADEL) 재상정. 답변 예: "C2 PoC 진행" |
 | D-008 | 첫 3rd-party 커넥터 우선순위 | Phase 3 착수 전 | Google Calendar, GitHub 우선(Restricted scope 회피), Gmail은 앱 심사 요건 확인 후 |
 
 
@@ -108,8 +108,8 @@
 | D-027 | ~~GCP 계정·PoC 예산~~ — **종료 제안**(D-028로 GCP 불필요) | — | Owner 확인 시 Resolved로 이동 |
 | D-029 | 국내 데이터 상주 — 근거 **AP-006 §6** — ⏳ 미결. PostgreSQL 제공자의 서울 리전 여부(HP-028)에 따라 선택지 변동 가능 | Phase 2 공개 전 | **Architect 재제안 (a′)**(AP-007 §5): 저장 원본은 서울 PostgreSQL, 엣지 처리·큐·R2는 규칙(캐시 끔, 큐에 ID만, R2 암호화)으로 최소화 + 처리방침 고지. 엣지 처리·암호화 국외 저장의 국외 이전 해당 여부는 **법률 확인 필요**. 답변 예: "(a′), 법률 검토 요청" |
 | D-032 | Ontology 그래프 저장소 — 근거 **AP-008**(Architect 비교, HP-031) — ✅ **2026-12-13 Owner 결정: ②, G1 PoC 진행** → Resolved | Phase 4 착수 전 | **Architect 권고 ②**: PostgreSQL 원본 + 트리거 충족 시 Neo4j 읽기 프로젝션. 지금은 그래프 DB 미도입, 그래프 알고리즘은 사용자 단위로 Rust(Wasm) 메모리 내 계산(추가 비용 0). 근거: ① 사용자 격리 — Neo4j 다중 DB는 Enterprise·Aura Business Critical 이상에서만 GA, 단일 DB 접근 제어는 fail-open이고 벡터·전문 인덱스에 보안 필터 공백(공식 문서) ② 데스크톱 로컬 모드와 원본 모델 일원화 ③ 그래프가 사용자 단위로 작아 그래프 DB 이점 제한(가정 → PoC G1 실측) ④ 추가 비용 0. Apache AGE는 후보 PG 제공자에서 제공 미확인으로 현재 불가. 범용성: GQL·JSON-LD는 저장소와 독립. 트리거 T1~T4: 3홉 질의 지연, 사용자 노드 10⁶ 초과, GDS급 알고리즘 요구, GraphRAG 품질 미달. 답변 예: "②, G1 PoC 진행" / "① Neo4j 원본 검토 계속(Aura 가입 승인)" |
-| D-030 | 관리형 PostgreSQL 허용 범위 — 근거 AP-007 §6 | D-006 후속 | Hyperdrive 연동 관리형 PostgreSQL 후보는 하부가 GCP(PlanetScale 서울) 또는 AWS(Supabase 서울). D-026·D-028을 "우리 AWS/GCP 계정을 직접 운영하지 않음"으로 해석해 **관리형 SaaS는 허용**할지. Architect 권고: 허용. 답변 예: "허용" / "국내 CSP만" |
-| D-031 | D-006 후속 — PostgreSQL 제공자 — 근거 AP-007 §2 | Phase 2 착수 전 | **Architect 권고**: PlanetScale Postgres 서울(Cloudflare 계정에서 생성·청구), 클러스터 2개(main·vault), 약 US$10/월 + 사용량. PoC D1 게이트(서울 beta·저장 암호화·verify-full·PITR·pgvector) 실패 시 Supabase 서울. 답변 예: "PlanetScale PoC" / "Supabase로" |
+| D-030 | 관리형 PostgreSQL 허용 범위 — 근거 AP-007 §6 — ✅ **2026-12-13 Owner 결정 → Resolved** | D-006 후속 | Hyperdrive 연동 관리형 PostgreSQL 후보는 하부가 GCP(PlanetScale 서울) 또는 AWS(Supabase 서울). D-026·D-028을 "우리 AWS/GCP 계정을 직접 운영하지 않음"으로 해석해 **관리형 SaaS는 허용**할지. Architect 권고: 허용. 답변 예: "허용" / "국내 CSP만" |
+| D-031 | D-006 후속 — PostgreSQL 제공자 — 근거 AP-007 §2 — ✅ **2026-12-13 Owner 결정 → Resolved** | Phase 2 착수 전 | **Architect 권고**: PlanetScale Postgres 서울(Cloudflare 계정에서 생성·청구), 클러스터 2개(main·vault), 약 US$10/월 + 사용량. PoC D1 게이트(서울 beta·저장 암호화·verify-full·PITR·pgvector) 실패 시 Supabase 서울. 답변 예: "PlanetScale PoC" / "Supabase로" |
 | D-006-확인 | Owner 원문 "posture 사용"을 **PostgreSQL**로 해석해 기록함 — 확정 확인 요청 | 즉시(가벼운 확인) | 이의 없으면 확정 |
 | D-020-4 | 클라우드 세션용 GitLab 자격 증명 — 근거 ADR-0005 §4.1 | GitLab 이전 후, 클라우드 세션 push 시작 전 | gitlab.com Free는 Project Access Token 불가 → **클라우드 세션용 봇 계정** 권고(외부 계정 생성 = Owner 결정, 정지 조건 해당) |
 
@@ -146,6 +146,9 @@
 | D-018 | **권고대로**: vault Worker + KEK = Cloudflare Secrets Store(+분할 키), WebCrypto 봉투 암호화. HSM 아님 → **ADR-0004 §1 개정 승인**. 외부 KMS 전환 트리거(restricted scope·기업 고객 요구) 포함. vault 저장소는 D-006(PostgreSQL)에 맞춰 Architect가 재조정 | 2026-12-13 | ADR-0004 §1 개정(Architect) |
 | D-024 | **권고대로 R3**: Workers/Durable Objects = TypeScript 껍데기 + Rust 도메인(Wasm), Containers는 무거운 작업만, 데이터 접근은 Worker 경유(Hyperdrive 바인딩과 정합). **AP-002·ADR-0007 변경 승인** | 2026-12-13 | AP-002·ADR-0007 개정(Architect) |
 | D-032 | Ontology 그래프 저장소 = **② PostgreSQL 원본 + 트리거(T1~T4) 충족 시 Neo4j 읽기 프로젝션**, 그래프 알고리즘은 사용자 단위 Rust 메모리 내 계산. **G1 PoC 진행**(로컬 G1a 먼저, 클라우드 경로 G1b는 D-003·D-031 후). G2(AuraDB 비교)는 미진행 | 2026-12-13 | AP-008, HP-029, DEV-LOCAL-01 T3 |
+| D-030 | 하부가 AWS/GCP인 **관리형 SaaS는 허용**(D-026·D-028은 "우리 AWS/GCP 계정을 직접 운영하지 않음"으로 해석) | 2026-12-13 | AP-007 §6 |
+| D-031 | PostgreSQL 제공자 = **PlanetScale Postgres 서울 PoC 진행**(Cloudflare 계정에서 생성·청구, main·vault). PoC D1 게이트 실패 시 Supabase 서울 | 2026-12-13 | AP-007 §2, HP-029 |
+| D-007 | IdP = 전용 IdP Worker(Better Auth) + PostgreSQL `idp`, **PoC C2 진행**(OIDC 적합성), 실패 시 IdP 컨테이너 예외(ZITADEL) 재상정 | 2026-12-13 | AP-007 §4, HP-029 |
 | D-001f | 언어 구성 Rust(백엔드) + TypeScript(UI·Cloudflare 연결 계층), AP-002 균형 원칙 전체 동의 | 2026-12-12 | AP-002 → HP-011에서 ADR 반영 |
 | D-012 | 공개 홈 이미지 원천: (1) Owner 초상 = Owner를 상징하는 **가상 3D 해달 캐릭터**(실사 인물 사진 미사용), (2) 키 아트 = 반 고흐 「별이 빛나는 밤」(1889) **약간 변형한 오마주**를 자체 생성(작가 1890년 사망으로 원작은 퍼블릭 도메인으로 판단되나, 특정 사진 복제본의 권리는 국가별로 다를 수 있어 **확인 필요** → 복제 사진을 쓰지 않고 자체 생성), (3) 에이전트 초상 4종 = **귀여운 3D 동물 캐릭터**("AI 에이전트 캐릭터" 표기) | 2026-12-12 | BACKLOG HP-107·HP-108, `docs/pm/briefs/RUN-03.md`, CONCEPT §10.2 갱신은 design(HP-107) |
 | D-013 | 자율 실행 지시(Run #3): "PM을 중심으로 각종 agent들을 총괄하여 토큰을 모두 소비할 때까지 업무 진행" → 이번 세션은 연속 자율 실행. 모든 작업은 세션 브랜치에 커밋(Owner 요청 전 PR 없음) → 미머지 PR WIP limit 비적용, "런당 작업 ≤ 2개" 제한은 이 세션에 한해 완화. 머지·main 반영은 여전히 Owner만 | 2026-12-12 | RUNLOG Run #3, D-002(부분) |
