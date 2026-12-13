@@ -132,8 +132,28 @@ impl Db {
         ))
         .await
         .unwrap();
+        assert_runtime_role(&c).await;
         c
     }
+}
+
+/// Guard for the RLS tests (REVIEW-HP-033-PGDIFF m1): the session must be running as
+/// [`RUNTIME_ROLE`], which is neither superuser nor `BYPASSRLS`. A stray `RESET ROLE` (or a
+/// role created with the wrong attributes) would otherwise let every RLS assertion pass
+/// vacuously on the owner/superuser connection.
+pub async fn assert_runtime_role(c: &Client) {
+    let row = c
+        .query_one(
+            "SELECT current_user::text, r.rolbypassrls, r.rolsuper \
+             FROM pg_roles r WHERE r.rolname = current_user",
+            &[],
+        )
+        .await
+        .unwrap();
+    let (user, bypass, superuser): (String, bool, bool) = (row.get(0), row.get(1), row.get(2));
+    assert_eq!(user, RUNTIME_ROLE, "session must run as {RUNTIME_ROLE}");
+    assert!(!bypass, "{RUNTIME_ROLE} must not have BYPASSRLS");
+    assert!(!superuser, "{RUNTIME_ROLE} must not be superuser");
 }
 
 // ---------------------------------------------------------------------------------------------

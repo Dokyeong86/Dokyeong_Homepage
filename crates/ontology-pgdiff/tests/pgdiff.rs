@@ -12,7 +12,7 @@ use common::*;
 use ontology_core::{Event, EventId, EventPayload, Graph, Hlc, OrderKey, ReplicaId};
 use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
-use support::{Applied, Db, apply, events_check, hlc_i64, snapshot};
+use support::{Applied, Db, apply, assert_runtime_role, events_check, hlc_i64, snapshot};
 
 /// Tests share one database; run them one at a time (each also uses its own schema).
 static SERIAL: Mutex<()> = Mutex::new(());
@@ -222,6 +222,8 @@ fn pd5_rls_isolates_owners() {
     rt.block_on(async {
         let db = Db::setup("pgdiff_pd5").await;
         let mut c = db.runtime().await;
+        // m1: the RLS assertions below are only meaningful as the non-bypass runtime role.
+        assert_runtime_role(&c).await;
         let mut log = Log::new();
         log.push(assert_entity(0, ontology_core::EntityKind::Person, user()));
         log.push(EventPayload::RelationAdded {
@@ -266,6 +268,8 @@ fn pd5_rls_isolates_owners() {
             .unwrap_err();
         assert_eq!(err.code().map(|s| s.code()), Some("42501"), "{err:?}");
         drop(tx);
+        // Still the runtime role after the rolled-back transactions (no RESET ROLE slipped in).
+        assert_runtime_role(&c).await;
         // The owner still sees everything.
         let (reg, _) = snapshot(&mut c, owner()).await;
         assert_eq!(&reg, log.graph().registers());
