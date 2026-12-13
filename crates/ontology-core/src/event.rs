@@ -71,6 +71,21 @@ pub struct OrderKey {
     pub id: EventId,
 }
 
+impl OrderKey {
+    /// Smallest key (range bounds).
+    pub const MIN: Self = Self {
+        hlc: Hlc::from_raw(0),
+        replica: ReplicaId::from_bytes([0; 16]),
+        id: EventId::from_bytes([0; 16]),
+    };
+    /// Largest key (range bounds).
+    pub const MAX: Self = Self {
+        hlc: Hlc::from_raw(u64::MAX),
+        replica: ReplicaId::from_bytes([0xFF; 16]),
+        id: EventId::from_bytes([0xFF; 16]),
+    };
+}
+
 /// Who created a merge edge.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
