@@ -90,8 +90,8 @@
 
 | ID | 주제 | 필요 시점 | PM 초기 권고(요지) |
 |---|---|---|---|
-| D-006 | 데이터 저장소·KMS — 근거 AP-004 §2 — ⚠ **D-026: AWS 제외 조건으로 재제안 대기(HP-026)**, 아래 권고는 AWS 전제라 보류 | Phase 2 착수 전 | **Architect 권고(갱신)**: AWS RDS for PostgreSQL 17(서울) 클러스터 2개(main·vault) + AWS KMS. 초대 단계 Single-AZ + PITR, 공개 Beta 전 Multi-AZ. 개략 약 US$44/월 + 미확인 항목(PM 견적 확정 필요, HP-023). 답변 예: "권고대로, 견적 후 확정" / "GCP" / "보류" |
-| D-007 | IdP — 근거 AP-004 §6, 선행 D-003(도메인) — ⚠ **D-026: AWS 제외 조건으로 재제안 대기(HP-026)**, 아래 권고는 AWS 전제라 보류 | Phase 2 착수 전 | **Architect 권고(갱신)**: Amazon Cognito Essentials(서울), 비밀번호 미사용(Passkey + Google/GitHub), 호스트명 `auth.<도메인>`, MAU 1만까지 무료(확인 필요). 한국 리전 없는 Zitadel·Auth0 public은 국외 이전 검토 필요. 답변 예: "Cognito PoC 진행" / "Keycloak 자체 운영" |
+| D-006 | 데이터 저장소·KMS — 근거 **AP-005 §2**(D-026 조건, AP-004는 보류) | Phase 2 착수 전 | **Architect 재제안**: Google Cloud SQL PostgreSQL(서울) 2개(main·vault) + Cloud KMS(서울), 초대 단계 단일 영역 + PITR, 공개 Beta 전 HA, 국내 데이터 상주. 개략 약 US$105/월 + 미확인(견적 필요). NCP는 신규 클러스터 저장 암호화 미제공으로 비권고. 답변 예: "GCP 권고대로, 견적 후 확정" / "국내 CSP 우선" / "보류" |
+| D-007 | IdP — 근거 **AP-005 §6**, 선행 D-003 | Phase 2 착수 전 | **Architect 재제안**: ZITADEL 자체 운영(Cloud Run 서울, DB 서울) — 사용자 식별 데이터 국내 보관·이식성, 대가는 보안 패치 운영. 대안 Keycloak. 답변 예: "ZITADEL PoC" / "Keycloak" |
 | D-008 | 첫 3rd-party 커넥터 우선순위 | Phase 3 착수 전 | Google Calendar, GitHub 우선(Restricted scope 회피), Gmail은 앱 심사 요건 확인 후 |
 
 
@@ -102,9 +102,10 @@
 | D-022 | GitLab compute 예산: 추정 약 410분/월로 Free 400분 초과 → 기본안: MR 미리보기 배포는 수동 실행, 필요 시 PC runner(배포 외 무거운 job만) 등록. 분 추가 구매(유료)는 Owner 결정 | 첫 GitLab 파이프라인 실측 후 | ADR-0013 §예산 |
 | D-016 | Phase 1 웹 실행 방식: 정적 export (ADR-0007) | HP-003 | 가역 항목 — 답이 없으면 권고안(정적 export)으로 진행 |
 | D-017 | Phase 2 BFF 위치: Gateway Worker가 BFF 담당(B2) — v3의 "Next.js = UI + BFF" 정의 변경 (ADR-0006) | Phase 2 착수 전 | Architect 권고 B2, Owner 확인 필요 |
-| D-018 | token-vault 위치 — 근거 AP-004 §3 — ⚠ **D-026: AWS 제외 조건으로 재제안 대기(HP-026)**, 아래 권고는 AWS 전제라 보류 | Phase 3 착수 전(D-006과 함께 가능) | **Architect 권고 K4**: token-vault만 AWS 서울(ECS Fargate + IAM 태스크 역할) — Cloudflare에 AWS 장기 키를 두지 않기 위함(Cloudflare 워크로드 ID 페더레이션 미확인). 대안 K1(Cloudflare 유지 + 장기 키 회전) |
+| D-018 | token-vault 위치 — 근거 **AP-005 §5** | Phase 3 착수 전 | **Architect 재제안**: token-vault를 Cloud Run 서울(연결 서비스 계정)에 배치 — KMS 접근에 정적 키 0개. 대안 V1(Containers 유지) |
 | D-019 | Phase 4 전: 로컬 모드 기기·복구 키 동시 분실 시 복구 불가 정책 수용 여부, 코드 서명 인증서(유료) 승인 시점 (ADR-0009) | Phase 4 착수 전 | — |
-| D-024 | Containers → DB 연결 경로 — 근거 AP-004 §4 — ⚠ **D-026: AWS 제외 조건으로 재제안 대기(HP-026)**, 아래 권고는 AWS 전제라 보류 | Phase 2 착수 전 | **Architect 권고**: PoC P1(유료 리소스)로 Cloudflare Containers → RDS 사설 연결 확인, 실패 시 DB를 쓰는 Rust 서비스를 AWS 서울 배치(Cloudflare는 정적·Gateway·Access 유지). DB 인터넷 공개(N1) 불가. **D-001c 적용 범위를 "엣지·Gateway"로 좁히는 결정이 될 수 있음**. 답변 예: "P1 PoC 승인" / "처음부터 N4" |
+| D-024 | Containers → DB 연결 경로 — 근거 **AP-005 §3·§4** | Phase 2 착수 전 | **Architect 재제안**: Cloud SQL 커넥터 강제 + Auth Proxy 사이드카 + 워크로드 ID 페더레이션 단기 토큰 → 업무 서비스는 Cloudflare Containers 유지(D-001c 유지). PoC Q1 실패 시 Tunnel 또는 Cloud Run 배치, DB 직접 공개 없음 |
+| D-027 | GCP 조직·결제 계정 개설 + PoC(Q1~Q3) 예산 승인 — 근거 AP-005 §10. **정지 조건(외부 가입·유료)** | D-006 답변과 함께 | 권고: 프로젝트 2개(`dk-poc`, `dk-prod`), 월 예산 경보, Owner 계정 2단계 인증, 에이전트에 GCP 자격 증명 미제공 |
 | D-020-4 | 클라우드 세션용 GitLab 자격 증명 — 근거 ADR-0005 §4.1 | GitLab 이전 후, 클라우드 세션 push 시작 전 | gitlab.com Free는 Project Access Token 불가 → **클라우드 세션용 봇 계정** 권고(외부 계정 생성 = Owner 결정, 정지 조건 해당) |
 
 ### Queued 추가 (2026-12-13, PM — Run #3 검수)

@@ -31,9 +31,9 @@
 | HP-021 | Ontology 코어 설계 명세 AP-003 (+ADR-0012 필요 시) | architect (클라우드 세션 `arch/session-intake`, D-023) | P1 | In Review (AP-003·ADR-0012 Proposed, 642e7b9) | ADR-0003 원칙 Accepted | 브리프 `docs/pm/briefs/RUN-05-handoff.md` B1, AC-O-xx 포함 |
 | HP-022 | ontology-core 구현(AC-O-01~11) | dev (Owner PC, D-023) | P1 | Ready | AP-003 §10, ADR-0012(Proposed) | `crates/ontology-core`, 속성 기반 테스트, native·wasm32 빌드 |
 | HP-024 | REVIEW-HP-020 후속: M1 fork MR + heavy runner 처리(PC runner 등록 전), m1~m4 Access 검사 강화·롤백 입력 검증·운영 검증 재시도·G4-post 실패 절차(HP-005 전) | dev (Owner PC) | P1 | Ready | REVIEW-HP-020 §3 | — |
-| HP-025 | 데이터·IdP PoC P1~P3 (AWS RDS·KMS·Cognito, 유료 리소스) | architect + dev | P1 | Deferred (D-026: AWS 차후) | D-006, D-007, D-024 | AP-004 §5 |
-| HP-023 | AWS 비용 견적 확정(요금 계산기, 서울 리전) | PM | P1 | Deferred (D-026: AWS 차후) | AP-004 §7 | D-006 답변 전 Owner에게 제시 |
-| HP-026 | D-006·D-007·D-018·D-024 재제안 — **AWS 제외 조건**(D-026): 관리형 PostgreSQL(서울 리전 또는 국내 데이터 상주 가능 제공자)·KMS 대안·IdP(OIDC, 한국 리전 또는 자체 호스팅)·token-vault 위치·Cloudflare Containers↔DB 사설 연결 경로를 Cloudflare 우선(D-001c)·엔터프라이즈 기준으로 비교, 향후 AWS 이전 경로는 유지 | architect (클라우드 세션) | P1 | Ready | D-026 | AP-004 개정 또는 AP-005, DUET 문안 갱신 |
+| HP-025 | 데이터·IdP PoC Q1~Q3 (GCP: Cloud SQL 커넥터·WIF, ZITADEL, token-vault) — AWS PoC 대체(D-026) | architect + dev | P1 | Blocked | D-006, D-007, D-024, D-027 | AP-004 §5 |
+| HP-023 | GCP 비용 견적 확정(Cloud SQL·Cloud KMS·Cloud Run 서울) — AWS 견적 대체(D-026) | PM | P1 | Blocked | D-006 방향(GCP 여부) 확인 | D-006 답변 전 Owner에게 제시 |
+| HP-026 | D-006·D-007·D-018·D-024 재제안 — **AWS 제외 조건**(D-026): 관리형 PostgreSQL(서울 리전 또는 국내 데이터 상주 가능 제공자)·KMS 대안·IdP(OIDC, 한국 리전 또는 자체 호스팅)·token-vault 위치·Cloudflare Containers↔DB 사설 연결 경로를 Cloudflare 우선(D-001c)·엔터프라이즈 기준으로 비교, 향후 AWS 이전 경로는 유지 | architect (클라우드 세션) | P1 | In Review (AP-005, a0e5ecf) | D-026 | AP-004 개정 또는 AP-005, DUET 문안 갱신 |
 | HP-009 | 자율 실행 루프 가동 | PM | P0 | Blocked | D-002 (부분: D-013 세션 연속 실행 운영 중) | 합의된 주기로 자율 실행, RUNLOG 기록, 정지 조건 동작 확인 |
 
 ## Phase 1 — Portfolio MVP
