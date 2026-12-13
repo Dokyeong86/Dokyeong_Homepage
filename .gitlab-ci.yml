@@ -1,0 +1,615 @@
+# GitLab CI/CD (HP-020, ADR-0013, constraints: docs/architecture/briefs/HP-020-constraints.md).
+#
+# - Job names, stages, rules, images, caches and environments follow the HP-020 constraints C-2..C-8.
+#   `node scripts/ci/check-ci-policy.ts` (run in `ts`) enforces the policy (C-12); change both together.
+# - Deploy, stop, verify and rollback jobs run only on GitLab-hosted SaaS runners (literal tag).
+# - Cloudflare tokens are prefixed to the single wrangler command that needs them; they are never
+#   exported, echoed or defined as a project variable named CLOUDFLARE_API_TOKEN (SEC-01, SEC-43).
+# - No LLM/agent runs in GitLab CI (D-021c). Scheduled pipelines run the weekly audit only.
+# - Production deploy: manual job on main after all gates pass, `resource_group: production`,
+#   guarded by ADR-0007 §3.4 G1-G5. Rollback: manual `rollback:production` (ADR-0013 §9); emergency
+#   rollback without CI = Cloudflare dashboard or the Owner's own `wrangler rollback` on the PC.
+
+include:
+  - template: Jobs/SAST.gitlab-ci.yml
+
+# `test` exists only for jobs of the SAST template that this file does not override.
+stages: [check, test, build, e2e, deploy, verify]
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_KIND == "weekly-audit"
+    - when: never
+
+variables:
+  NEXT_TELEMETRY_DISABLED: "1"
+  CARGO_TERM_COLOR: always
+  CARGO_HOME: $CI_PROJECT_DIR/.cargo-home
+  PLAYWRIGHT_BROWSERS_PATH: $CI_PROJECT_DIR/.ms-playwright
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  WRANGLER_SEND_METRICS: "false"
+  # Owner overrides these with project variables (ADR-0013 §6).
+  PREVIEW_DEPLOY_MODE: manual
+  HEAVY_RUNNER_TAG: saas-linux-small-amd64
+
+# ---------------------------------------------------------------------------------------------
+# Shared definitions (hidden keys, YAML anchors only — no `extends`, no `!reference`).
+# ---------------------------------------------------------------------------------------------
+
+# Images pinned by multi-arch index digest, read from registry-1.docker.io on 2026-12-13.
+# Tags match .node-version (22.23.5) and rust-toolchain.toml (1.97.0). Renovate bumps the digests.
+# Kept as hidden jobs with an `image` key so Renovate's gitlabci manager finds them.
+.image-node:
+  image: &NODE node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+.image-node-full:
+  image: &NODE_FULL node:22.23.5-bookworm@sha256:452a97b71465cc1dfb61eddf8e5f3b6f156bab7de21f37d25d8a61eaccc24844
+.image-rust:
+  image: &RUST rust:1.97.0-slim-bookworm@sha256:6d220bf85c74e842a79da63997af8d2e74455c0b8847d8bb3a5888572334991d
+
+# Change areas (C-4). `.gitlab-ci.yml`, lockfiles and toolchain files are in every relevant area.
+.paths:
+  ts: &ts_paths
+    - apps/**/*
+    - packages/**/*
+    - tools/**/*
+    - scripts/**/*
+    - package.json
+    - pnpm-lock.yaml
+    - pnpm-workspace.yaml
+    - .npmrc
+    - .node-version
+    - tsconfig.base.json
+    - eslint.config.js
+    - .prettierrc.json
+    - .prettierignore
+    - renovate.json5
+    - .gitlab-ci.yml
+  web: &web_paths
+    - apps/web/**/*
+    - packages/**/*
+    - docs/design/assets/quest/web/**/*
+    - scripts/ci/**/*
+    - package.json
+    - pnpm-lock.yaml
+    - pnpm-workspace.yaml
+    - .npmrc
+    - .node-version
+    - tsconfig.base.json
+    - .gitlab-ci.yml
+  rust: &rust_paths
+    - crates/**/*
+    - services/**/*
+    - Cargo.toml
+    - Cargo.lock
+    - rust-toolchain.toml
+    - rustfmt.toml
+    - clippy.toml
+    - deny.toml
+    - scripts/check-domain-deps.sh
+    - .gitlab-ci.yml
+  npm: &npm_paths
+    - package.json
+    - apps/*/package.json
+    - packages/*/package.json
+    - tools/**/package.json
+    - pnpm-lock.yaml
+    - pnpm-workspace.yaml
+    - .npmrc
+    - scripts/ci/check-npm-licenses.ts
+    - .gitlab-ci.yml
+  sast: &sast_paths
+    - "**/*.{ts,tsx,js,jsx,mjs,cjs}"
+    - .gitlab-ci.yml
+
+# Named conditions (C-3).
+.conditions:
+  mr: &MR $CI_PIPELINE_SOURCE == "merge_request_event"
+  main: &MAIN $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"
+  web: &WEB $CI_PIPELINE_SOURCE == "web"
+  web_deploy_main: &WEB_DEPLOY_MAIN $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && $WEB_DEPLOY_ENABLED == "true"
+  web_deploy_web_main: &WEB_DEPLOY_WEB_MAIN $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $WEB_DEPLOY_ENABLED == "true"
+  preview_auto: &PREVIEW_AUTO $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID && $PREVIEW_DEPLOY_ENABLED == "true" && $PREVIEW_DEPLOY_MODE == "auto"
+  preview: &PREVIEW $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID && $PREVIEW_DEPLOY_ENABLED == "true"
+  weekly_audit: &WEEKLY_AUDIT $CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_KIND == "weekly-audit"
+
+# Caches (C-5). Protected branches keep a separate cache (GitLab default), so main never reads a
+# cache written by an MR branch. Deploy jobs get build output from artifacts, never from a cache.
+.caches:
+  pnpm_rw: &pnpm_cache_rw
+    key:
+      files: [pnpm-lock.yaml]
+      prefix: pnpm
+    paths: [.pnpm-store/]
+    policy: pull-push
+  pnpm_ro: &pnpm_cache_ro
+    key:
+      files: [pnpm-lock.yaml]
+      prefix: pnpm
+    paths: [.pnpm-store/]
+    policy: pull
+  cargo_rw: &cargo_cache_rw
+    key:
+      files: [Cargo.lock, rust-toolchain.toml]
+      prefix: cargo
+    paths: [.cargo-home/registry/, .cargo-home/git/, target/]
+    policy: pull-push
+  cargo_ro: &cargo_cache_ro
+    key:
+      files: [Cargo.lock, rust-toolchain.toml]
+      prefix: cargo
+    paths: [.cargo-home/registry/, .cargo-home/git/]
+    policy: pull
+  playwright_rw: &playwright_cache_rw
+    key:
+      files: [pnpm-lock.yaml]
+      prefix: pw
+    paths: [.ms-playwright/]
+    policy: pull-push
+
+.snippets:
+  pnpm_install: &pnpm_install
+    - corepack enable
+    - pnpm config set store-dir "$CI_PROJECT_DIR/.pnpm-store"
+    - pnpm install --frozen-lockfile
+  pnpm_install_web: &pnpm_install_web
+    - corepack enable
+    - pnpm config set store-dir "$CI_PROJECT_DIR/.pnpm-store"
+    - pnpm install --frozen-lockfile --filter "@dokyeong/web..."
+  # Debian-signed apt repository only (slim images ship without curl).
+  apt_curl: &apt_curl
+    - apt-get update -qq
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates curl >/dev/null
+  # cargo-deny 0.22.3, x86_64-unknown-linux-musl release tarball. SHA-256 from the release's
+  # .sha256 asset, re-computed from the download on 2026-12-13.
+  cargo_deny: &cargo_deny
+    - curl -sSfL --proto '=https' -o /tmp/cargo-deny.tar.gz "https://github.com/EmbarkStudios/cargo-deny/releases/download/${CARGO_DENY_VERSION}/cargo-deny-${CARGO_DENY_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+    - echo "${CARGO_DENY_SHA256}  /tmp/cargo-deny.tar.gz" | sha256sum -c -
+    - tar -xzf /tmp/cargo-deny.tar.gz -C /tmp
+    - install -m 0755 "/tmp/cargo-deny-${CARGO_DENY_VERSION}-x86_64-unknown-linux-musl/cargo-deny" /usr/local/bin/cargo-deny
+    - cargo-deny --version
+
+.cargo_deny_vars:
+  vars: &cargo_deny_vars
+    CARGO_DENY_VERSION: "0.22.3"
+    CARGO_DENY_SHA256: "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c"
+
+# ---------------------------------------------------------------------------------------------
+# check
+# ---------------------------------------------------------------------------------------------
+
+ts:
+  stage: check
+  image: *NODE
+  tags: [saas-linux-small-amd64]
+  timeout: 15m
+  interruptible: true
+  needs: []
+  rules:
+    - if: *WEB
+    - if: *MR
+      changes: *ts_paths
+    - if: *MAIN
+      changes: *ts_paths
+  cache: *pnpm_cache_rw
+  script:
+    - *pnpm_install
+    - pnpm typecheck
+    - pnpm lint
+    - pnpm format:check
+    - pnpm test
+    - node scripts/ci/check-ci-policy.ts
+    - bash scripts/check-no-server-actions.sh
+
+rust:
+  stage: check
+  image: *RUST
+  tags: [$RUNNER_TAG]
+  timeout: 20m
+  interruptible: true
+  needs: []
+  rules:
+    - if: *WEB
+      variables: { RUNNER_TAG: saas-linux-small-amd64 }
+    - if: *MR
+      changes: *rust_paths
+      variables: { RUNNER_TAG: $HEAVY_RUNNER_TAG }
+    - if: *MAIN
+      changes: *rust_paths
+      variables: { RUNNER_TAG: saas-linux-small-amd64 }
+  cache: *cargo_cache_rw
+  script:
+    # The image ships the 1.97.0 toolchain (minimal profile); add the rust-toolchain.toml components.
+    - rustup component add rustfmt clippy
+    - rustc --version
+    - cargo fmt --all -- --check
+    - cargo clippy --workspace --all-targets --locked -- -D warnings
+    - cargo test --workspace --locked
+    - ./scripts/check-domain-deps.sh
+
+supply-chain:rust:
+  stage: check
+  image: *RUST
+  tags: [saas-linux-small-amd64]
+  timeout: 10m
+  interruptible: true
+  needs: []
+  rules:
+    - if: *WEB
+    - if: *MR
+      changes: *rust_paths
+    - if: *MAIN
+      changes: *rust_paths
+  variables: *cargo_deny_vars
+  cache: *cargo_cache_ro
+  script:
+    - *apt_curl
+    - *cargo_deny
+    # --all-features is a global cargo-deny option (before `check`); C-7 wording fixed for 0.22.3.
+    - cargo deny --locked --all-features check
+
+supply-chain:npm:
+  stage: check
+  image: *NODE
+  tags: [saas-linux-small-amd64]
+  timeout: 10m
+  interruptible: true
+  needs: []
+  rules:
+    - if: *WEB
+    - if: *MR
+      changes: *npm_paths
+    - if: *MAIN
+      changes: *npm_paths
+  cache: *pnpm_cache_ro
+  script:
+    - *pnpm_install
+    - pnpm audit --audit-level high
+    - node scripts/ci/check-npm-licenses.ts
+
+secrets-scan:
+  stage: check
+  image: *NODE
+  tags: [saas-linux-small-amd64]
+  timeout: 10m
+  interruptible: true
+  needs: []
+  rules:
+    - if: *WEB
+    - if: *MR
+    - if: *MAIN
+  variables:
+    GIT_DEPTH: "0"
+    GITLEAKS_VERSION: "8.30.1"
+    # sha256 of gitleaks_8.30.1_linux_x64.tar.gz (release checksums file; re-computed 2026-12-13).
+    GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+  script:
+    # gitleaks `git` mode needs the git CLI (not in the slim image).
+    - apt-get update -qq
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates curl git >/dev/null
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - curl -sSfL --proto '=https' -o /tmp/gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+    - echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum -c -
+    - tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+    - /tmp/gitleaks git . --redact --no-banner --exit-code 1
+
+# GitLab SAST template job (Semgrep analyzer, JS/TS). Only these keys are overridden; image and
+# reports come from the template. Findings never fail this job — `sast:gate` does (C-9).
+semgrep-sast:
+  stage: check
+  timeout: 15m
+  interruptible: true
+  needs: []
+  rules:
+    - if: *WEB
+    - if: *MAIN
+    - if: *MR
+      changes: *sast_paths
+  variables:
+    SAST_EXCLUDED_PATHS: "spec, test, tests, tmp, e2e, node_modules, target, apps/web/out, apps/web/.next, .pnpm-store, .cargo-home, .ms-playwright, docs"
+  artifacts:
+    paths: [gl-sast-report.json]
+
+sast:gate:
+  stage: check
+  image: *NODE
+  tags: [saas-linux-small-amd64]
+  timeout: 5m
+  interruptible: true
+  needs:
+    - job: semgrep-sast
+      artifacts: true
+  rules:
+    - if: *WEB
+    - if: *MAIN
+    - if: *MR
+      changes: *sast_paths
+  script:
+    - node scripts/ci/sast-gate.ts gl-sast-report.json
+
+# Weekly audit (schedule with SCHEDULE_KIND=weekly-audit only; off unless the Owner creates the
+# schedule — ADR-0013 §8.2 #5). Non-LLM checks only (D-021c).
+audit:weekly:
+  stage: check
+  image: *RUST
+  tags: [saas-linux-small-amd64]
+  timeout: 10m
+  interruptible: true
+  needs: []
+  rules:
+    - if: *WEEKLY_AUDIT
+  variables: *cargo_deny_vars
+  cache: *cargo_cache_ro
+  script:
+    - *apt_curl
+    - *cargo_deny
+    - cargo deny --locked check advisories
+
+# npm half of the weekly audit. Separate job because the Rust image has no Node and C-2 forbids
+# installing Node into it (deviation from the single-job wording — see the HP-020 MR).
+audit:weekly:npm:
+  stage: check
+  image: *NODE
+  tags: [saas-linux-small-amd64]
+  timeout: 10m
+  interruptible: true
+  needs: []
+  rules:
+    - if: *WEEKLY_AUDIT
+  script:
+    - corepack enable
+    - pnpm audit --audit-level high
+
+# ---------------------------------------------------------------------------------------------
+# build
+# ---------------------------------------------------------------------------------------------
+
+# G3: preview export (noindex + PREVIEW band) for e2e and MR previews. G5: replaced by the
+# production build on MRs in HP-103b.
+build:web:preview:
+  stage: build
+  image: *NODE
+  tags: [$RUNNER_TAG]
+  timeout: 15m
+  interruptible: true
+  needs: []
+  rules:
+    - if: *WEB
+      variables: { RUNNER_TAG: saas-linux-small-amd64 }
+    - if: *MR
+      changes: *web_paths
+      variables: { RUNNER_TAG: $HEAVY_RUNNER_TAG }
+    - if: *MAIN
+      changes: *web_paths
+      variables: { RUNNER_TAG: saas-linux-small-amd64 }
+  cache: *pnpm_cache_ro
+  script:
+    - *pnpm_install
+    - pnpm --filter @dokyeong/design-tokens build
+    - pnpm --filter @dokyeong/web build:preview
+    - node scripts/ci/check-preview-artifact.ts apps/web/out
+    - pnpm --filter @dokyeong/web content:check || echo "WARN production content not ready (HP-103b)"
+  artifacts:
+    paths: [apps/web/out/]
+    expire_in: 2 days
+
+# G1 + G2. Created only when the Owner sets WEB_DEPLOY_ENABLED=true (G5).
+build:web:production:
+  stage: build
+  image: *NODE
+  tags: [saas-linux-small-amd64]
+  timeout: 15m
+  interruptible: true
+  needs: []
+  rules:
+    - if: *WEB_DEPLOY_MAIN
+      changes: *web_paths
+    - if: *WEB_DEPLOY_WEB_MAIN
+  cache: *pnpm_cache_ro
+  script:
+    - test -z "${DK_CONTENT_MODE:-}" || test "$DK_CONTENT_MODE" = production
+    - *pnpm_install
+    - pnpm --filter @dokyeong/design-tokens build
+    - pnpm --filter @dokyeong/web build
+    - pnpm --filter @dokyeong/web check:release
+  artifacts:
+    paths: [apps/web/out/]
+    expire_in: 14 days
+
+# ---------------------------------------------------------------------------------------------
+# e2e
+# ---------------------------------------------------------------------------------------------
+
+e2e:web:
+  stage: e2e
+  image: *NODE_FULL
+  tags: [$RUNNER_TAG]
+  timeout: 20m
+  interruptible: true
+  needs:
+    - job: build:web:preview
+      artifacts: true
+  rules:
+    - if: *WEB
+      variables: { RUNNER_TAG: saas-linux-small-amd64 }
+    - if: *MR
+      changes: *web_paths
+      variables: { RUNNER_TAG: $HEAVY_RUNNER_TAG }
+    - if: *MAIN
+      changes: *web_paths
+      variables: { RUNNER_TAG: saas-linux-small-amd64 }
+  variables:
+    PLAYWRIGHT_CHROME_CHANNEL: chromium
+  cache:
+    - *pnpm_cache_ro
+    - *playwright_cache_rw
+  script:
+    - *pnpm_install
+    - pnpm --filter @dokyeong/web exec playwright install --with-deps chromium
+    - pnpm --filter @dokyeong/web test:e2e
+  artifacts:
+    when: always
+    paths: [apps/web/test-results/]
+    reports:
+      junit: apps/web/test-results/junit.xml
+    expire_in: 7 days
+
+# ---------------------------------------------------------------------------------------------
+# deploy / verify
+# ---------------------------------------------------------------------------------------------
+
+# MR preview on the separate preview Worker (ADR-0013 §5.1). Same-project MRs only; created only
+# when PREVIEW_DEPLOY_ENABLED=true. Manual by default (PREVIEW_DEPLOY_MODE=auto makes it automatic).
+deploy:preview:
+  stage: deploy
+  image: *NODE
+  tags: [saas-linux-small-amd64]
+  timeout: 15m
+  interruptible: false
+  needs:
+    - job: build:web:preview
+      artifacts: true
+  rules:
+    - if: *PREVIEW_AUTO
+      changes: *web_paths
+    - if: *PREVIEW
+      changes: *web_paths
+      when: manual
+      allow_failure: true
+  cache: *pnpm_cache_ro
+  environment:
+    name: review/$CI_MERGE_REQUEST_IID
+    url: https://mr-$CI_MERGE_REQUEST_IID-dokyeong-web-preview.$CF_WORKERS_SUBDOMAIN.workers.dev
+    deployment_tier: development
+    on_stop: stop:preview
+    auto_stop_in: 7 days
+    action: start
+  script:
+    # G3: the artifact must be a preview export (noindex + PREVIEW band).
+    - node scripts/ci/check-preview-artifact.ts apps/web/out
+    - *apt_curl
+    # G4 (before upload): the preview Worker must already be behind Cloudflare Access.
+    - bash scripts/ci/check-access-protected.sh "https://dokyeong-web-preview.${CF_WORKERS_SUBDOMAIN}.workers.dev/"
+    - *pnpm_install_web
+    - CLOUDFLARE_API_TOKEN="$CF_API_TOKEN_PREVIEW" pnpm --filter @dokyeong/web exec wrangler versions upload --env preview --preview-alias "mr-${CI_MERGE_REQUEST_IID}" --tag "${CI_COMMIT_SHORT_SHA}" --message "MR !${CI_MERGE_REQUEST_IID} pipeline ${CI_PIPELINE_ID}"
+    # G4 (after upload): the alias URL must be behind Access too.
+    - bash scripts/ci/check-access-protected.sh "https://mr-${CI_MERGE_REQUEST_IID}-dokyeong-web-preview.${CF_WORKERS_SUBDOMAIN}.workers.dev/"
+
+stop:preview:
+  stage: deploy
+  image: *NODE
+  tags: [saas-linux-small-amd64]
+  timeout: 5m
+  interruptible: false
+  needs: []
+  rules:
+    - if: *PREVIEW_AUTO
+      changes: *web_paths
+      when: manual
+      allow_failure: true
+    - if: *PREVIEW
+      changes: *web_paths
+      when: manual
+      allow_failure: true
+  variables:
+    GIT_STRATEGY: none
+  environment:
+    name: review/$CI_MERGE_REQUEST_IID
+    action: stop
+  script:
+    - echo "review/${CI_MERGE_REQUEST_IID} stopped. Alias mr-${CI_MERGE_REQUEST_IID} stays behind Cloudflare Access until the version retention policy removes it (ADR-0013 §5.1)."
+
+# Production deploy: manual, main only, after every gate of this pipeline (C-7).
+deploy:production:web:
+  stage: deploy
+  image: *NODE
+  tags: [saas-linux-small-amd64]
+  timeout: 15m
+  interruptible: false
+  resource_group: production
+  needs:
+    - { job: ts, artifacts: false, optional: true }
+    - { job: rust, artifacts: false, optional: true }
+    - { job: "supply-chain:rust", artifacts: false, optional: true }
+    - { job: "supply-chain:npm", artifacts: false, optional: true }
+    - { job: semgrep-sast, artifacts: false, optional: true }
+    - { job: "sast:gate", artifacts: false, optional: true }
+    - { job: "e2e:web", artifacts: false, optional: true }
+    - { job: secrets-scan, artifacts: false, optional: false }
+    - { job: "build:web:production", artifacts: true, optional: false }
+  rules:
+    - if: *WEB_DEPLOY_MAIN
+      changes: *web_paths
+      when: manual
+      allow_failure: false
+    - if: *WEB_DEPLOY_WEB_MAIN
+      when: manual
+      allow_failure: false
+  cache: *pnpm_cache_ro
+  environment:
+    name: production
+    deployment_tier: production
+    action: start
+    # From deploy.env below: PRODUCTION_URL if set, else the workers.dev URL.
+    url: $DEPLOY_URL
+  script:
+    # G1 (re-check)
+    - test -z "${DK_CONTENT_MODE:-}" || test "$DK_CONTENT_MODE" = production
+    - *pnpm_install_web
+    # G2 (re-check on the artifact, right before upload)
+    - pnpm --filter @dokyeong/web check:release
+    - CLOUDFLARE_API_TOKEN="$CF_API_TOKEN_PRODUCTION" WRANGLER_OUTPUT_FILE_PATH="$CI_PROJECT_DIR/wrangler-output.json" pnpm --filter @dokyeong/web exec wrangler deploy --env="" --tag "${CI_COMMIT_SHORT_SHA}" --message "pipeline ${CI_PIPELINE_ID}"
+    - node scripts/ci/deploy-env.ts "$CI_PROJECT_DIR/wrangler-output.json" deploy > deploy.env
+    - echo "DEPLOY_URL=${PRODUCTION_URL:-https://dokyeong-web.${CF_WORKERS_SUBDOMAIN}.workers.dev}" >> deploy.env
+    - cat deploy.env
+  artifacts:
+    reports:
+      dotenv: deploy.env
+
+verify:production:
+  stage: verify
+  image: *NODE
+  tags: [saas-linux-small-amd64]
+  timeout: 5m
+  interruptible: false
+  needs:
+    - job: "deploy:production:web"
+  rules:
+    - if: *WEB_DEPLOY_MAIN
+      changes: *web_paths
+      when: on_success
+    - if: *WEB_DEPLOY_WEB_MAIN
+      when: on_success
+  environment:
+    name: production
+    action: verify
+  script:
+    - *apt_curl
+    - bash scripts/ci/verify-production.sh "${PRODUCTION_URL:-https://dokyeong-web.${CF_WORKERS_SUBDOMAIN}.workers.dev}"
+
+# Rollback (ADR-0013 §9): without ROLLBACK_VERSION_ID wrangler rolls back to the previous version.
+# Set ROLLBACK_VERSION_ID when running the manual job to pick a version.
+rollback:production:
+  stage: deploy
+  image: *NODE
+  tags: [saas-linux-small-amd64]
+  timeout: 10m
+  interruptible: false
+  resource_group: production
+  needs: []
+  rules:
+    - if: *WEB_DEPLOY_MAIN
+      when: manual
+      allow_failure: true
+    - if: *WEB_DEPLOY_WEB_MAIN
+      when: manual
+      allow_failure: true
+  cache: *pnpm_cache_ro
+  environment:
+    name: production
+    action: access
+  script:
+    - *pnpm_install_web
+    - CLOUDFLARE_API_TOKEN="$CF_API_TOKEN_PRODUCTION" pnpm --filter @dokyeong/web exec wrangler rollback ${ROLLBACK_VERSION_ID:+"$ROLLBACK_VERSION_ID"} --env="" --message "rollback pipeline ${CI_PIPELINE_ID}" --yes

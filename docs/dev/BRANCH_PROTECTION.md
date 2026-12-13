@@ -1,55 +1,50 @@
-# main 브랜치 보호 설정 절차 (HP-007, SEC-04) — Owner 수행
+# main 보호·머지 조건 설정 절차 (gitlab.com) — Owner 수행
 
-- 작성: Dev agent, 2026-12-12. 에이전트는 GitHub 설정을 바꾸지 않는다. 아래는 Owner가 GitHub 웹에서 수행할 단계다.
-- 필수 체크 이름은 `.github/workflows/ci.yml`·`codeql.yml`의 job 이름과 같아야 한다(RUN-03 C3-3). 이름을 바꾸는 PR은 이 문서도 함께 고친다.
-- GitHub 화면 이름·위치는 변경될 수 있다(2026-12-12 기준 서술 — 확인 필요).
+- 작성: Dev agent, 2026-12-12(GitHub판, HP-007) → 2026-12-13 **GitLab판으로 개정**(HP-020, D-021). 에이전트는 GitLab·Cloudflare 설정을 바꾸지 않는다. 아래는 Owner가 gitlab.com 웹 화면에서 수행할 단계다.
+- 기준: ADR-0013 §7(저장소 보호 설정) 표 그대로, BASELINE SEC-04·SEC-43. 이전 전체 절차(가져오기·변수·Cloudflare)는 [GITLAB-MIGRATION.md](GITLAB-MIGRATION.md).
+- GitHub 시기 설정(Ruleset, 필수 체크 7개, `.github/CODEOWNERS`)은 폐기되었다. 이전 내용은 git 이력에서 볼 수 있다.
+- **화면 이름·메뉴 위치·요금제별 제공 여부는 2026-12-13 기준이며 직접 조회하지 못했다 — 모두 "확인 필요".** 화면에 항목이 없으면 그 사실을 MR 또는 DUET에 남긴다.
 
 ## 0. 사전 조건
 
-1. 이 브랜치의 워크플로가 main에 머지되고 **한 번 이상 실행**되어야 상태 체크 목록에 이름이 나타난다.
-2. Settings → Code security: Dependency graph 켜기(dependency-review 필요), Dependabot alerts·security updates 켜기, Secret scanning·Push protection 켜기(가능한 경우). 비공개 저장소에서 CodeQL·dependency review는 GitHub Advanced Security가 필요할 수 있다(확인 필요).
-3. Settings → Actions → General: "Workflow permissions" = **Read repository contents** (기본 읽기 전용), "Allow GitHub Actions to create and approve pull requests" 끄기. Fork PR 워크플로 승인 필요(“Require approval for all outside collaborators”).
+1. 프로젝트 가져오기 완료(GITLAB-MIGRATION §2), 구성원 = Owner 1인(Owner 역할).
+2. `.gitlab-ci.yml`(HP-020)이 main에 머지되어 MR 파이프라인이 한 번 이상 돈 상태. 파이프라인이 없는 상태에서 "Pipelines must succeed"를 켜면 머지가 막힐 수 있다(확인 필요).
 
-## 1. Ruleset 만들기 (권장: Settings → Rules → Rulesets → New branch ruleset)
+## 1. ADR-0013 §7 설정 표
 
-| 항목 | 값 |
-|---|---|
-| Ruleset name | `main-protection` |
-| Enforcement status | Active |
-| Bypass list | 비움(Owner도 우회하지 않음. 긴급 시 Ruleset을 잠시 Disabled) |
-| Target branches | Include default branch (`main`) |
-| Restrict deletions | 켬 |
-| Block force pushes | 켬 |
-| Require linear history | 켬(선택 — squash/rebase 머지만 사용할 경우) |
-| Require a pull request before merging | 켬 — 세부는 §2 |
-| Require status checks to pass | 켬, "Require branches to be up to date before merging" 켬 |
-| Required status checks | `ts`, `rust`, `supply-chain`, `secrets-scan`, `dependency-review`, `codeql (javascript-typescript)`, `codeql (rust)` |
-| Require code scanning results | 선택(CodeQL, "High or higher" 차단) |
-
-참고: `dependency-review`는 `pull_request`에서만 실행되므로 PR 머지 조건으로 문제없다. `codeql (rust)`가 첫 실행에서 지원되지 않아 실패하면(확인 필요) 필수 목록에서 빼고 PM/Architect에 보고한다.
-
-클래식 "Branch protection rules"를 쓰는 경우도 같은 값을 넣는다(Require PR, Require status checks + 위 목록, Do not allow bypassing, Allow force pushes 끔, Allow deletions 끔).
-
-## 2. 리뷰 승인 설정과 "본인 PR 승인 불가" 문제
-
-GitHub은 **PR 작성자가 자기 PR을 승인할 수 없다.** 이 저장소에서 에이전트 PR은 Owner 계정 인증(세션 GitHub 연동)으로 만들어지므로, "Required approvals ≥ 1" 또는 "Require review from Code Owners"를 켜면 Owner가 승인할 수 없어 머지가 막힌다(Owner 단독 저장소).
-
-| 안 | 설정 | 장점 | 단점 |
+| 설정 | 값 | 화면(확인 필요) | 통제 |
 |---|---|---|---|
-| **A (권장, 지금)** | Require a pull request = 켬, Required approvals = **0**, Require review from Code Owners = 끔, "Require conversation resolution" = 켬. CODEOWNERS(`* @Dokyeong86`)는 리뷰 요청 알림용 | 즉시 적용 가능. main 직접 push·force push는 차단, 모든 변경이 PR + CI 게이트를 거침. 머지 버튼은 Owner만(쓰기 권한자 = Owner 1인) | "승인" 기록이 강제되지 않음 — 머지 행위 자체가 Owner 확인 |
-| B | 에이전트용 별도 GitHub 계정(또는 GitHub App)으로 PR 생성 → Required approvals = 1 + Code Owners 리뷰 켬 | SEC-04 문구("Owner 리뷰 필수")를 기계적으로 강제 | 계정·App 생성과 권한 관리 필요(외부 서비스 가입·새 권한 → 정지 조건, Duet 결정 필요). 세션 GitHub 연동 방식 변경 필요(확인 필요) |
-| C | 쓰기 권한 협업자 추가 후 그 사람이 승인 | — | 개인 프로젝트에 부적합 |
+| 구성원 | Owner 1인(Owner 역할). 에이전트는 Owner 토큰(`api` 제외: `read_api`·`read_repository`·`write_repository`, ≤ 90일)으로 push만 — ADR-0005 §4 | Manage → Members | SEC-04 |
+| 보호 브랜치 `main` | Allowed to merge = **Maintainers**, Allowed to push and merge = **No one**, Allowed to force push = **끔** | Settings → Repository → Protected branches | SEC-04 |
+| 머지 조건 | **Pipelines must succeed** 켬, **Skipped pipelines are considered successful 끔**, **All threads must be resolved** 켬 | Settings → Merge requests → Merge checks | SEC-04 |
+| 머지 방식 | **Merge commit with semi-linear history**(MR이 main 최신 위에 있어야 머지), squash 권장(Encourage) | Settings → Merge requests → Merge method / Squash commits | ADR-0013 §3.3 |
+| 파이프라인 일반 | Auto-cancel redundant pipelines 켬, **Prevent outdated deployment jobs** 켬, 보호 브랜치 별도 캐시(Use separate caches for protected branches) 켬, Public pipelines 끔, 프로젝트 job 제한시간 30분 | Settings → CI/CD → General pipelines | ADR-0013 §3.4·§5.3 |
+| 공개 범위 | 비공개 권장(공개 여부는 제품 결정 — 확인 필요) | Settings → General → Visibility | — |
+| CODEOWNERS | `.gitlab/CODEOWNERS`(`* @<Owner GitLab 사용자명>`) — Free에서는 리뷰 알림용(승인 강제는 Premium) | 저장소 파일 | SEC-04 |
+| Runner | 인스턴스(호스팅) runner 사용. 프로젝트 runner(PC)는 ADR-0013 §8.3 조건에서만(비배포 MR job, 태그 `dokyeong-pc`, 태그 없는 job 실행 끔) | Settings → CI/CD → Runners | SEC-43 |
 
-권고: 지금은 **A**로 시작하고, 에이전트 계정 분리(B)는 DUET 항목으로 PM이 등록해 Owner가 결정한다. A에서도 Settings → Collaborators에 쓰기 권한자가 Owner 1인임을 확인한다.
+## 2. 승인 규칙이 없는 이유 ("Owner 머지 = Owner 리뷰")
 
-## 3. 그 밖의 설정
+- GitLab Free에는 MR 승인 규칙·Code Owner 승인 강제·보호 환경(배포 승인)이 없다(Premium — 확인 필요). 에이전트 MR은 Owner 계정 토큰으로 push되므로, 승인 강제를 켤 수 있어도 "본인 승인" 문제가 생긴다(GitHub판 A안과 같은 판단).
+- 대체 통제(BASELINE SEC-04):
+  1. main 직접 push 아무도 불가 + force push 금지 → 모든 변경은 MR.
+  2. Pipelines must succeed + 건너뛴 파이프라인 성공 간주 끔 → MR 파이프라인(최소 `secrets-scan` 1개 job)이 통과해야 머지.
+  3. 머지 권한 = Maintainer = Owner 1인 → 머지 행위 자체가 Owner 확인.
+  4. 에이전트 토큰에 `api` scope 없음 → 에이전트는 MR 머지·job 실행(수동 배포 버튼 포함)을 할 수 없다.
+  5. 운영 배포는 main 파이프라인의 수동 job(`deploy:production:web`) — 실행자는 Owner.
 
-- Settings → General → Pull Requests: "Allow squash merging"만 켜기(권장), "Automatically delete head branches" 켜기.
-- Environments → `production`(배포 워크플로가 처음 실행될 때 생성되거나 미리 생성): Required reviewers = Owner, Deployment branches = `main`만. 배포 활성화는 저장소 변수 `CLOUDFLARE_DEPLOY_ENABLED=true` + 시크릿 `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID` 등록(D-003 결정 후, Owner 수행).
+## 3. 배포 관련 설정 (HP-020 `.gitlab-ci.yml`과 맞물림)
+
+- **Prevent outdated deployment jobs** 켬: 오래된 파이프라인의 수동 배포 버튼으로 새 버전을 덮어쓰지 않게 한다. GitLab 환경 화면의 "Rollback(이전 배포 job 재실행)"은 쓰지 않는다 — 롤백은 `rollback:production` 또는 Cloudflare 대시보드(ADR-0013 §9).
+- 보호 브랜치 별도 캐시: main·배포 파이프라인이 MR 브랜치가 쓴 캐시를 읽지 않게 한다(GitLab 기본값 — 꺼져 있지 않은지만 확인).
+- "Run pipelines in the parent project for merge requests from forks"(fork MR을 부모 프로젝트에서 실행)는 켜지 않는다 — fork MR이 이 프로젝트 변수를 받지 않게(ADR-0013 §6).
+- CI/CD 변수(이름·보호·범위)는 [GITLAB-MIGRATION.md §5.3](GITLAB-MIGRATION.md).
 
 ## 4. 확인 방법
 
-1. 테스트 브랜치에서 PR을 열어 체크 7개(PR 기준)가 표시되는지 확인.
-2. 로컬에서 `git push origin main` 시도 → 거부되는지 확인.
-3. Settings → Rules → Insights에서 규칙 평가 기록 확인.
-4. `.github/CODEOWNERS` 파일 화면에 문법 오류 표시가 없는지 확인(GitHub이 오류를 파일 상단에 표시).
+1. 로컬에서 `git push origin HEAD:main` → protected branch 오류로 거부.
+2. 문서 1줄 변경 MR → 파이프라인에 `secrets-scan`만 생성되고, 통과 전에는 머지 버튼이 비활성.
+3. 리뷰 스레드를 하나 열어 두면 머지 불가, 해결하면 머지 가능.
+4. main이 MR보다 앞서 있으면 rebase 전까지 머지 불가(semi-linear).
+5. `.gitlab/CODEOWNERS`의 자리표시를 실제 사용자명으로 바꾼 뒤, 파일 화면에 문법 오류 표시가 없는지 확인(확인 필요).
+6. 결과(완료 일자·화면에 없던 항목)를 HP-020 MR 또는 DUET에 기록하도록 PM에 알린다.

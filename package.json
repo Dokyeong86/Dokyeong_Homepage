@@ -9,19 +9,23 @@
   },
   "scripts": {
     "build": "pnpm -r --workspace-concurrency=1 run build",
-    "lint": "pnpm -r run lint",
-    "typecheck": "pnpm -r run typecheck",
-    "test": "pnpm -r run test",
+    "lint": "pnpm -r run lint && eslint scripts",
+    "typecheck": "pnpm -r run typecheck && tsc -p scripts/tsconfig.json",
+    "test": "pnpm -r run test && node --test \"scripts/ci/test/*.test.ts\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:e2e": "pnpm --filter @dokyeong/web test:e2e"
+    "test:e2e": "pnpm --filter @dokyeong/web test:e2e",
+    "check:ci": "node scripts/ci/check-ci-policy.ts",
+    "check:local": "bash scripts/check-local.sh"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@next/eslint-plugin-next": "16.5.1",
+    "@types/node": "22.20.7",
     "eslint": "10.16.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.75.0"
+    "typescript-eslint": "8.75.0",
+    "yaml": "2.9.1"
   }
 }

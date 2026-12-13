@@ -2,6 +2,20 @@
 
 > PM agent 실행 기록(append-only). 최신 항목이 위.
 
+## 2026-12-13 — GitLab 전환 (HP-020, PO 세션)
+
+**결론**: gitlab.com CI/CD 구성 완료(로컬 검증 통과, 실제 GitLab 파이프라인 미실행). `.github/` 제거. Owner 가져오기 후 첫 MR에서 실측 필요.
+
+| 항목 | 내용 |
+|---|---|
+| 결정 | D-021(gitlab.com 전면 이전, 수동 승인 운영 배포, MR 미리보기 Access 보호, GitLab CI에서 에이전트 미실행, Owner 직접 이전), D-022(compute 예산, 실측 후), D-023(Dev = Owner PC, Architect·Design = 별도 클라우드 세션) |
+| 산출물 | ADR-0001·0005 개정, ADR-0013 신규, BASELINE v0.3, `.gitlab-ci.yml`, `scripts/ci/*`(정책 검사·SAST 게이트·라이선스·배포 가드, 테스트 41건), Renovate, MR 템플릿, CODEOWNERS, Dev Container, PC-SETUP·GITLAB-MIGRATION 가이드 |
+| 검증 | format·lint·typecheck·단위 테스트·CI 정책 검사·wrangler dry-run 3건·e2e 134·pnpm audit·라이선스·cargo deny·gitleaks(전체 이력) 통과 |
+| 제약 대비 편차 (Architect 확인 필요) | cargo-deny 인자 순서(`--locked --all-features check`), 주간 점검 job 2개로 분리(Rust 이미지에 Node 없음), wrangler 4.172.1(4.173.1은 3일 경과 정책 미충족), slim 이미지에서 curl·git을 apt 설치(버전 미고정), 운영 배포·롤백 `--env=""`·`--yes` 추가 |
+| PO 수정 | `web_paths`에 `docs/design/assets/quest/web/**/*` 추가(디자인 에셋만 바뀌어도 웹 job 실행) |
+| 미확인 | 실제 GitLab에서 CI Lint·`$RUNNER_TAG`·semgrep 보고서·문서 변경 MR의 job 선택, Dev Container 이미지 빌드(Docker 없음), CI용 chromium e2e, Renovate `rangeStrategy: pin`의 Cargo 적용 |
+| Owner 할 일 | CODEOWNERS의 GitLab 사용자명 회신, ADR-0013 §3~§9 승인, gitlab.com 가져오기 → 보호 브랜치·MR 설정 → 첫 MR 확인 → "파이프라인 성공 시 머지" 켜기, D-003 이후 미리보기 Worker·Access·토큰 등록 |
+
 ## 2026-12-12 — 세션 연속 자율 실행 (Run #3, Owner 지시 D-013)
 
 **결론**: D-012(이미지 원천)·D-013(연속 자율 실행)을 반영하고, Phase 0 구현 차단을 해제해 6개 항목(HP-002/003/004/007/011/012)과 Quest 에셋(HP-107/109)을 동시 착수한다. 산출물은 세션 브랜치에 커밋하며 PR은 Owner 요청 시 생성한다.

@@ -1,0 +1,33 @@
+# Cloudflare Worker for the static web export (HP-020 C-10, ADR-0013, ADR-0007 §3.4).
+# Assets only: no Worker script, no bindings. No account_id, routes, custom domains or secret values
+# here — the account comes from the CLOUDFLARE_ACCOUNT_ID CI/CD variable and the API token is set
+# per command in the GitLab deploy jobs (never as a project variable).
+#
+# Production Worker `dokyeong-web`: deployed only by the manual `deploy:production:web` job.
+# Preview URLs stay off for production (previews live on the separate preview Worker).
+name = "dokyeong-web"
+compatibility_date = "2026-12-01"
+# Re-evaluate with the Owner once the D-003 custom domain is connected.
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "./out"
+not_found_handling = "404-page"
+html_handling = "auto-trailing-slash"
+
+# MR preview Worker `dokyeong-web-preview` (created once by the Owner, Cloudflare Access on both
+# workers.dev and Preview URLs). `deploy:preview` uploads versions here with
+# `wrangler versions upload --env preview --preview-alias mr-<IID>`; the preview token can edit
+# only this Worker (per-Worker Editor), never `dokyeong-web`.
+[env.preview]
+name = "dokyeong-web-preview"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = true
+
+# Repeated on purpose (C-10): do not rely on inheritance for the asset settings.
+[env.preview.assets]
+directory = "./out"
+not_found_handling = "404-page"
+html_handling = "auto-trailing-slash"

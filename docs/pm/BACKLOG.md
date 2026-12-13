@@ -27,7 +27,7 @@
 | HP-016 | 툴체인 상향(HP-005 전) | dev | P1 | Ready | — | ADR-0011 §3: Rust 최신 stable, pnpm 10 라인 최신, `packageManager` `+sha512` 검토, 전체 CI 통과. 별도 PR |
 | HP-017 | `packages/ui` 컴포넌트 접근성 자동 테스트 | dev + design | P1 | Blocked | HP-103a(첫 컴포넌트 구현) | 키보드 조작·ARIA 역할·focus-visible·reduced-motion을 COMPONENTS.md 스펙 기준으로 테스트 |
 | HP-019 | CI 첫 실행 검증 + `deploy.yml` 처리 | dev + architect | P0 | Blocked | Owner PR 생성 요청(D-013) 또는 D-020 | 첫 PR에서 7개 필수 체크 결과 기록, `codeql (rust)` 지원·비공개 저장소 GHAS 요건 확인, cargo-deny-action 이미지 다이제스트, `deploy.yml` 분리 또는 C3-1 개정(Architect) |
-| HP-020 | GitLab 전환: ADR-0001·0005 개정·CI/CD ADR, `.gitlab-ci.yml`(검사 이식·변경 영역별 실행·캐시·MR 미리보기·수동 승인 배포), Renovate, MR 템플릿·CODEOWNERS, PC 개발 가이드 + Dev Container, Owner 이전·설정 가이드 | architect + dev | P0 | In Progress | D-021 | GitHub 전용 설정 제거 또는 보관 표시, 로컬에서 `.gitlab-ci.yml` 문법 검증, 월 400분 예산 추정 |
+| HP-020 | GitLab 전환: ADR-0001·0005 개정·CI/CD ADR, `.gitlab-ci.yml`(검사 이식·변경 영역별 실행·캐시·MR 미리보기·수동 승인 배포), Renovate, MR 템플릿·CODEOWNERS, PC 개발 가이드 + Dev Container, Owner 이전·설정 가이드 | architect + dev | P0 | In Review (Owner 가져오기·첫 MR 실측 대기) | D-021 | GitHub 전용 설정 제거 또는 보관 표시, 로컬에서 `.gitlab-ci.yml` 문법 검증, 월 400분 예산 추정 |
 | HP-009 | 자율 실행 루프 가동 | PM | P0 | Blocked | D-002 (부분: D-013 세션 연속 실행 운영 중) | 합의된 주기로 자율 실행, RUNLOG 기록, 정지 조건 동작 확인 |
 
 ## Phase 1 — Portfolio MVP
