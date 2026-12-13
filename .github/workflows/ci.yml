@@ -45,11 +45,8 @@ jobs:
       - run: pnpm build
       - name: Playwright smoke (static export + generated CSP, system Chrome)
         run: pnpm --filter @dokyeong/web test:e2e
-      - name: Guard - no Server Actions in apps/web (ADR-0006, SEC-42)
-        run: |
-          if grep -rnE "[\"']use server[\"']" apps/web/src; then
-            echo "::error::Server Actions are not allowed in apps/web (ADR-0006)"; exit 1
-          fi
+      - name: Guard - no Server Actions anywhere in the repo (ADR-0006 E1, SEC-42)
+        run: bash scripts/check-no-server-actions.sh
 
   rust:
     name: rust

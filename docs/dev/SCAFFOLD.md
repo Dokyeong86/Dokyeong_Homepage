@@ -1,6 +1,6 @@
 # 모노레포 스캐폴드 · CI 게이트 기록 (HP-003, HP-004, HP-007)
 
-- 작성: Dev agent, 2026-12-12 (RUN-03 B2·B3). 근거: AP-002, ADR-0002/0006/0007/0011, `docs/architecture/briefs/RUN-03-constraints.md`
+- 작성: Dev agent, 2026-12-12 (RUN-03 B2·B3). 개정: 2026-12-13 REVIEW-RUN03 재작업(M1·M2·m1·m2·m3·m8 — §3.1·§5·§8, 남은 항목은 [FOLLOWUPS.md](FOLLOWUPS.md)). 근거: AP-002, ADR-0002/0006/0007/0011, `docs/architecture/briefs/RUN-03-constraints.md`
 - 환경: Node 22.23.5, pnpm 10.28.0, rustc/cargo 1.97.0, Go 1.24.7(로컬 도구 설치용), Google Chrome(시스템)
 
 ## 1. 구조
@@ -12,8 +12,9 @@ packages/design-tokens  @dokyeong/design-tokens  src/tokens.json(Design 소유) 
 packages/ui         @dokyeong/ui            컴포넌트 없음 + cssVar() 토큰 소비 헬퍼
 crates/domain-core  UserId/EntityId(UUID newtype), UserScope, Provenance, Timestamp — 외부 의존성 uuid만
 crates/ports        Clock, KeyProvider, Queue trait (구현 없음)
-services/identity   svc-identity (bin: identity) axum /healthz, Clock 포트 주입, graceful shutdown
-scripts/check-domain-deps.sh  도메인 crate 금지 의존성 검사(ADR-0011 §5)
+services/identity   svc-identity (bin: identity) axum /healthz, Clock 포트 주입, graceful shutdown(SIGTERM·SIGINT, 드레인)
+scripts/check-domain-deps.sh  도메인 crate 금지 의존성 검사(ADR-0011 §5, `--target all`)
+scripts/check-no-server-actions.sh  저장소 전체 소스의 "use server" 0건 검사(ADR-0006 E1)
 ```
 
 `tools/*`는 pnpm workspace에 등록만 했다(B5 렌더 도구용, C2-14). `proto/`, `packages/contracts`, `crates/contracts`, `apps/desktop`, `crates/ontology-core`는 만들지 않았다(C2-15).
@@ -26,6 +27,7 @@ scripts/check-domain-deps.sh  도메인 crate 금지 의존성 검사(ADR-0011 �
 | TS 전체 | `pnpm typecheck` · `pnpm lint` · `pnpm format:check` · `pnpm test` · `pnpm build` |
 | 웹 스모크(E2E) | `pnpm build && pnpm test:e2e` (시스템 Chrome 사용, 브라우저 다운로드 없음. `PLAYWRIGHT_CHROME_PATH`로 경로 지정 가능) |
 | Rust | `cargo fmt --all -- --check` · `cargo clippy --workspace --all-targets --locked -- -D warnings` · `cargo test --workspace --locked` · `./scripts/check-domain-deps.sh` |
+| Server Actions 금지 | `bash scripts/check-no-server-actions.sh` |
 | 공급망 | `cargo deny check` (cargo-deny 0.22.3) · `pnpm audit` |
 | identity 실행 | `cargo run -p svc-identity` (`IDENTITY_ADDR` 기본 `127.0.0.1:8080`) |
 
@@ -55,6 +57,27 @@ TS 테스트 러너는 `node:test` + Node 22 내장 타입 스트리핑(`node --
 
 CSP 실효성 대조 실험: 생성된 해시 CSP로 서빙 시 Chrome 콘솔 CSP 위반 0건, 해시를 제거한 CSP로 서빙 시 7건 → 해시 수집이 실제로 인라인 스크립트를 덮는다.
 
+### 3.1 재작업 검증 (2026-12-13, REVIEW-RUN03 M1·M2·m1·m2·m3·m8)
+
+| 명령 | 결과 | 요약 |
+|---|---|---|
+| `pnpm install --frozen-lockfile` | PASS | Already up to date (의존성 변경 없음) |
+| `pnpm -r typecheck` | PASS | 4 패키지 |
+| `pnpm -r lint` | PASS | 오류 0, 경고 1(기존 Design 소유 `contrast-check.mjs:39`) |
+| `pnpm format:check` | PASS | |
+| `pnpm -r test` | PASS | web **11/11**(+7: 한도 경계값 2,000/2,001자·UTF-8 바이트·규칙 100/101개·현재 규모 통과·초과 시 throw·CSP 지시어 정렬), gateway 4/4, ui 3/3, design-tokens 7/7 + 대비 178쌍 |
+| `pnpm -r build` | PASS | 정적 3페이지, `out/_headers` 최장 줄 854자(CSP, 해시 11개) ≤ 2,000 |
+| 한도 초과 시뮬레이션(인라인 스크립트 40페이지) | PASS(의도된 실패) | `generate-headers.ts` exit 1, CSP 줄 2,420자 보고, 이전 `_headers` 삭제됨(stale 파일 잔존 없음) |
+| `pnpm --filter @dokyeong/web test:e2e` | PASS | 2/2, 새 CSP(`base-uri 'none'`, `img-src 'self'`)로 콘솔·CSP 위반 0, 외부 요청 0 |
+| `cargo fmt --all -- --check` | PASS | |
+| `cargo clippy --workspace --all-targets --locked -- -D warnings` | PASS | |
+| `cargo test --workspace --locked` | PASS | domain-core 8, ports 3, svc-identity **7**(+drain 1, +shutdown 3), `tests/sigterm.rs` **1**(실제 바이너리에 SIGTERM → 로그 `received SIGTERM` → `identity stopped` → exit 0). svc-identity 20회 반복 실행 실패 0 |
+| SIGTERM 테스트 변이 확인 | PASS | 재작업 전 `main.rs`(ctrl_c만)로 되돌리면 `sigterm` 테스트 FAILED — 테스트가 M1 회귀를 잡는다 |
+| `bash scripts/check-domain-deps.sh` | PASS | `--target all`: domain-core 2 crate, ports 3 crate, 금지 crate 0 |
+| `bash scripts/check-no-server-actions.sh` | PASS | 0건. `packages/ui`에 임시 `"use server"` 파일을 넣으면 exit 1 확인 후 삭제 |
+| `cargo build --release -p svc-identity --locked` | PASS | `panic = "abort"` 제거 후 릴리스 빌드 |
+| `cargo deny check` | 미실행 | 이번 환경에 cargo-deny 미설치. 의존성·lockfile 변경 없음 → CI `supply-chain` job에서 확인 |
+
 ## 4. 의존성 (SEC-02: 사유·대안·유지보수)
 
 모든 버전은 `save-exact`로 고정, lockfile이 원천. pnpm `minimumReleaseAge`(3일) 때문에 ADR-0011 §4 조회 버전보다 낮은 것이 있다.
@@ -83,7 +106,9 @@ pnpm 공급망 설정 인식 확인(C2-12): `pnpm config get` → `minimumReleas
 ## 5. 보안 헤더 (SEC-05 준비 — 최종 방식은 HP-006, ADR-0007 §3.2 Proposed)
 
 - web(정적 export): `scripts/generate-headers.ts`가 빌드 후 `out/**/*.html`의 인라인 `<script>`/`<style>` SHA-256 해시를 모아 `out/_headers`(Cloudflare 정적 자산 형식) 생성. `script-src 'self' 'sha256-…'`, `unsafe-inline`/`unsafe-eval` 없음, `object-src 'none'`, `frame-ancestors 'none'`, HSTS, nosniff, Referrer-Policy, Permissions-Policy, COOP.
-  - 현재는 **모든 페이지 해시의 합집합을 `/*` 한 규칙**에 둔다. ADR-0007 §3.2의 "경로별 CSP"는 `_headers`의 같은 헤더 중복 시 결합 규칙·줄 길이 한도 확인이 필요해 HP-006으로 넘긴다(확인 필요).
+  - 현재는 **모든 페이지 해시의 합집합을 `/*` 한 규칙**에 둔다. ADR-0007 §3.2의 "경로별 CSP"는 `_headers`의 같은 헤더 중복 시 결합 규칙 확인이 필요해 HP-006으로 넘긴다(REVIEW-RUN03 D4, 사유는 [FOLLOWUPS.md](FOLLOWUPS.md)).
+  - **한도 fail-closed(REVIEW-RUN03 M2)**: `validateHeadersFile`이 줄 길이 ≤ 2,000자(UTF-8 바이트 기준, 보수적)와 규칙 수 ≤ 100을 검사하고, `renderHeadersFile`은 초과 시 throw → `generate-headers.ts`가 exit 1로 빌드를 실패시킨다. 실패 전에 기존 `out/_headers`를 지워 stale 파일이 배포되지 않게 한다. 출처: developers.cloudflare.com/workers/static-assets/headers(조회 2026-12-13). 초과 시 Cloudflare 동작(거부/무시)은 확인 필요.
+  - CSP 지시어는 ADR-0007 §3.2 기본 정책(Proposed)과 정렬: `img-src 'self'`(`data:` 제거), `media-src 'self'` 명시, `base-uri 'none'`(REVIEW-RUN03 m2).
   - Next 기본 404는 인라인 `style` 속성을 써서 `style-src 'self'`와 충돌 → 자체 `not-found.tsx`로 대체.
 - gateway: `src/security-headers.ts` — JSON 전용 잠금 CSP(`default-src 'none'`) + HSTS 등 모든 응답에 적용, 테스트로 검증.
 
@@ -91,7 +116,7 @@ pnpm 공급망 설정 인식 확인(C2-12): `pnpm config get` → `minimumReleas
 
 | 파일 | job(=필수 체크 이름) | 내용 |
 |---|---|---|
-| `ci.yml` | `ts` | install(frozen) → typecheck → lint → format:check → test(+대비 검사) → build → Playwright 스모크 → `"use server"` 0건 |
+| `ci.yml` | `ts` | install(frozen) → typecheck → lint → format:check → test(+대비 검사) → build → Playwright 스모크 → `"use server"` 저장소 전체 0건(`scripts/check-no-server-actions.sh`) |
 | | `rust` | 툴체인 설치(rust-toolchain.toml) → fmt → clippy -D warnings → test → 도메인 의존성 검사 |
 | | `supply-chain` | cargo-deny-action v2.1.5(SHA 고정) `check --all-features` |
 | | `secrets-scan` | gitleaks 8.30.1 바이너리, tarball sha256 하드코딩 검증, 전체 이력(`fetch-depth: 0`) |
@@ -112,3 +137,11 @@ pnpm 공급망 설정 인식 확인(C2-12): `pnpm config get` → `minimumReleas
 - 경로 차이: 브리프·C3-12는 브랜치 보호 문서를 `docs/security/`에 두라고 하나, 이번 런 동시 편집 규칙(오케스트레이터)에 따라 `docs/dev/BRANCH_PROTECTION.md`에 작성. 이동은 오케스트레이터/Architect 판단.
 - `packageManager`에 `+sha512` 무결성 접미사 미적용(pnpm/action-setup v6 호환성 미확인).
 - 후속: Design 소유 `contrast-check.mjs` 미사용 변수 정리, `tokens.ts`(README §4 흐름) 생성기, 경로별 CSP·`_headers` 한도 확인(HP-006), wrangler lockfile 편입·정적 자산 배포 대상(HP-005), cargo-audit 보조 실행(C3-6), HP-005 전 툴체인 상향(ADR-0011 §3).
+
+## 8. 컨테이너 종료 시그널·PID 1 (REVIEW-RUN03 M1)
+
+- `services/identity/src/shutdown.rs`: `ShutdownSignals::install()`이 **리스너 바인딩 전에** SIGINT·SIGTERM 핸들러를 설치(`tokio::signal::unix`, `#[cfg(unix)]`; 비 Unix는 `ctrl_c()`로 빌드 유지). `recv()`는 `first_signal()`(`tokio::select!`)로 먼저 온 신호를 반환.
+- `svc_identity::serve()`: `axum::serve(..).with_graceful_shutdown(..)` — 신호 후 새 연결 수락을 멈추고 진행 중 요청이 끝난 뒤 반환, 프로세스는 exit 0.
+- 드레인 상한은 런타임 유예 시간(이후 SIGKILL)이다. 서비스 자체 timeout은 두지 않았다(Phase 0 `/healthz`만, 후속 [FOLLOWUPS.md](FOLLOWUPS.md)).
+- **PID 1 판단 — init shim(tini 등) 불필요**: 커널은 PID 1에 대해 핸들러가 없는 신호의 기본 동작(종료)을 적용하지 않는다. identity는 시작 시 SIGTERM·SIGINT 핸들러를 직접 설치하므로 PID 1로 실행돼도 종료 요청을 받는다(`tests/sigterm.rs`가 실제 바이너리로 검증 — PID 1 자체는 테스트 환경에서 재현하지 않음). 자식 프로세스를 만들지 않으므로 좀비 회수도 필요 없다. 이미지에서 셸 래퍼(`sh -c`, shell 형식 `ENTRYPOINT`)를 쓰면 셸이 PID 1이 되어 신호가 전달되지 않으므로 **exec 형식 `ENTRYPOINT ["/identity"]`로 바이너리를 직접 실행**해야 한다. Dockerfile은 Phase 0 제약에 없어 만들지 않았다(이미지 규칙은 ADR-0007 §2.3, Proposed).
+- 릴리스 프로필: `panic = "abort"` 제거(REVIEW-RUN03 m1) — 요청 처리 중 panic은 해당 연결 태스크에 격리된다.

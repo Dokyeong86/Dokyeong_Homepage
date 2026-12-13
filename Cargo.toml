@@ -40,4 +40,5 @@ overflow-checks = true
 lto = "thin"
 codegen-units = 1
 strip = "symbols"
-panic = "abort"
+# panic stays "unwind" (default): a panic in one request is isolated to its connection task
+# instead of aborting the whole service (REVIEW-RUN03 m1). Changing it requires an ADR-0011 revision.

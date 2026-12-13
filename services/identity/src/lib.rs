@@ -3,6 +3,9 @@
 //! Layering: axum (adapter) -> application state holding port implementations (`ports::Clock`)
 //! -> domain types (`domain_core`). Framework types never leak into the domain crates.
 
+pub mod shutdown;
+
+use std::future::Future;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -81,6 +84,24 @@ pub fn router(state: AppState) -> Router {
         .with_state(state)
 }
 
+/// Serves `app` until `shutdown` resolves, then stops accepting new connections and waits for
+/// in-flight requests to complete before returning (graceful drain; RUN-03 C2-8).
+///
+/// # Errors
+/// Returns the I/O error that stopped the accept loop.
+pub async fn serve<F>(
+    listener: tokio::net::TcpListener,
+    app: Router,
+    shutdown: F,
+) -> std::io::Result<()>
+where
+    F: Future<Output = ()> + Send + 'static,
+{
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown)
+        .await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -128,6 +149,70 @@ mod tests {
             send("POST", "/healthz").await.status(),
             StatusCode::METHOD_NOT_ALLOWED
         );
+    }
+
+    /// An in-flight request started before shutdown completes and is answered; the server
+    /// returns only after it (REVIEW-RUN03 M1 "drain in-flight requests").
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn shutdown_drains_in_flight_requests() {
+        use std::io::{Read, Write};
+        use tokio::sync::{Mutex, oneshot};
+
+        let (started_tx, started_rx) = oneshot::channel::<()>();
+        let (release_tx, release_rx) = oneshot::channel::<()>();
+        let hooks = Arc::new(Mutex::new((Some(started_tx), Some(release_rx))));
+        let slow = Router::new().route(
+            "/slow",
+            get(move || {
+                let hooks = Arc::clone(&hooks);
+                async move {
+                    let (started, release) = {
+                        let mut guard = hooks.lock().await;
+                        (guard.0.take(), guard.1.take())
+                    };
+                    if let Some(tx) = started {
+                        let _ = tx.send(());
+                    }
+                    if let Some(rx) = release {
+                        let _ = rx.await;
+                    }
+                    "drained"
+                }
+            }),
+        );
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (shutdown_tx, shutdown_rx) = oneshot::channel::<()>();
+        let server = tokio::spawn(serve(listener, slow, async move {
+            let _ = shutdown_rx.await;
+        }));
+
+        let client = tokio::task::spawn_blocking(move || {
+            let mut stream = std::net::TcpStream::connect(addr).unwrap();
+            stream
+                .write_all(b"GET /slow HTTP/1.1\r\nHost: test\r\nConnection: close\r\n\r\n")
+                .unwrap();
+            let mut response = String::new();
+            stream.read_to_string(&mut response).unwrap();
+            response
+        });
+
+        started_rx.await.unwrap();
+        shutdown_tx.send(()).unwrap();
+        for _ in 0..100 {
+            tokio::task::yield_now().await;
+        }
+        assert!(
+            !server.is_finished(),
+            "server must wait for the in-flight request"
+        );
+
+        release_tx.send(()).unwrap();
+        let response = client.await.unwrap();
+        assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
+        assert!(response.ends_with("drained"), "{response}");
+        server.await.unwrap().unwrap();
     }
 
     #[test]

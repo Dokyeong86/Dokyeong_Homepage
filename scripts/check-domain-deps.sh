@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Fails if a domain crate (crates/domain-*, crates/ports, crates/ontology-core) has a forbidden
 # crate in its normal dependency tree (ADR-0011 §5, RUN-03 C2-6). Used locally and in CI.
+# `--target all` includes target-conditional deps (e.g. cfg(target_arch = "wasm32")), not only
+# the host's (REVIEW-RUN03 m8).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -21,7 +23,7 @@ fi
 
 status=0
 for crate in "${crates[@]}"; do
-  deps="$(cargo tree --locked -p "$crate" -e normal --prefix none --format '{p}' | awk '{print $1}' | sort -u)"
+  deps="$(cargo tree --locked -p "$crate" -e normal --target all --prefix none --format '{p}' | awk '{print $1}' | sort -u)"
   bad="$(grep -E "$FORBIDDEN_RE" <<<"$deps" || true)"
   if [ -n "$bad" ]; then
     echo "::error::$crate depends on forbidden crate(s): $(tr '\n' ' ' <<<"$bad")"
