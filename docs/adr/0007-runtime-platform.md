@@ -77,6 +77,8 @@ Phase 1 포트폴리오는 서버 기능이 필요 없고(콘텐츠는 빌드 �
 | 2(대체) | **Worker 헤더 주입** | `_headers` 규칙 수·길이 한도(확인 필요)를 넘거나 경로 패턴이 맞지 않으면, 정적 자산 앞에 Worker를 두고 빌드 산출 매니페스트(경로→해시)로 헤더 주입 |
 | 금지 | `<meta http-equiv="Content-Security-Policy">` 단독 | `frame-ancestors` 등 일부 지시어가 meta에서 무효 → 헤더 필수 |
 
+스캐폴드 현황(2026-12-13, REVIEW-RUN03 D4·M2): `apps/web/scripts/generate-headers.ts`가 1순위 방식을 **단일 `/*` 규칙(전 페이지 해시 합집합)** 으로 구현 — 경로별 분리는 HP-006에서 결정(같은 경로에 CSP가 두 번 붙으면 두 정책이 모두 적용되므로 `!` 해제 규칙 등 설계 필요). Cloudflare Workers 정적 자산 `_headers` 한도: 규칙 100개, 한 줄 2,000자(헤더 이름·공백 포함; 출처 developers.cloudflare.com/workers/static-assets/headers, 조회 2026-12-13. Pages 한도 문서는 "헤더당 2,000자"로 표기). 초과 시 동작(배포 거부/해당 줄 무시)은 확인 필요 — 무시될 경우 CSP 없이 서빙(fail-open)되므로 **생성기는 한도 초과 시 빌드를 실패시킨다**(fail-closed). 3페이지 기준 CSP 줄 842자(해시 11개)로, 페이지가 늘면 2순위(Worker 헤더 주입) 전환 시점이 빨리 온다. 또한 `_headers` 규칙은 Worker 코드가 생성한 응답에는 적용되지 않는다(같은 문서) — 2순위로 전환하면 헤더 전부를 Worker가 설정해야 한다.
+
 기본 정책(초안): `default-src 'self'; script-src 'self' <hashes>; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`. 인라인 스타일이 불가피하면 `style-src`에 한해 해시 또는 예외 기록(스크립트보다 위험 낮음). 랜딩 미디어 규칙은 ADR-0010·SEC-40.
 
 ### 3.3 Phase 2 이후

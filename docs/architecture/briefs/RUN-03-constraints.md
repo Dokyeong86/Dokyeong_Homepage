@@ -28,9 +28,9 @@
 
 | # | 제약 | 근거 | 검증 |
 |---|---|---|---|
-| C3-1 | 워크플로 최상위 `permissions: contents: read`. 추가 권한은 job 단위로만(CodeQL `security-events: write`). `pull_request_target` 0건, `secrets.` 참조 0건 | BASELINE §3, SEC-04 | `grep` |
+| C3-1 | 워크플로 최상위 `permissions: contents: read`. 추가 권한은 job 단위로만(CodeQL `security-events: write`). `pull_request_target` 0건. `secrets.` 참조는 **CI·CodeQL 워크플로 0건**, 배포 워크플로만 예외 — 단 `pull_request` 트리거 없음, `environment: production`의 **Environment 시크릿**만 사용, 시크릿은 배포 단계 `env`에만 주입(2026-12-13 개정, REVIEW-RUN03 D5) | BASELINE §3, SEC-04 | `grep` |
 | C3-2 | 모든 서드파티 Action은 40자 커밋 SHA 고정 + 버전 주석. `actions/checkout`은 `persist-credentials: false`. job마다 `timeout-minutes` 설정. `concurrency`로 같은 ref 중복 실행 취소 | BASELINE §3 | `grep` |
-| C3-3 | job 이름은 브랜치 보호 필수 체크로 쓰이므로 **고정**: `ts`, `rust`, `supply-chain`, `secrets-scan`, `dependency-review`(PR만), `codeql` (변경 시 브랜치 보호 문서 동시 수정) | HP-007 AC3 | 문서 대조 |
+| C3-3 | job 이름은 브랜치 보호 필수 체크로 쓰이므로 **고정**: `ts`, `rust`, `supply-chain`, `secrets-scan`, `dependency-review`(PR만), `codeql` — 매트릭스 체크 이름 `codeql (javascript-typescript)`·`codeql (rust)` (변경 시 브랜치 보호 문서 동시 수정; 2026-12-13 개정, REVIEW-RUN03 D7) | HP-007 AC3 | 문서 대조 |
 | C3-4 | `ts`: `pnpm install --frozen-lockfile` → typecheck → lint → test → `pnpm --filter @dokyeong/web build` → Playwright 스모크 → `"use server"` 0건 검사(SEC-42) | SEC-02·42 | CI 로그 |
 | C3-5 | `rust`: `cargo fmt --all --check` → `cargo clippy --workspace --all-targets --locked -- -D warnings` → `cargo test --workspace --locked` → 도메인 금지 의존성 스크립트(C2-6) | SEC-08 | CI 로그 |
 | C3-6 | `supply-chain`: `cargo deny check`(advisories·bans·licenses·sources). cargo-deny는 `cargo install --locked cargo-deny@0.22.3` 또는 SHA 고정 Action. `deny.toml`은 ADR-0011 §6 허용 라이선스·crates.io 단일 출처·git 의존성 금지·yanked deny. cargo-audit 0.23.0은 같은 job에서 보조 실행 또는 주 1회 스케줄 | SEC-08 | 로컬 `cargo deny check` |
@@ -39,7 +39,8 @@
 | C3-9 | `codeql`: JavaScript/TypeScript 필수. Rust는 GitHub CodeQL 지원 등급 확인 후 지원되면 포함, 아니면 사유 기록 | SEC-03 | — |
 | C3-10 | Dependabot: `npm`(pnpm lockfile)·`cargo`·`github-actions`, 주 1회, 생태계별 그룹. 쿨다운 옵션 지원 시 3일 이상(pnpm `minimumReleaseAge`와 정합) | SEC-02 | 파일 검토 |
 | C3-11 | 캐시는 공식 setup Action의 캐시 기능만 사용, 캐시 키에 lockfile 해시 포함. 배포 워크플로 초안(HP-005)은 시크릿·변수가 없으면 어떤 단계도 실행되지 않는 조건(`if:`)으로만 | SEC-01 | 리뷰 |
-| C3-12 | 브랜치 보호 문서는 `docs/security/` 하위(Dev 작성 허용 — 브리프 B3 산출물). 필수 체크 이름은 C3-3과 일치 | HP-007 | 대조 |
+| C3-12 | 브랜치 보호 문서는 `docs/security/` 하위(Dev 작성 허용 — 브리프 B3 산출물). RUN-03에서는 동시 편집 규칙에 따라 `docs/dev/BRANCH_PROTECTION.md`로 작성 — 수용(REVIEW-RUN03 D6), 이동은 선택. 필수 체크 이름은 C3-3과 일치 | HP-007 | 대조 |
+| C3-13 | (2026-12-13 신설) 배포 워크플로 **활성화(`CLOUDFLARE_DEPLOY_ENABLED=true`) 전 필수**: wrangler를 lockfile에 편입해 `--frozen-lockfile` 설치본으로 실행(`npx` 런타임 해석 금지 — 전이 의존성이 `minimumReleaseAge`·`strictDepBuilds` 밖), 필요한 빌드 스크립트만 `onlyBuiltDependencies`에 사유와 허용, Cloudflare 토큰은 `production` Environment 시크릿(Required reviewers = Owner, 배포 브랜치 `main`만), 배포는 CI 성공 후에만(`workflow_run` 또는 `needs`) | SEC-01·09, REVIEW-RUN03 M3·m9 | 리뷰 |
 
 ## B5 — HP-107 Quest 에셋 (렌더 도구 경로)
 

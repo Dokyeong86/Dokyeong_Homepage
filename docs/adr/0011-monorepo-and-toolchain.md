@@ -61,7 +61,7 @@
 - Node 22 지원 종료 일자 확인 필요(2027년 상반기로 파악) — 종료 6개월 전 다음 LTS로 상향.
 - 의존성 MSRV가 고정 툴체인을 넘으면 의존성을 낮추지 말고 툴체인 상향 PR을 먼저 만든다.
 
-Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe_code = "forbid"`(예외는 crate 단위 ADR 기록), `[workspace.lints.clippy] all = { level = "deny", priority = -1 }`, `unwrap_used`·`expect_used`는 비테스트 코드에서 `warn`. `[profile.release] overflow-checks = true`. 공통 의존성 버전은 `[workspace.dependencies]`에서만 선언.
+Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe_code = "forbid"`(예외는 crate 단위 ADR 기록), `[workspace.lints.clippy] all = { level = "deny", priority = -1 }`, `unwrap_used`·`expect_used`는 비테스트 코드에서 `warn`. `[profile.release] overflow-checks = true`, **`panic`은 기본값(unwind) 유지** — 서비스에서 요청 하나의 panic이 프로세스 전체 종료로 번지지 않도록 tokio/hyper 태스크 단위 격리를 쓴다(`panic = "abort"` 도입은 이 ADR 개정으로만, REVIEW-RUN03 m1). 공통 의존성 버전은 `[workspace.dependencies]`에서만 선언.
 
 ## 4. 초기 허용 의존성 (Proposed — 조회 2026-12-12, 출처 registry.npmjs.org / crates.io API)
 
@@ -72,16 +72,16 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 |---|---|---|---|---|
 | next | 16.5.1 | MIT | `apps/web` | |
 | react, react-dom | 19.3.1 | MIT | `apps/web`, `packages/ui` | |
-| typescript | 6.0.3 | Apache-2.0 | 전체 | 7.x 보류: `typescript-eslint` 8.75.0·`eslint-config-next` 16.5.1 peer `typescript <6.1.0` |
-| @types/node | 22.x(22.20.8) | MIT | 전체 | Node 22에 맞춤 |
+| typescript | 6.0.3 | Apache-2.0 | 전체 | 7.x 보류: `typescript-eslint` 8.75.0 peer `typescript <6.1.0` |
+| @types/node | 22.x(22.20.8) | MIT | 전체 | Node 22에 맞춤. 스캐폴드 실제 고정 22.20.7(`minimumReleaseAge`) — REVIEW-RUN03 D2 |
 | @types/react | 19.3.3 | MIT | web, ui | |
-| eslint | 9.x(9.39.5) 또는 10.x(10.17.0) | MIT | 전체 | peer 호환 확인 후 하나로 통일 |
+| eslint, @eslint/js | 10.x(10.17.0) | MIT | 전체 | **10.x로 통일**(9.x 지원 종료 경고). 스캐폴드 실제 고정 10.16.0 / 10.0.1 — REVIEW-RUN03 D2 |
 | typescript-eslint | 8.75.0 | MIT | 전체 | |
-| eslint-config-next | 16.5.1 | MIT | `apps/web` | |
+| @next/eslint-plugin-next | 16.5.1 | MIT | `apps/web` 파일에만 적용(루트 flat config) | **`eslint-config-next` 대체**(REVIEW-RUN03 D1): config 패키지는 import·react·jsx-a11y 등 10여 개 플러그인을 끌어와 공급망이 큼. 플러그인의 `recommended`·`core-web-vitals` 규칙으로 동일 적용. 접근성 린트는 UI 컴포넌트 착수 시 별도 판단 |
 | prettier | 3.10.2 | MIT | 루트 | |
-| @playwright/test | 1.66.0 | Apache-2.0 | E2E 스모크, 오프라인 렌더 브라우저 | |
-| wrangler | 4.173.1 | MIT OR Apache-2.0 | `apps/gateway`, web 배포 | Node ≥ 22.19.0 요구 |
-| @cloudflare/workers-types | 5.20261210.1 | MIT OR Apache-2.0 | `apps/gateway` | `wrangler types` 생성으로 대체 가능 |
+| @playwright/test | 1.66.0 | Apache-2.0 | E2E 스모크, 오프라인 렌더 브라우저 | 스캐폴드 실제 고정 1.65.2(`minimumReleaseAge`). 시스템 Chrome(`channel: chrome`) 사용 — 브라우저 다운로드 없음 |
+| wrangler | 4.173.1 | MIT OR Apache-2.0 | `apps/gateway`, web 배포 | Node ≥ 22.19.0 요구. 스캐폴드에는 미도입(배포 초안이 `npx` 정확 버전 실행) — **배포 활성화 전 lockfile 편입 필수**(REVIEW-RUN03 M3, RUN-03 C3-13) |
+| @cloudflare/workers-types | 5.20261210.1 | MIT OR Apache-2.0 | `apps/gateway` | `wrangler types` 생성으로 대체 가능. 바인딩이 생길 때까지 미도입(표준 `WebWorker` lib) |
 | 테스트 러너 | Node 내장 `node:test`(의존성 0) 우선 | — | 패키지 단위 테스트 | Vitest 5.1.2 도입 시 주의: `@cloudflare/vitest-pool-workers` 0.23.0은 `vitest ^4.1` peer → Workers 테스트에 Vitest를 쓰면 4.1.x 라인 |
 | zod | 4.6.7 | MIT | Phase 2 BFF·Gateway 입력 검증 | Phase 0 불필요 |
 | three | 0.187.0 | MIT | **`tools/render/quest`에만** | `apps/web` 금지(ADR-0010) |
@@ -98,6 +98,7 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 | axum | 0.8.9 | 1.80 | MIT | `adapter-http`·서비스만 |
 | tracing-subscriber | 0.3.23 | 1.65 | MIT | 서비스 바이너리만 |
 | anyhow | 1.0.105 | 1.68 | MIT OR Apache-2.0 | 서비스 바이너리만(라이브러리 crate는 thiserror) |
+| tower (`util`, dev-dependency) | 0.5.3 | 확인 필요 | MIT | 서비스 테스트만(`oneshot` 라우터 테스트). axum 전이 의존성이라 트리 증가 0 — REVIEW-RUN03 D8 |
 | (Phase 2) sqlx | 0.9.1 | 1.94 | MIT OR Apache-2.0 | `adapter-postgres`만 |
 | (Phase 2) rustls / aws-lc-rs | 0.23.49 / 1.20.0 | 1.71 | Apache-2.0 OR ISC OR MIT / ISC AND (Apache-2.0 OR ISC) | 어댑터만 |
 | (Phase 2) connectrpc 또는 tonic | 0.10.0 / 0.14.10 | 1.88 | Apache-2.0 / MIT | `adapter-rpc`만(ADR-0008) |
@@ -122,10 +123,10 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 |---|---|---|
 | lockfile | `pnpm-lock.yaml`·`Cargo.lock` 커밋. CI: `pnpm install --frozen-lockfile`, `cargo … --locked` | SEC-02 |
 | pnpm 설치 스크립트 | 의존성 lifecycle 스크립트 기본 차단 유지(pnpm 10 기본값), 허용은 `onlyBuiltDependencies` 명시 목록 + PR 사유. `strictDepBuilds: true`로 미승인 빌드 스크립트 시 설치 실패 | SEC-09 |
-| pnpm 해석 정책 | `minimumReleaseAge: 4320`(3일), `trustPolicy: no-downgrade`, `blockExoticSubdeps: true`, `save-exact=true` — 각 설정이 pnpm 10.28.0에서 인식되는지 설치 로그로 확인(미인식 설정이 조용히 무시되는지 확인 필요) | SEC-09 |
+| pnpm 해석 정책 | `minimumReleaseAge: 4320`(3일), `trustPolicy: no-downgrade`, `blockExoticSubdeps: true`, `save-exact=true` — pnpm 10.28.0 인식·동작 확인됨(2026-12-12, `docs/dev/SCAFFOLD.md` §4: 3일 미만 버전 설치 실패, `ERR_PNPM_TRUST_DOWNGRADE` 발생). `trustPolicyExclude`는 **정확 버전 + 사유 주석**만 허용(현재 `undici-types@6.21.0` — 타입 전용, REVIEW-RUN03 D9) | SEC-09 |
 | cargo-deny (0.22.3) | `advisories`(RustSec, yanked = deny), `licenses`(허용 목록: MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0, Zlib, CC0-1.0; MPL-2.0은 사유 기록 시 허용; GPL·AGPL·SSPL·BUSL 금지), `bans`(wildcard 버전 금지, 중복 버전 warn), `sources`(crates.io만, git·기타 레지스트리 금지) | SEC-08 |
 | cargo-audit (0.23.0) | RustSec 검사 보조(일 1회 또는 PR) — cargo-deny advisories가 필수 게이트 | SEC-08 |
-| 도구 설치 | CI에서 cargo-deny 등은 버전 고정 설치(`cargo install --locked cargo-deny@0.22.3`) 또는 SHA 고정 Action | SEC-02 |
+| 도구 설치 | CI에서 cargo-deny 등은 버전 고정 설치(`cargo install --locked cargo-deny@0.22.3`) 또는 체크섬 검증 바이너리. SHA 고정 Action을 쓸 때는 Action 내부 도구 버전·다운로드 검증 여부를 확인한다(`EmbarkStudios/cargo-deny-action` v2.1.5는 내부 cargo-deny 0.22.2를 체크섬 없이 다운로드 — REVIEW-RUN03 m6) | SEC-02 |
 | Dependabot | npm·cargo·github-actions 주 1회, 그룹화. 쿨다운 설정은 pnpm `minimumReleaseAge`와 정합(옵션 지원 확인 필요) | SEC-02 |
 | 신규 의존성 | 1.x 이상 우선, 0.x는 어댑터 뒤 + 사유. 최근 12개월 릴리스, 라이선스 허용 목록, 유지보수 주체 확인 | SEC-02, SEC-08 |
 
@@ -140,4 +141,10 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 - Node 22 LTS 지원 종료 일자(nodejs.org 릴리스 일정)
 - pnpm 10.28.0에서 `trustPolicy`·`blockExoticSubdeps`·`strictDepBuilds` 설정 인식 여부
 - Dependabot의 pnpm lockfile(v9) 지원·쿨다운 옵션
-- GitHub CodeQL의 Rust 분석 지원 등급
+- GitHub CodeQL의 Rust 분석 지원 등급(codeql-action v4.39.6 `builtin.json`에 `rust` 존재 — GA·`build-mode: none` 동작은 첫 CI 실행으로 확인)
+- `packageManager`의 `+sha512` 무결성 접미사와 `pnpm/action-setup` v6 호환 여부 — 확인 후 HP-005 전 적용(REVIEW-RUN03 D3)
+
+## 9. 개정 이력
+| 일자 | 내용 |
+|---|---|
+| 2026-12-13 | REVIEW-RUN03 반영(Architect): §4.1 ESLint 10.x 통일·`@next/eslint-plugin-next`로 대체, 스캐폴드 실제 고정 버전 주석, §4.2 `tower`(dev) 추가, §3 release `panic` 정책, §6 `trustPolicyExclude`·도구 설치 검증, §8 갱신. 상태 변경 없음(Proposed 유지) |
