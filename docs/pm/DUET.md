@@ -5,6 +5,14 @@
 
 ## Open
 
+### ⚠ D-020-1 (즉시) GitHub `main` 브랜치 보호 미설정 · 근거: Architect 인계 `docs/architecture/briefs/ARCH-HANDOFF-2026-12-13.md` §2
+**현황**: GitHub API 확인 결과 `main` 보호 없음(`protected=false`, ruleset 0). 클라우드 세션 3개(PO·Architect·Design)가 push 권한을 가진 상태.
+**권고**: 지금 GitHub `main` 보호를 켜거나(`docs/dev/BRANCH_PROTECTION.md`는 GitLab판으로 바뀌었으므로 GitHub에서는 "PR 필수 + force push·삭제 금지"만 설정), gitlab.com 가져오기 직후 GitHub 저장소를 보관(Archive) 처리.
+
+**Owner 답변:**
+
+---
+
 ### D-014 캐릭터 세부 설정(해달·에이전트 동물 배정) · 관련 작업: HP-107 · **가역적·저비용 — 답이 없으면 권고안으로 시안 진행, 시안 확인 후 교체 가능**
 **1차 렌더 완료 (2026-12-12, Orchestrator)** — 아래 구성으로 렌더해 랜딩 시안에 적용. 이미지를 보고 교정 지시 주시면 교체합니다.
 
@@ -82,8 +90,8 @@
 
 | ID | 주제 | 필요 시점 | PM 초기 권고(요지) |
 |---|---|---|---|
-| D-006 | 데이터 저장소 (ADR-0003) | Phase 2 착수 전 | D1(전역) + 사용자별 Durable Object(SQLite, Ontology) + Vectorize + R2 |
-| D-007 | 인증 방식 (ADR-0004) | Phase 2 착수 전 | Better Auth(자체 호스팅) + Passkey + Google/GitHub OAuth, 관리자 영역은 Cloudflare Access 추가 |
+| D-006 | 데이터 저장소·KMS — 근거 AP-004 §2 | Phase 2 착수 전 | **Architect 권고(갱신)**: AWS RDS for PostgreSQL 17(서울) 클러스터 2개(main·vault) + AWS KMS. 초대 단계 Single-AZ + PITR, 공개 Beta 전 Multi-AZ. 개략 약 US$44/월 + 미확인 항목(PM 견적 확정 필요, HP-023). 답변 예: "권고대로, 견적 후 확정" / "GCP" / "보류" |
+| D-007 | IdP — 근거 AP-004 §6, 선행 D-003(도메인) | Phase 2 착수 전 | **Architect 권고(갱신)**: Amazon Cognito Essentials(서울), 비밀번호 미사용(Passkey + Google/GitHub), 호스트명 `auth.<도메인>`, MAU 1만까지 무료(확인 필요). 한국 리전 없는 Zitadel·Auth0 public은 국외 이전 검토 필요. 답변 예: "Cognito PoC 진행" / "Keycloak 자체 운영" |
 | D-008 | 첫 3rd-party 커넥터 우선순위 | Phase 3 착수 전 | Google Calendar, GitHub 우선(Restricted scope 회피), Gmail은 앱 심사 요건 확인 후 |
 
 
@@ -94,8 +102,10 @@
 | D-022 | GitLab compute 예산: 추정 약 410분/월로 Free 400분 초과 → 기본안: MR 미리보기 배포는 수동 실행, 필요 시 PC runner(배포 외 무거운 job만) 등록. 분 추가 구매(유료)는 Owner 결정 | 첫 GitLab 파이프라인 실측 후 | ADR-0013 §예산 |
 | D-016 | Phase 1 웹 실행 방식: 정적 export (ADR-0007) | HP-003 | 가역 항목 — 답이 없으면 권고안(정적 export)으로 진행 |
 | D-017 | Phase 2 BFF 위치: Gateway Worker가 BFF 담당(B2) — v3의 "Next.js = UI + BFF" 정의 변경 (ADR-0006) | Phase 2 착수 전 | Architect 권고 B2, Owner 확인 필요 |
-| D-018 | KMS 연동 리스크: Cloudflare Containers에서 AWS KMS 자격 증명을 워크로드 ID로 받을 수 있는지 미확인 → 안 되면 token-vault만 AWS 배치 검토 (ADR-0003/0004) | Phase 3 착수 전 | D-006·D-007과 함께 결정 |
+| D-018 | token-vault 위치 — 근거 AP-004 §3 | Phase 3 착수 전(D-006과 함께 가능) | **Architect 권고 K4**: token-vault만 AWS 서울(ECS Fargate + IAM 태스크 역할) — Cloudflare에 AWS 장기 키를 두지 않기 위함(Cloudflare 워크로드 ID 페더레이션 미확인). 대안 K1(Cloudflare 유지 + 장기 키 회전) |
 | D-019 | Phase 4 전: 로컬 모드 기기·복구 키 동시 분실 시 복구 불가 정책 수용 여부, 코드 서명 인증서(유료) 승인 시점 (ADR-0009) | Phase 4 착수 전 | — |
+| D-024 | Containers → DB 연결 경로 — 근거 AP-004 §4 | Phase 2 착수 전 | **Architect 권고**: PoC P1(유료 리소스)로 Cloudflare Containers → RDS 사설 연결 확인, 실패 시 DB를 쓰는 Rust 서비스를 AWS 서울 배치(Cloudflare는 정적·Gateway·Access 유지). DB 인터넷 공개(N1) 불가. **D-001c 적용 범위를 "엣지·Gateway"로 좁히는 결정이 될 수 있음**. 답변 예: "P1 PoC 승인" / "처음부터 N4" |
+| D-020-4 | 클라우드 세션용 GitLab 자격 증명 — 근거 ADR-0005 §4.1 | GitLab 이전 후, 클라우드 세션 push 시작 전 | gitlab.com Free는 Project Access Token 불가 → **클라우드 세션용 봇 계정** 권고(외부 계정 생성 = Owner 결정, 정지 조건 해당) |
 
 ### Queued 추가 (2026-12-13, PM — Run #3 검수)
 | ID | 주제 | 필요 시점 | PM 권고 |

@@ -28,7 +28,11 @@
 | HP-017 | `packages/ui` 컴포넌트 접근성 자동 테스트 — 담당: Dev(Owner PC, D-023), 브리프 `docs/pm/briefs/RUN-05-handoff.md` B2 | dev + design | P1 | Blocked | HP-103a(첫 컴포넌트 구현) | 키보드 조작·ARIA 역할·focus-visible·reduced-motion을 COMPONENTS.md 스펙 기준으로 테스트 |
 | HP-019 | CI 첫 실행 검증 + `deploy.yml` 처리 | dev + architect | P0 | Blocked | Owner PR 생성 요청(D-013) 또는 D-020 | 첫 PR에서 7개 필수 체크 결과 기록, `codeql (rust)` 지원·비공개 저장소 GHAS 요건 확인, cargo-deny-action 이미지 다이제스트, `deploy.yml` 분리 또는 C3-1 개정(Architect) |
 | HP-020 | GitLab 전환: ADR-0001·0005 개정·CI/CD ADR, `.gitlab-ci.yml`(검사 이식·변경 영역별 실행·캐시·MR 미리보기·수동 승인 배포), Renovate, MR 템플릿·CODEOWNERS, PC 개발 가이드 + Dev Container, Owner 이전·설정 가이드 | architect + dev | P0 | In Review (Owner 가져오기·첫 MR 실측 대기) | D-021 | GitHub 전용 설정 제거 또는 보관 표시, 로컬에서 `.gitlab-ci.yml` 문법 검증, 월 400분 예산 추정 |
-| HP-021 | Ontology 코어 설계 명세 AP-003 (+ADR-0012 필요 시) | architect (클라우드 세션 `arch/session-intake`, D-023) | P1 | Ready | ADR-0003 원칙 Accepted | 브리프 `docs/pm/briefs/RUN-05-handoff.md` B1, AC-O-xx 포함 |
+| HP-021 | Ontology 코어 설계 명세 AP-003 (+ADR-0012 필요 시) | architect (클라우드 세션 `arch/session-intake`, D-023) | P1 | In Review (AP-003·ADR-0012 Proposed, 642e7b9) | ADR-0003 원칙 Accepted | 브리프 `docs/pm/briefs/RUN-05-handoff.md` B1, AC-O-xx 포함 |
+| HP-022 | ontology-core 구현(AC-O-01~11) | dev (Owner PC, D-023) | P1 | Ready | AP-003 §10, ADR-0012(Proposed) | `crates/ontology-core`, 속성 기반 테스트, native·wasm32 빌드 |
+| HP-024 | REVIEW-HP-020 후속: M1 fork MR + heavy runner 처리(PC runner 등록 전), m1~m4 Access 검사 강화·롤백 입력 검증·운영 검증 재시도·G4-post 실패 절차(HP-005 전) | dev (Owner PC) | P1 | Ready | REVIEW-HP-020 §3 | — |
+| HP-025 | 데이터·IdP PoC P1~P3 (AWS RDS·KMS·Cognito, 유료 리소스) | architect + dev | P1 | Blocked | D-006, D-007, D-024 | AP-004 §5 |
+| HP-023 | AWS 비용 견적 확정(요금 계산기, 서울 리전) | PM | P1 | Ready | AP-004 §7 | D-006 답변 전 Owner에게 제시 |
 | HP-009 | 자율 실행 루프 가동 | PM | P0 | Blocked | D-002 (부분: D-013 세션 연속 실행 운영 중) | 합의된 주기로 자율 실행, RUNLOG 기록, 정지 조건 동작 확인 |
 
 ## Phase 1 — Portfolio MVP
