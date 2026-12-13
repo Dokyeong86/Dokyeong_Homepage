@@ -1,0 +1,15 @@
+[package]
+name = "g1a-algo"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "PoC G1a: in-memory graph algorithms over one user's subgraph (no external crates)."
+
+# Own workspace root: this PoC is outside the repository Cargo workspace (DEV-LOCAL-01 T3).
+[workspace]
+
+[dependencies]
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
