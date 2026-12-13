@@ -25,15 +25,24 @@ pub enum Feature {
     SameSourceId,
 }
 
+fn applicable_default() -> bool {
+    true
+}
+
 /// One feature's score and weight.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct FeatureScore {
     /// Feature.
     pub feature: Feature,
-    /// Score.
+    /// Score (0 when not applicable).
     pub score: Confidence,
     /// Weight used.
     pub weight: u16,
+    /// Both sides have the data this feature needs (AP-003 §5.1, REVIEW-HP-022 M1). Only
+    /// applicable features count in the total. Missing in older evidence = `true` (the earlier
+    /// rule counted every feature).
+    #[serde(default = "applicable_default")]
+    pub applicable: bool,
 }
 
 /// Evidence attached to a merge edge and shown in the UI (VISION §3).
@@ -41,7 +50,7 @@ pub struct FeatureScore {
 pub struct MatchEvidence {
     /// Every feature, in [`Feature`] order.
     pub features: Vec<FeatureScore>,
-    /// `Σ(score × weight) / Σ(weight)`, rounded down.
+    /// `Σ(score × weight) / Σ(weight)` over applicable features, rounded down.
     pub total: Confidence,
     /// Policy version.
     pub policy_version: u16,
@@ -133,14 +142,19 @@ fn binary(hit: bool) -> Confidence {
     }
 }
 
-/// Scores the pair `(a, b)` under `policy` (AP-003 §5.2).
+/// Scores the pair `(a, b)` under `policy` (AP-003 §5.1, §5.2 as revised by REVIEW-HP-022 M1).
 ///
+/// A feature is **applicable** only when both sides have its data: `EmailExact` — both have an
+/// email; `EmailDomain` — both have a non-public email domain; `NameSimilarity` — both have a
+/// name; `SameSourceId` — both have a `source_id` from the same provider. "No data" is not
+/// "mismatch": the total is `Σ(score × weight) / Σ(weight)` over applicable features only.
+///
+/// - `NoMatch` when no feature is applicable (or their weights sum to 0), for the same entity,
+///   and for a user-rejected pair (the user already answered — no suggestion either).
 /// - `AutoMerge` only if `total ≥ auto_threshold` **and** a strong identifier matched
-///   (`EmailExact` or `SameSourceId`) **and** both kinds are known and equal **and** the pair is
-///   not rejected. Name similarity alone never auto-merges, whatever the weights (AC-O-08).
+///   (`EmailExact` or `SameSourceId`) **and** both kinds are known and equal. Name similarity
+///   alone never auto-merges, whatever the weights (AC-O-08).
 /// - `Suggest` if `total ≥ suggest_threshold` and auto conditions are not met.
-/// - `NoMatch` otherwise, and always for the same entity or a user-rejected pair (the user
-///   already answered — no suggestion either).
 #[must_use]
 pub fn score(a: &EntityView<'_>, b: &EntityView<'_>, policy: &MatchPolicy) -> MatchOutcome {
     if a.id() == b.id() || a.is_merge_rejected_with(b) {
@@ -149,6 +163,7 @@ pub fn score(a: &EntityView<'_>, b: &EntityView<'_>, policy: &MatchPolicy) -> Ma
 
     let emails_a = a.emails();
     let emails_b = b.emails();
+    let email_applicable = !emails_a.is_empty() && !emails_b.is_empty();
     let email_exact = emails_a.iter().any(|e| emails_b.contains(e));
     let domains = |emails: &BTreeSet<&crate::EmailAddress>| -> BTreeSet<String> {
         emails
@@ -157,47 +172,66 @@ pub fn score(a: &EntityView<'_>, b: &EntityView<'_>, policy: &MatchPolicy) -> Ma
             .filter(|d| !policy.public_domains.contains(d))
             .collect()
     };
-    let email_domain = !domains(&emails_a).is_disjoint(&domains(&emails_b));
-    let sources_a = a.source_ids();
-    let same_source = sources_a.iter().any(|s| b.source_ids().contains(s));
+    let (domains_a, domains_b) = (domains(&emails_a), domains(&emails_b));
+    let domain_applicable = !domains_a.is_empty() && !domains_b.is_empty();
+    let email_domain = !domains_a.is_disjoint(&domains_b);
+    let (sources_a, sources_b) = (a.source_ids(), b.source_ids());
+    let providers = |s: &BTreeSet<(&crate::ProviderId, &str)>| -> BTreeSet<String> {
+        s.iter().map(|(p, _)| p.as_str().to_owned()).collect()
+    };
+    let source_applicable = !providers(&sources_a).is_disjoint(&providers(&sources_b));
+    let same_source = sources_a.iter().any(|s| sources_b.contains(s));
     let name = |v: &EntityView<'_>| match v.property(PropertyKey::Name).map(|p| p.value) {
-        Some(PropertyValue::Text(t)) => Some(normalize_name(t.as_str())),
+        Some(PropertyValue::Text(t)) => Some(normalize_name(t.as_str())).filter(|n| !n.is_empty()),
         _ => None,
     };
-    let name_score = match (name(a), name(b)) {
-        (Some(x), Some(y)) if !x.is_empty() && !y.is_empty() => jaro_winkler_bp(&x, &y),
-        _ => 0,
+    let (name_score, name_applicable) = match (name(a), name(b)) {
+        (Some(x), Some(y)) => (jaro_winkler_bp(&x, &y), true),
+        _ => (0, false),
     };
 
     let w = policy.weights;
+    let feature = |feature, score: Confidence, weight, applicable: bool| FeatureScore {
+        feature,
+        score: if applicable { score } else { Confidence::ZERO },
+        weight,
+        applicable,
+    };
     let features = vec![
-        FeatureScore {
-            feature: Feature::EmailExact,
-            score: binary(email_exact),
-            weight: w.email_exact,
-        },
-        FeatureScore {
-            feature: Feature::EmailDomain,
-            score: binary(email_domain),
-            weight: w.email_domain,
-        },
-        FeatureScore {
-            feature: Feature::NameSimilarity,
-            score: Confidence::new(name_score).unwrap_or(Confidence::ZERO),
-            weight: w.name_similarity,
-        },
-        FeatureScore {
-            feature: Feature::SameSourceId,
-            score: binary(same_source),
-            weight: w.same_source_id,
-        },
+        feature(
+            Feature::EmailExact,
+            binary(email_exact),
+            w.email_exact,
+            email_applicable,
+        ),
+        feature(
+            Feature::EmailDomain,
+            binary(email_domain),
+            w.email_domain,
+            domain_applicable,
+        ),
+        feature(
+            Feature::NameSimilarity,
+            Confidence::new(name_score).unwrap_or(Confidence::ZERO),
+            w.name_similarity,
+            name_applicable,
+        ),
+        feature(
+            Feature::SameSourceId,
+            binary(same_source),
+            w.same_source_id,
+            source_applicable,
+        ),
     ];
-    let weight_sum: u64 = features.iter().map(|f| u64::from(f.weight)).sum();
-    let weighted: u64 = features
-        .iter()
+    let counted = || features.iter().filter(|f| f.applicable);
+    let weight_sum: u64 = counted().map(|f| u64::from(f.weight)).sum();
+    if weight_sum == 0 {
+        return MatchOutcome::NoMatch;
+    }
+    let weighted: u64 = counted()
         .map(|f| u64::from(f.score.basis_points()) * u64::from(f.weight))
         .sum();
-    let total = weighted.checked_div(weight_sum).unwrap_or(0);
+    let total = weighted / weight_sum;
     let total = Confidence::new(u16::try_from(total).unwrap_or(FULL)).unwrap_or(Confidence::ZERO);
     let evidence = MatchEvidence {
         features,

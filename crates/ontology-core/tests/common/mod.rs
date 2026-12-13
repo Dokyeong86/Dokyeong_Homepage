@@ -84,6 +84,7 @@ pub fn evidence() -> MatchEvidence {
             feature: Feature::EmailExact,
             score: Confidence::CERTAIN,
             weight: 6,
+            applicable: true,
         }],
         total: Confidence::new(9_500).unwrap(),
         policy_version: 1,
