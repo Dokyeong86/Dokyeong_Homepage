@@ -58,6 +58,8 @@ Gateway ──(4) 세션 생성──▶ identity 서비스(세션 저장, 사�
 | Cloudflare Secrets Store | 동일 플랫폼 | KEK를 애플리케이션이 직접 읽는 구조라면 "키 원본이 애플리케이션 밖" 원칙 미충족 — 봉투 암호화 연산 API 제공 여부 확인 필요 |
 | GCP Cloud KMS | HSM 옵션 | AWS 이전 경로와 불일치 |
 
+> 2026-12-13 갱신 2(D-026 AWS 보류): 현재 Phase 권고는 **token-vault = Cloud Run 서울 + 연결 서비스 계정, KEK = Cloud KMS**, IdP = **ZITADEL 자체 운영(서울)** — [AP-005](../architecture/proposals/AP-005-non-aws-data-identity.md) §5·§6. 아래 K4(AWS)는 이전 시점 기준안.
+>
 > 2026-12-13 갱신: Cloudflare 워크로드 OIDC 발급 근거를 찾지 못해 Architect 권고를 **token-vault AWS 배치(K4)** 로 구체화 — [AP-004](../architecture/proposals/AP-004-data-identity-providers.md) §3, D-018.
 >
 > 리스크 메모: 자격 증명 연동이 불가하면 Phase 3에서 **token-vault만 먼저 AWS에 배치**하는 혼합 구성을 대안으로 검토한다(ADR-0007 이전 트리거 4 "Cloudflare에 없는 기능" 해당). Owner 결정 사항.
@@ -91,3 +93,4 @@ Architect 권고(2026-12-13, [AP-004](../architecture/proposals/AP-004-data-iden
 | 일자 | 내용 |
 |---|---|
 | 2026-12-13 | AP-004 연결(Architect): §3.2 D-018 권고 K4, §4 D-007 권고 Cognito. 상태 변경 없음(Proposed 유지) |
+| 2026-12-13 | AP-005 연결(Architect, D-026): §3.2 vault = Cloud Run 서울·Cloud KMS, §4 IdP = ZITADEL 자체 운영 권고, AWS안 보류. 상태 변경 없음 |
