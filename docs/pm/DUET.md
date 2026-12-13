@@ -96,6 +96,14 @@
 | D-018 | KMS 연동 리스크: Cloudflare Containers에서 AWS KMS 자격 증명을 워크로드 ID로 받을 수 있는지 미확인 → 안 되면 token-vault만 AWS 배치 검토 (ADR-0003/0004) | Phase 3 착수 전 | D-006·D-007과 함께 결정 |
 | D-019 | Phase 4 전: 로컬 모드 기기·복구 키 동시 분실 시 복구 불가 정책 수용 여부, 코드 서명 인증서(유료) 승인 시점 (ADR-0009) | Phase 4 착수 전 | — |
 
+### Queued 추가 (2026-12-13, PM — Run #3 검수)
+| ID | 주제 | 필요 시점 | PM 권고 |
+|---|---|---|---|
+| D-020 | **Owner GitHub 수동 작업 4건** (에이전트는 저장소 설정·외부 계정 권한 없음). 근거: [`REVIEW-RUN03-acceptance.md`](reviews/REVIEW-RUN03-acceptance.md) §3·§6 | 첫 PR 머지 전 | 1) **브랜치 보호**: [`docs/dev/BRANCH_PROTECTION.md`](../dev/BRANCH_PROTECTION.md) 옵션 A(PR 필수, 승인 수 0, 필수 체크 7개, force push·삭제 금지)로 설정 — 권고: 지금 수행. 2) **Vercel 프로젝트 연동 해제**(D-003-4와 동일 사안) — 권고: 해제. `vercel.json`은 이미 제거됨. 3) **`legacy-v0` 태그** 생성 yes/no — 권고: yes(명령은 `docs/dev/LEGACY.md`, 기준 SHA `ddad6bb`; 태그 없이도 SHA로 복원 가능하므로 가역·저비용). 4) **에이전트용 별도 GitHub 계정(또는 App)** yes/no — 권고: 지금은 no(옵션 A로 시작, HP-009 자율 루프 확정 시 재검토). yes면 외부 계정·권한 생성이 필요해 정지 조건 해당. 한 줄 답변 예: "1·2 완료, 3 yes, 4 no" |
+
+> 2026-12-13 PM 메모: D-006·D-007의 "PM 초기 권고"(D1·Durable Objects / Better Auth)는 ADR-0003·0004 개정 2(PostgreSQL 중심 / OIDC 표준 IdP)로 대체되었다. Open 등록 시 Architect 보강안(`docs/architecture/briefs/RUN-03-constraints.md` "DUET 등록용 문안": D-006 = AWS RDS for PostgreSQL(서울) + AWS KMS, 비용 견적 후 결정 / D-007 = 관리형 OIDC IdP + 커스텀 도메인, PoC로 확인)을 기준으로 다시 쓴다.
+> 2026-12-13 PM 메모: ADR-0007 §3.1(정적 export)은 ADR 상태가 Accepted로 표기되어 있으나 D-016으로 Owner 확인이 남아 있다. D-016 답변 시 ADR-0003/0004 원칙부 Accepted 범위도 함께 확인 요청한다(HP-011 AC1).
+
 ## Resolved
 
 | ID | 결정 | 일자 | 반영 위치 |

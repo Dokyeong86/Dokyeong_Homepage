@@ -20,6 +20,23 @@
 
 **검수**: 각 브리프 완료 시 AC별 충족/미충족과 근거를 이 항목 아래에 추가한다.
 
+### Run #3 결과 (PM 검수, 2026-12-13)
+
+**결론**: Phase 0 핵심(legacy 제거·모노레포·PR 거버넌스)은 AC 충족. CI 게이트·ADR·디자인 시스템·Quest 에셋은 부분 충족으로, 남은 갭은 재작업 1건(HP-012)과 후속 항목 7건(HP-013~019)으로 분리했다. 보안 체크 반려 0건. 상세: [`reviews/REVIEW-RUN03-acceptance.md`](reviews/REVIEW-RUN03-acceptance.md)
+
+| 항목 | 내용 |
+|---|---|
+| 커밋(세션 브랜치, PR 없음) | `46c4e2b`·`c8b63cb` Quest 에셋 / `6d8da0b` SPEC-001 / `633c0e4` ADR 0002~0011·OVERVIEW·BASELINE v0.2 / `cd7c1de`·`9f83862` 디자인 시스템 v1.0.0 / `3c807be` legacy 제거 / `60be930` 스캐폴드·CI·PR 템플릿. 원격 브랜치 HEAD = `60be930` |
+| 판정 | Done: HP-002, HP-003, HP-007, HP-109 · In Review: HP-011(Owner — Accepted 범위 확인), HP-012(재작업: CONCEPT §10.2 문구), HP-107(D-014 확인) · In Progress: HP-004(`deploy.yml` 시크릿 참조, 원격 CI 실행 0건), HP-108 |
+| PM 재실행 근거 | `pnpm install --frozen-lockfile`·`pnpm -r typecheck/lint/test`·`pnpm build`·`pnpm test:e2e`(2/2)·`cargo fmt --check`·`cargo clippy -D warnings`·`cargo test`(14)·`check-domain-deps.sh` 모두 exit 0. 대비 178쌍 0 실패. 상대 링크 43개 파일 깨진 링크 0. `codeowners/errors` = `[]`. `actions/runs` = 0건(CI는 `pull_request`·`push: main`에서만 실행). cargo-deny·gitleaks·actionlint는 PM 환경 미설치 → dev 기록(`docs/dev/SCAFFOLD.md` §3) 채택 |
+| Legacy 기준 | 제거 직전 레거시 기준 SHA `ddad6bbe5b17b1d70fc9426ad5c1b5e912020cfc`(`9f83862`과 레거시 경로 내용 동일 확인). `legacy-v0` 태그 미생성 → D-020-3 |
+| HP-107 미리보기 | `docs/design/assets/quest/preview/characters-sheet.jpg`(2000×500), `docs/design/assets/quest/preview/keyart-preview.jpg`(1200×675). 규격 갭: 와이드 2400px(<2560), 모바일 세로 크롭 없음, 웹 초상 800×1000, AVIF 없음, `starry-2400.webp` 441.2 KB(>400) → HP-018 |
+| 신규 백로그 | HP-013 Design System 시각 레퍼런스 아티팩트(P2), HP-014 `tokens.ts` 생성기(P1), HP-015 cargo-audit(P2), HP-016 HP-005 전 툴체인 상향(P1), HP-017 `packages/ui` 접근성 테스트(P1), HP-018 Quest 에셋 v1.1·AVIF 파이프라인(P1), HP-019 CI 첫 실행 검증·`deploy.yml` 처리(P0) |
+| 상태 변경 | HP-006 Blocked → Ready(경로별 CSP), HP-103a Blocked → Ready, HP-005 의존에 HP-016 추가 |
+| 미결 결정 | Open 5(D-002·003·004·005·014). Queued: D-015(SPEC-001 O-1~O-9), **D-016**(Phase 1 정적 export — 가역, ADR-0007 §3.1은 이미 Accepted 표기 → Owner 확인 시 ADR-0003/0004 Accepted 범위도 함께), **D-017**(Phase 2 BFF = Gateway Worker), **D-018**(Containers에서 AWS KMS 자격 증명), **D-019**(로컬 모드 복구 불가 정책·코드 서명 인증서), 신규 **D-020**(Owner GitHub 작업: 브랜치 보호·Vercel 해제·`legacy-v0` 태그·에이전트 계정). D-006·D-007 Queued 권고 문구가 ADR 개정과 불일치 → 등록 시 Architect 보강안으로 재작성(DUET 메모) |
+| Owner 확인 필요 | (1) D-020 4건, (2) HP-011 Accepted 범위(D-016과 함께), (3) D-014 캐릭터 1차 렌더, (4) `deploy.yml`을 세션 브랜치에 둘지(HP-019) |
+| 다음 런 계획 | ① **HP-103a** 공개 홈 골격(SPEC-001 AC 기준, D-015 O-3 `/cv`·O-7 canonical 가역 기본안) — dev + design, 착수 전 architect 기술 제약. ② **HP-006** 경로별 CSP(`_headers` 한도 확인, 인라인 스크립트 해시 누락 0 테스트) — dev. ③ **HP-012 후속**: CONCEPT §10.2 재작업·CHANGELOG·lint 경고(design, 소규모), 여력 시 HP-014 `tokens.ts`. 정지 조건 점검: 세 항목 모두 미결 Duet 비의존(D-016은 가역 기본안), 유료 리소스·외부 가입 불필요 |
+
 ## 2026-12-12 — Duet 세션 (Run #2, Owner 대화)
 
 **결론**: Cloudflare 우선·L1 하이브리드·균형 원칙 확정. Owner 제안(Rust 단일 백엔드)에 Architect 동의 의견, 확정 대기.
