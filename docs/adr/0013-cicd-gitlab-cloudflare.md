@@ -5,7 +5,7 @@
 - 결정자: Owner (Architect 초안, PM 리뷰)
 - 관련 Duet: D-021, D-021a, D-021b, D-021c, D-021d, D-003(Cloudflare 계정·도메인 — 미결, 배포 **활성화**만 차단)
 - 관련: ADR-[0001](0001-hosting-and-source-control.md)(개정 2), [0005](0005-autonomous-development-loop.md)(개정 1), [0007](0007-runtime-platform.md) §2.3·§2.4·§3.2·§3.4, [0011](0011-monorepo-and-toolchain.md) §6, BASELINE SEC-01·02·03·04·05·08·09·12·19·43, [HP-020 기술 제약](../architecture/briefs/HP-020-constraints.md)
-- 번호 메모: ADR-0012는 ontology-core 결정용으로 예약(다른 에이전트 작성 예정).
+- 번호 메모: ADR-0012 = ontology-core([0012-ontology-core.md](0012-ontology-core.md), Proposed, 2026-12-13).
 
 ## 1. 결론
 
@@ -29,22 +29,22 @@ MR 파이프라인 (merge_request_event)                      main 파이프라�
 ```
 
 ## 2. 배경: gitlab.com Free 등급 제약과 대응
-조회일 2026-12-13. docs.gitlab.com은 이 세션 네트워크 정책상 직접 조회 불가 — **웹 검색 요약 기준**(§14). 등급 표기가 문서마다 다르면 "확인 필요".
+조회일 2026-12-13. docs.gitlab.com은 이 세션 네트워크 정책상 직접 조회 불가 — 최초 작성은 웹 검색 요약 기준(§14). **2026-12-13 Architect 재확인**: GitLab 문서 원본(`gitlab.com/gitlab-org/gitlab` `master`의 `doc/**/*.md`, 페이지·섹션별 `Tier:` 표기)으로 아래 등급을 확인했다(표에 "원문 확인" 표기).
 
 | 기능 | Free 제공 여부 | 이 프로젝트 영향 | 대응 |
 |---|---|---|---|
-| compute minutes | 월 **400분**, 최상위 네임스페이스(그룹 또는 개인 네임스페이스) 단위 합산 — 2020 GitLab 공지 + 제3자 자료 기준, **확인 필요**. 한도 도달 시 실행 중 job 취소 | 운영 배포·롤백 job도 같은 한도를 쓴다 | §8 예산·완화, §9 비상 롤백은 CI 비의존 |
+| compute minutes | 월 **400분**("Free tier namespaces receive 400 compute minutes per month"), job 사용량은 **최상위 네임스페이스**(개인 프로젝트는 개인 네임스페이스) 합산, 매월 1일 초기화 — **원문 확인**(`doc/ci/pipelines/compute_minutes.md`). 한도 도달 시 실행 중 job 취소 | 운영 배포·롤백 job도 같은 한도를 쓴다 | §8 예산·완화, §9 비상 롤백은 CI 비의존 |
 | 호스팅 runner 비용 계수 | small = 1, medium = 2, large = 3 (현행 문서) | small만 사용 | — |
 | 보호 브랜치 | Free(역할 단위만. 사용자·그룹 지정은 Premium) | 구성원 = Owner 1인이므로 역할 단위로 충분 | §7 |
-| "Pipelines must succeed" 머지 조건 | Free로 알려짐 — 검색으로 등급 확인 못 함, **확인 필요**(설정 화면) | 필수 게이트의 핵심 | §7 |
-| 보호 환경(Protected environments)·배포 승인 | **Premium 이상** | "운영 배포는 Owner만"을 환경 기능으로 강제할 수 없다 | 보호 브랜치 + 수동 job + 보호·환경 범위 변수 + 에이전트 토큰 `api` 제외(ADR-0005 §4)로 대체 |
-| CI/CD 변수 환경 범위(environment scope) | 그룹 수준 = Premium. **프로젝트 수준 Free 여부 확인 필요** | 운영 토큰을 `production` job에만 노출 | 범위 지정 불가여도 안전하도록 §6 이중 설계 |
+| "Pipelines must succeed" 머지 조건 | **Free — 원문 확인**(`doc/user/project/merge_requests/auto_merge.md`, 페이지 Tier Free·섹션 제한 없음). 파이프라인이 없는 MR도 머지 불가 | 필수 게이트의 핵심 | §7 |
+| 보호 환경(Protected environments)·배포 승인 | **Premium 이상 — 원문 확인** | "운영 배포는 Owner만"을 환경 기능으로 강제할 수 없다 | 보호 브랜치 + 수동 job + 보호·환경 범위 변수 + 에이전트 토큰 `api` 제외(ADR-0005 §4)로 대체 |
+| CI/CD 변수 환경 범위(environment scope) | 그룹 수준 = Premium. **프로젝트 수준 = Free — 원문 확인**(`doc/ci/variables/_index.md` "For a project"의 Environments 항목, `doc/ci/environments/_index.md` "Limit the environment scope") | 운영 토큰을 `production` job에만 노출 | 범위 지정 불가여도 안전하도록 §6 이중 설계 |
 | MR 승인 규칙·Code Owner 승인 강제 | Premium | Owner 단독 저장소에서는 "Owner 머지 = 리뷰" | SEC-04 문구 조정 |
 | SAST 분석기(Semgrep 기반) | Free(결과는 job artifact만, MR 위젯·보안 대시보드·승인 정책은 Ultimate) | 결과로 파이프라인이 실패하지 않는다 | 자체 `sast:gate` job(§4) |
 | GitLab Advanced SAST(Rust 포함, Rust는 beta) | Ultimate | **Rust SAST 공백** | §4 보완 통제 |
 | 파이프라인 Secret Detection | Free(보고서만) | 게이트 아님 | gitleaks 직접 실행이 게이트(SEC-01) |
-| Dependency Scanning | Ultimate로 알려짐 — 확인 필요 | GitHub dependency-review 대체 필요 | `pnpm audit` + npm 라이선스 검사 + cargo-deny |
-| Secret push protection | Ultimate로 알려짐 — 확인 필요 | push 시점 차단 없음 | PC pre-push gitleaks(ADR-0005 §3) + MR gitleaks 게이트 |
+| Dependency Scanning | **Ultimate — 원문 확인** | GitHub dependency-review 대체 필요 | `pnpm audit` + npm 라이선스 검사 + cargo-deny |
+| Secret push protection | **Ultimate — 원문 확인** | push 시점 차단 없음 | PC pre-push gitleaks(ADR-0005 §3) + MR gitleaks 게이트 |
 
 ## 3. 파이프라인 구성 (Proposed)
 
@@ -239,11 +239,12 @@ MR ≈ 6×1×1.5 + 10×13×1.5 + 2×5×1.5 + 2×18.5×1.5 ≈ 275분, main ≈ 1
 | 재배포 | 이전 커밋으로 되돌리는 MR → 머지 → 수동 배포 | 코드 수준 복구 |
 
 - GitLab 환경 화면의 "rollback(이전 배포 job 재실행)"은 쓰지 않는다 — 이전 artifact가 만료됐을 수 있고, "오래된 배포 job 방지"와 충돌한다.
-- 정적 자산이 버전과 함께 롤백되는지, 롤백 불가 조건(바인딩 변경 등)은 확인 필요 — 첫 배포 PoC에서 확인.
+- 2026-12-13 확인(Cloudflare Rollbacks 문서 원문): 롤백은 선택한 **버전**을 100%로 하는 새 배포를 만든다(정적 자산은 버전에 포함되어 함께 돌아감 — 단, 롤백 전에 열린 페이지가 새 버전 자산을 요청하는 version skew 가능). 제약: 최근 게시 **100개 버전**까지, 30일 지난 버전은 보존 정책으로 삭제될 수 있음, 대상 버전의 바인딩 리소스(KV·R2·Queue 등)가 삭제·변경되었으면 롤백 불가. 연결 리소스 자체는 롤백되지 않는다.
+- 비대화형 플래그: `wrangler rollback <version-id> --message "..." -y`(`--yes`) — 2차 출처(workers-sdk 문서 미러) 기준, 설치 버전의 `--help`로 확인 후 `rollback:production`에 고정.
 
 ## 10. 컨테이너(Rust 서비스) 배포 메모 — Phase 2 (Proposed)
-- wrangler 설정의 `containers` 항목이 있으면 `wrangler deploy`가 로컬 Docker로 이미지를 빌드해 Cloudflare 레지스트리에 push한다(확인 필요 — 공식 문서 직접 조회 불가). 이렇게 하면 **배포 job 안에서 스캔 안 된 이미지가 빌드**된다.
-- 권고: 이미지 빌드(`cargo build --locked --release`, distroless·non-root — ADR-0007 §2.3) → SBOM → 취약점 스캔(Critical·High 차단, SEC-19) → 레지스트리 push를 별도 job으로 하고, 배포 job은 **digest로 고정된 이미지 참조**만 배포한다. wrangler가 사전 빌드 이미지 참조(digest)를 지원하는지 Phase 2 PoC에서 확인.
+- wrangler `containers.image`가 **Dockerfile**을 가리키면 `wrangler deploy`가 로컬 Docker로 빌드해 Cloudflare 관리 레지스트리에 push한다 → **배포 job 안에서 스캔 안 된 이미지가 빌드**된다. `image`가 **레지스트리 참조**(Cloudflare 관리 레지스트리 `registry.cloudflare.com`, Docker Hub, Amazon ECR, Google Artifact Registry)이면 배포 시 Docker가 필요 없다. 사설 레지스트리는 `wrangler containers registries configure` 선행(2026-12-13, Cloudflare Image Management 문서 — 검색 요약 기준).
+- 권고: 이미지 빌드(`cargo build --locked --release`, distroless·non-root — ADR-0007 §2.3) → SBOM → 취약점 스캔(Critical·High 차단, SEC-19) → 레지스트리 push를 별도 job으로 하고, 배포 job은 **사전 빌드 이미지 참조**만 배포한다(레지스트리 참조 지원은 확인됨). **digest(`@sha256:`) 고정 지원은 미확인** → Phase 2 PoC. 미지원이면 불변 태그(커밋 SHA) + 레지스트리 측 태그 덮어쓰기 금지로 대체. AP-004의 AWS 배치안(K4·N4)이 채택되면 ECR을 단일 원천으로 쓰는 안을 우선 검토.
 - 호스팅 runner에서 Docker 빌드가 필요하면 docker-in-docker(privileged) 서비스가 필요하다 — 이 job에는 Cloudflare 토큰을 주지 않는다(빌드와 배포 job 분리).
 - 컨테이너 Worker의 MR 미리보기는 alias 방식을 쓰지 않는다(§5.1 — 운영 바인딩·Durable Object 공유). Worker Previews 또는 staging 환경(ADR-0007 §2.4)으로.
 
@@ -276,19 +277,24 @@ MR ≈ 6×1×1.5 + 10×13×1.5 + 2×5×1.5 + 2×18.5×1.5 ≈ 275분, main ≈ 1
 ## 13. 확인 필요 사항
 | 항목 | 영향 | 확인 방법 |
 |---|---|---|
-| gitlab.com Free compute minutes 400분·최상위 네임스페이스 단위(개인 네임스페이스의 다른 프로젝트와 합산) | §8 예산 | GitLab 사용량 화면(Owner) |
-| "Pipelines must succeed"·"Prevent outdated deployment jobs"·"Masked and hidden" 변수의 Free 제공 | §6·§7 | 설정 화면(Owner, 이전 직후) |
-| 프로젝트 수준 변수 환경 범위의 Free 제공 | §6 이중 설계 | 변수 등록 화면 |
+| ~~gitlab.com Free compute minutes 400분·최상위 네임스페이스 단위~~ | §8 예산 | **해소(2026-12-13, 원문)**. 실사용량은 GitLab 사용량 화면에서 Owner가 관찰(D-022) |
+| ~~"Pipelines must succeed"·"Prevent outdated deployment jobs"·"Masked and hidden" 변수의 Free 제공~~ | §6·§7 | **해소(2026-12-13, 원문)**: 세 문서 모두 페이지 Tier Free, 해당 섹션 등급 제한 없음. 설정 화면에서 실제 노출만 Owner가 확인 |
+| ~~프로젝트 수준 변수 환경 범위의 Free 제공~~ | §6 이중 설계 | **해소(2026-12-13, 원문)**: Free 제공. §6 이중 설계는 유지(방어 심층) |
 | 신규 계정 공용 runner 사용 전 본인 확인 요구 | 첫 파이프라인 실행 | Owner |
 | SAST 템플릿 `semgrep-sast` 규칙 재정의 시 MR 파이프라인 실행·보고서 artifact 경로 | `sast:gate` | 첫 MR 파이프라인 |
 | CodeQL CLI의 비공개 저장소 사용 조건(라이선스) | §4 C 배제 근거 | CodeQL 이용 약관 |
-| 정적 자산 전용 Worker에서 `versions upload --preview-alias` 동작, alias 재사용(같은 MR 재업로드 시 alias 이동) | §5.1 | 미리보기 PoC |
+| 정적 자산 전용 Worker에서 `versions upload --preview-alias` 동작, alias 재사용(같은 MR 재업로드 시 alias 이동) | §5.1 | 부분 확인(2026-12-13, 검색 요약): alias는 업로드 시에만 생성, wrangler ≥ 4.21.0, 최근 1,000개 alias만 보존, alias가 버전 삭제를 막지 않음. **재사용 시 이동 여부는 미확인** → 미리보기 PoC |
 | Access "Preview URLs" 보호가 미리보기 Worker의 모든 alias URL에 적용되는지 | G4 | PoC(인증 없는 요청이 2xx가 아님) |
-| `wrangler rollback`의 정적 자산 포함 여부·비대화형 플래그 | §9 | PoC |
-| wrangler `containers` 사전 빌드 이미지(digest) 참조 지원 | §10 | Phase 2 PoC |
+| ~~`wrangler rollback`의 정적 자산 포함 여부·비대화형 플래그~~ | §9 | **해소(2026-12-13)**: §9 참조. wrangler 4.172.1 `--help`로 `-m/--message`·`-y/--yes`, `versions upload`의 `--tag`·`--message`·`--preview-alias` 확인(REVIEW-HP-020 §2) |
+| wrangler `containers` 사전 빌드 이미지(digest) 참조 지원 | §10 | 레지스트리 참조는 지원 확인(검색 요약). **digest 고정만 미확인** → Phase 2 PoC |
 | `pnpm audit`(pnpm 10.28.0)의 npm 감사 엔드포인트 의존 — 제3자 자료는 구 엔드포인트 폐지(2026-07-15)로 pnpm 10.x audit 중단을 보고. **이 조사 환경에서는 2026-12-13 실측으로 정상 동작**(취약 버전 lodash 4.17.20 → 6건 탐지, 종료 코드 1). 실패 시 대체: pnpm 11 상향(ADR-0011 개정) 또는 OSV-Scanner(체크섬 고정 바이너리) | `supply-chain:npm` | 첫 파이프라인 + 주기 확인 |
 
 ## 14. 출처 (조회 2026-12-13)
+- GitLab 문서 원본(2026-12-13 재확인, `https://gitlab.com/gitlab-org/gitlab/-/raw/master/doc/…`): `ci/pipelines/compute_minutes.md`, `user/project/merge_requests/auto_merge.md`, `ci/pipelines/settings.md`, `ci/environments/deployment_safety.md`, `ci/variables/_index.md`, `ci/environments/_index.md`, `ci/environments/protected_environments.md`, `user/application_security/dependency_scanning/_index.md`, `user/application_security/secret_detection/secret_push_protection/_index.md`
+- Cloudflare — Rollbacks 문서 원문(2026-12-13 재확인): https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/
+- Cloudflare — Containers Image Management: https://developers.cloudflare.com/containers/platform-details/image-management/ , https://developers.cloudflare.com/changelog/post/2026-03-24-docker-hub-images/ — 검색 요약 기준
+- Cloudflare — Preview URLs alias 규칙: https://developers.cloudflare.com/workers/versions-and-deployments/preview-urls/ — 검색 요약 기준(2026-12-13 재조회)
+- `wrangler rollback` 플래그: https://www.mintlify.com/cloudflare/workers-sdk/commands/rollback (2차, 미러)
 - Cloudflare — GitLab CI/CD(외부 CI): https://developers.cloudflare.com/workers/ci-cd/external-cicd/gitlab-cicd/ — 네트워크 정책으로 원문 직접 조회 불가, **검색 요약 기준**(CI는 `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID` 필요, 토큰은 배포 계정으로 제한, 저장소에 저장 금지, CI 비밀 저장소 사용)
 - Cloudflare — Workers Builds GitLab 연동: https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/gitlab-integration — 검색 요약 기준(push 시 자동 빌드·배포, Cloudflare 대시보드에서 GitLab 권한 부여)
 - Cloudflare — Preview URLs: https://developers.cloudflare.com/workers/versions-and-deployments/preview-urls/ (`--preview-alias`, alias는 업로드 시에만 생성, 운영 리소스에 대해 실행, 버전 보존 정책에 따라 삭제, workers.dev 전용) — 검색 요약 기준
@@ -308,3 +314,4 @@ MR ≈ 6×1×1.5 + 10×13×1.5 + 2×5×1.5 + 2×18.5×1.5 ≈ 275분, main ≈ 1
 | 일자 | 내용 |
 |---|---|
 | 2026-12-13 | 신규(Architect, D-021·D-021a·D-021b·D-021c). GitHub 시기 CI(`ci.yml`·`codeql.yml`·`deploy.yml`, RUN-03 C3-1~C3-14)를 GitLab으로 이식하는 기준 |
+| 2026-12-13 | 확인 필요 재조사(Architect): GitLab 문서 원본으로 Free 등급 6건 확정(compute 400분·네임스페이스 합산, Pipelines must succeed, Prevent outdated deployment jobs, Masked and hidden, 프로젝트 변수 환경 범위 Free, Dependency Scanning·Secret push protection Ultimate). §9 롤백 제약(100개 버전·바인딩·version skew), §10 사전 빌드 이미지 레지스트리 참조 지원(digest 미확인). 확인 필요 16 → 8. 상태 변경 없음 |

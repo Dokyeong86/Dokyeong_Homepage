@@ -87,7 +87,7 @@
 | Cloudflare Containers → DB 연결 | 공개 엔드포인트 + TLS + 강한 인증, 또는 Tunnel/사설 연결(§6 확인 필요) | 동일 | 동일 |
 | 고정비 | 확인 필요(PM 견적) | 확인 필요 | 확인 필요 |
 
-**Architect 권고(Proposed)**: AWS RDS for PostgreSQL(서울) + AWS KMS. 근거: AWS 이전 경로(D-001c)와 같은 제공자로 이전 시 데이터 이동이 없고, 토큰 금고 KEK(ADR-0004)와 DB 암호화 키를 같은 KMS 체계에서 관리. 유료 리소스이므로 CLAUDE.md §3 정지 조건 → Owner 결정(D-006) 전 생성하지 않는다.
+**Architect 권고(Proposed)**: AWS RDS for PostgreSQL(서울) + AWS KMS. 단계 구성(Single-AZ → Multi-AZ)·비용 개략·연결 경로는 [AP-004](../architecture/proposals/AP-004-data-identity-providers.md) §2·§4. 근거: AWS 이전 경로(D-001c)와 같은 제공자로 이전 시 데이터 이동이 없고, 토큰 금고 KEK(ADR-0004)와 DB 암호화 키를 같은 KMS 체계에서 관리. 유료 리소스이므로 CLAUDE.md §3 정지 조건 → Owner 결정(D-006) 전 생성하지 않는다.
 
 ## 6. 결정의 결과
 | 구분 | 내용 |
@@ -98,6 +98,11 @@
 | 대체된 안 | v2: D1(전역) + 사용자별 Durable Object(SQLite) + Vectorize + KV — **Superseded**(D-001a). 구조적 테넌트 격리는 장점이었으나 Cloudflare 종속·비전형 모델·AWS 이전 불가 |
 
 ## 7. 확인 필요 사항
-- Cloudflare Containers의 egress IP 고정 여부와 외부 DB 사설 연결 수단(Tunnel, Workers VPC/Hyperdrive의 Containers 적용 가능 여부) — DB 접근 제어 방식 결정에 필요
-- 후보 제공자별 서울 리전 pgvector 지원 버전, HA·PITR 요금
+- Cloudflare Containers의 egress IP 고정 여부와 외부 DB 사설 연결 수단 — 2026-12-13 조사: 고정 egress IP·Containers의 비-HTTP 사설 연결 방법 모두 공식 문서에서 찾지 못함 → PoC P1, 결정 후보 D-024([AP-004](../architecture/proposals/AP-004-data-identity-providers.md) §4)
+- 서울 리전 pgvector 지원 버전(RDS는 PG 17.1+에서 0.8.0 지원 발표, 서울 실제 버전은 확인 필요), HA·PITR 요금(AP-004 §7)
 - 개인정보 국외 이전·보관 위치 관련 법률 검토(ROADMAP R3)
+
+## 8. 변경 이력
+| 일자 | 내용 |
+|---|---|
+| 2026-12-13 | AP-004 연결(Architect): §5 권고에 단계 구성·비용 근거 링크, §7 조사 결과 기록. 상태 변경 없음 |
