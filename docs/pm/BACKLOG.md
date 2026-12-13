@@ -40,7 +40,7 @@
 | HP-030 | Architect 소규모 후속: ADR-0011 R3 배치 규칙(TS 껍데기·Rust Wasm 패키지 구조), BASELINE SEC-21·25 문구(Secrets Store KEK) | architect (클라우드 세션) | P2 | In Review | D-018, D-024 | — |
 | HP-031 | Ontology 그래프 저장소 비교 제안(D-032): ① Neo4j 원본 ② PostgreSQL 원본 + Neo4j 읽기 프로젝션 ③ PostgreSQL + Apache AGE — 사용자 격리(SEC-20)·Cloudflare 연결(Workers/R3, Hyperdrive)·서울 리전·L1 로컬 이식성·원본 이중화·표준성(GQL/Cypher, RDF/JSON-LD)·그래프 질의/알고리즘/GraphRAG·비용·운영·이전성 비교, 실측 가능한 항목은 PoC 설계 포함 | architect (클라우드 세션) | P1 | Done (D-032 ② 확정) | D-032 | AP 문서 + DUET 문안 |
 | HP-032 | PoC G1a — 로컬 PostgreSQL 17 + 합성 그래프(10⁴·10⁵·10⁶ 노드)로 1~3홉·최단 경로 p50/p95, Rust 메모리 내 알고리즘 시간·메모리 | dev (Owner PC) | P1 | Ready | D-032 | `docs/dev/POC-G1A.md`, `poc/g1/` (DEV-LOCAL-01 T3) |
-| HP-033 | HP-022 후속(REVIEW-HP-022 §5): ① M1 매칭 총점 = 적용 가능 특징만 분모, `MatchEvidence.applicable` 기록, 예시 4개 테스트 ② M2 거부 쌍이 포함된 연결 요소의 Auto 병합 간선 전부 비활성 + 속성 테스트 ③ `plan(event) -> Vec<RegisterOp>` + PG 차분 시험(레지스터 스키마는 Architect) | dev + architect | P1 | Ready (①② 먼저, ③은 PoC C1′과 함께) | AP-003 개정(REVIEW-HP-022), ADR-0003 §10 | 코드·테스트, 갱신된 ONTOLOGY-CORE.md |
+| HP-033 | HP-022 후속(REVIEW-HP-022 §5): ① M1 매칭 총점 = 적용 가능 특징만 분모, `MatchEvidence.applicable` 기록, 예시 4개 테스트 ② M2 거부 쌍이 포함된 연결 요소의 Auto 병합 간선 전부 비활성 + 속성 테스트 ③ `plan(event) -> Vec<RegisterOp>` + PG 차분 시험(레지스터 스키마는 Architect) | dev + architect | P1 | Ready (①② 먼저. ③ 레지스터 스키마 준비됨 — AP-003 부록 A, 첫 확인: CI 내장 PG의 RLS·ON CONFLICT WHERE·행 비교 지원) | AP-003 개정(REVIEW-HP-022), AP-003 부록 A, ADR-0003 §10 | 코드·테스트, 갱신된 ONTOLOGY-CORE.md |
 | HP-009 | 자율 실행 루프 가동 | PM | P0 | Blocked | D-002 (부분: D-013 세션 연속 실행 운영 중) | 합의된 주기로 자율 실행, RUNLOG 기록, 정지 조건 동작 확인 |
 
 ## Phase 1 — Portfolio MVP
