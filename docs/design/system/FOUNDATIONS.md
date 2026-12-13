@@ -78,6 +78,8 @@
 
 규칙: 숫자는 `font-variant-numeric: tabular-nums` 기본. Barlow Condensed는 한글 글리프가 없다 → 한글 문장은 언제나 `sans`. Quest 제목 크기 전환은 `clamp(76px, 10vw, 119px)` 범위로만(척도 단계 사이 보간).
 
+**자간 규칙(v1.1.0)**: 양수 자간(`quest-heading`·`quest-menu` 0.08em, `quest-label` 0.16em)은 **라틴 대문자 구간에만** 적용한다. 한글(`:lang(ko)`)은 `letter-spacing: normal`. 한영이 섞인 라벨은 라틴 구간을 `<span lang="en">`으로 감싸고, 그 구간에만 자간을 준다. 감싸지 않은 라틴 구간은 자간 없이 표시되는 것이 의도된 결과다. 근거: Barlow Condensed는 라틴 전용이고, 한글에 넓은 자간을 주면 낱자가 흩어져 읽기 어렵다(REVIEW-HP-103a F-01, WCAG 3.1.2).
+
 ## 3. 간격·크기
 
 | 토큰 | 값(px) | 대표 쓰임 |

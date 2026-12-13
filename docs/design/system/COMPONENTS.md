@@ -1,4 +1,4 @@
-# Components — v1.0.0 스펙
+# Components — v1.1.0 스펙
 
 > 결론: 공통 13종 + Quest 전용 2종 = **15종**. 모두 의미 토큰만 쓰므로 한 구현이 세 테마(instrument.light/dark, quest.dark)를 지원한다. 네이티브 HTML 요소가 있으면 그것을 먼저 쓴다(`<button>`, `<a>`, `<select>`, `<dialog>`, `<table>`) — ARIA는 네이티브로 안 될 때만.
 > 범위: 스펙(Design). 구현은 dev(`packages/ui/`, HP-103 이후). 브리프 RUN-03 B4의 요청 목록(Tabs·Toast·Badge·Card/Panel·QuickViewToggle·QuestHUD)과 Orchestrator 목록(Select·Checkbox/Switch·Provenance Tick·Access Receipt·Data table)의 합집합이다. Badge = §6 Tag/Status chip, Card/Panel = §8 Panel.
@@ -10,7 +10,7 @@
 | 포커스 | `:focus-visible` → `focus.width` 2px `focus.ring` 외곽선, `focus.offset` 2px. 애니메이션 없음 |
 | 비활성 | 가능하면 숨기지 말고 비활성 + 이유 안내(`text.tertiary`). 비활성 요소에도 이유를 읽을 수 있게 `aria-describedby` |
 | 로딩 | 레이블 유지 + `aria-busy="true"`, 폭 고정(레이아웃 흔들림 금지) |
-| 타깃 | 최소 높이 `control.height-sm` 32px(WCAG 2.5.8 ≥ 24px) |
+| 타깃 | 최소 높이 `control.height-sm` 32px(WCAG 2.5.8 ≥ 24px). **터치(`@media (pointer: coarse)`)에서는 단독 링크·버튼(로고, 헤더 nav, 푸터 링크, 빠른 보기, 로그인, 모션 토글, 더 보기, `summary`)을 `control.height-lg` 48px 이상**으로 한다(WCAG 2.5.5 AAA 권고 44px 충족). 문장 안 인라인 링크는 예외. 헤더가 두 줄이 되는 좁은 폭은 헤더 높이 변수와 `scroll-padding-top`을 함께 늘린다(v1.1.0, REVIEW-HP-103a F-09) |
 | 전환 | 색 변화 `duration.fast` + `easing.standard`. reduced-motion이면 0ms |
 | 텍스트 | 동사로 시작하는 짧은 한국어 레이블("연결하기", "저장"). 영문 라벨은 Quest 메뉴만(`lang="en"`) |
 
@@ -217,7 +217,7 @@ CONCEPT §10.3 PM 조건 충족: **상단 고정 · 한 번의 클릭 · 콘텐�
 | 항목 | 스펙 |
 |---|---|
 | 해부 | Quest 상단 바(sticky, `layer.sticky`) 오른쪽 영역의 Link: 레이블 "빠른 보기 · 게임 없이"(`typography.ui` 600, `text.primary`), 테두리 `line.control`, 높이 `control.height-md`. 짝: Instrument 쪽 "게임 화면으로"(Link standalone) |
-| 위치 규칙 | 모든 공개 페이지·모든 브레이크포인트에서 **스크롤 없이 보이는 상단 고정**. 햄버거 메뉴 안에 숨기지 않는다. 포커스 순서: "본문 바로가기" 다음 두 번째 |
+| 위치 규칙 | 모든 공개 페이지·모든 브레이크포인트에서 **스크롤 없이 보이는 상단 고정**. 햄버거 메뉴 안에 숨기지 않는다. 포커스 순서: "본문 바로가기" → 로고 다음, **Tab 3회 이내**(SPEC-001 AC-002). 시각 순서 = DOM 순서를 유지한다(REVIEW-HP-103a F-08) |
 | 동작 | **한 번의 활성화**로 같은 페이지의 Instrument 표현으로 이동(같은 콘텐츠·같은 섹션 앵커 유지). URL이 달라 공유 가능(경로 설계는 architect/dev). 선택은 로컬에 저장되어 다음 방문도 빠른 보기로 시작. 쿠키·추적 없이 로컬 저장소만 |
 | 콘텐츠 동일 | 두 표현은 같은 원문에서 렌더(THEMES §5). 빠른 보기에서 빠지는 것은 연출(이미지 장식·모션·게임 용어)뿐 — 역할·연락·사례·근거 텍스트는 1:1 |
 | 변형 | quest(Quest 상단 바) · instrument(빠른 보기 화면의 역방향 링크) |

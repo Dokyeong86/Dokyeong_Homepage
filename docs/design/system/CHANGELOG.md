@@ -2,6 +2,27 @@
 
 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/) · 버전: SemVer(규칙은 GOVERNANCE.md §1). 기준선 v0 = CONCEPT.md §5(HP-008) + §10.2.
 
+## [1.1.0] — 2026-12-13 (HP-012 후속, REVIEW-HP-103a)
+
+토큰 값·이름 변경 없음. 컴포넌트 공통 규칙 추가가 있어 minor(GOVERNANCE §1).
+
+### Added
+- 터치 타깃 규칙(COMPONENTS 공통 "타깃"): `@media (pointer: coarse)`에서 단독 링크·버튼은 `control.height-lg` 48px 이상, 인라인 링크 예외, 두 줄 헤더는 헤더 높이 변수·`scroll-padding-top` 동반 조정(F-09). 구현은 `4826d39`(dev)에 이미 반영되어 있어 스펙이 구현을 뒤따라 명문화한 것.
+- 자간 규칙(FOUNDATIONS §2.2): 양수 자간은 라틴 대문자 구간에만, 한글은 `normal`, 혼합 라벨은 `<span lang="en">`(F-01·F-02).
+
+### Changed
+- COMPONENTS §14 QuickViewToggle 포커스 순서: "본문 바로가기 다음 두 번째" → "본문 바로가기 → 로고 다음, Tab 3회 이내"(구현·AC-002와 일치, F-08).
+- QUEST.md §8 키 아트 용량 행: v1.1 에셋(HP-018) 실측으로 갱신 — LCP 후보 1920w AVIF 277.9 KB, 모바일 1080w AVIF 222.3 KB, 2560w AVIF 409.4 KB(대형 화면 전용, 소폭 초과).
+
+### Fixed
+- `contrast-check.mjs`: 쓰이지 않는 `hex` 헬퍼 삭제(lint 경고 1건, REVIEW-RUN03 §1). 검사 로직·결과 변화 없음.
+
+### Known gaps (1.0.0 목록 갱신)
+- ~~CSS 변수 생성 확인: B2 생성기 완료 대기~~ → 해소: `packages/design-tokens/scripts/to-css.ts` → `dist/tokens.css`에 세 테마 선택자 생성 확인(REVIEW-RUN03 §7 AC1).
+- 컴포넌트 키보드·스크린리더 점검: `packages/ui/` 구현 후(ACCESSIBILITY.md §7, HP-017) — 유지.
+- ~~키 아트 웹 용량 724.3 KB > 목표 400 KB~~ → v1.1 반응형 AVIF로 LCP 후보는 목표 이내. 2560w AVIF 409.4 KB만 소폭 초과, LCP 실측은 HP-108 — 부분 해소.
+- `tokens.ts` 생성기(HP-014, dev) 대기 — 신규 기재.
+
 ## [1.0.0] — 2026-12-12 (HP-012)
 
 ### Added
