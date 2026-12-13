@@ -87,7 +87,7 @@
 | Cloudflare Containers → DB 연결 | 공개 엔드포인트 + TLS + 강한 인증, 또는 Tunnel/사설 연결(§6 확인 필요) | 동일 | 동일 |
 | 고정비 | 확인 필요(PM 견적) | 확인 필요 | 확인 필요 |
 
-**Architect 권고(Proposed, 2026-12-13 갱신 — D-026)**: 현재 Phase는 **Google Cloud SQL PostgreSQL(서울) + Cloud KMS**([AP-005](../architecture/proposals/AP-005-non-aws-data-identity.md) §2). 아래 AWS 권고는 AWS 이전 시점의 기준안으로 보류. 이전 권고: AWS RDS for PostgreSQL(서울) + AWS KMS. 단계 구성(Single-AZ → Multi-AZ)·비용 개략·연결 경로는 [AP-004](../architecture/proposals/AP-004-data-identity-providers.md) §2·§4. 근거: AWS 이전 경로(D-001c)와 같은 제공자로 이전 시 데이터 이동이 없고, 토큰 금고 KEK(ADR-0004)와 DB 암호화 키를 같은 KMS 체계에서 관리. 유료 리소스이므로 CLAUDE.md §3 정지 조건 → Owner 결정(D-006) 전 생성하지 않는다.
+**Architect 권고(Proposed, 2026-12-13 갱신 3 — D-006·D-028)**: **Hyperdrive 연동 관리형 PostgreSQL — 1순위 PlanetScale Postgres 서울, 2순위 Supabase 서울**([AP-007](../architecture/proposals/AP-007-managed-postgres-hyperdrive.md) §2, 하부 클라우드 해석 D-030). KMS는 D-018로 Secrets Store(ADR-0004 §1 개정 3). 아래 GCP·AWS 권고는 보류(이전 검토용). 이전 갱신: 현재 Phase는 **Google Cloud SQL PostgreSQL(서울) + Cloud KMS**([AP-005](../architecture/proposals/AP-005-non-aws-data-identity.md) §2). 아래 AWS 권고는 AWS 이전 시점의 기준안으로 보류. 이전 권고: AWS RDS for PostgreSQL(서울) + AWS KMS. 단계 구성(Single-AZ → Multi-AZ)·비용 개략·연결 경로는 [AP-004](../architecture/proposals/AP-004-data-identity-providers.md) §2·§4. 근거: AWS 이전 경로(D-001c)와 같은 제공자로 이전 시 데이터 이동이 없고, 토큰 금고 KEK(ADR-0004)와 DB 암호화 키를 같은 KMS 체계에서 관리. 유료 리소스이므로 CLAUDE.md §3 정지 조건 → Owner 결정(D-006) 전 생성하지 않는다.
 
 ## 6. 결정의 결과
 | 구분 | 내용 |
@@ -108,8 +108,11 @@
 | 2026-12-13 | AP-004 연결(Architect): §5 권고에 단계 구성·비용 근거 링크, §7 조사 결과 기록. 상태 변경 없음 |
 | 2026-12-13 | AP-005 연결(Architect, D-026): §5 현재 Phase 권고를 Cloud SQL·Cloud KMS(서울)로 갱신, AWS안 보류. 상태 변경 없음 |
 | 2026-12-13 | §9 개정 3 초안 추가(Architect, HP-027, D-028): Cloudflare 네이티브 저장소. **Owner 승인 전까지 §1~§5 현행 유지**(Accepted 원칙 변경 사항) |
+| 2026-12-13 | Owner 결정 D-006(PG) 반영(Architect, HP-028): §9 개정 3 초안 **불채택** 표기, §10 신설(제공자 Proposed·Hyperdrive 연결·Ontology 원천 = PG), §5 권고 갱신. §1~§4 Accepted 유지 |
 
-## 9. 개정 3 초안 — Cloudflare 네이티브 저장소 (Proposed, D-028 · D-006 재제안 3)
+## 9. 개정 3 초안 — Cloudflare 네이티브 저장소 — **불채택**(Owner 결정 D-006 = PostgreSQL, 2026-12-13)
+
+> 기록 보존용. 아래 내용은 **효력 없음**. 현재 결정: §1~§5(PostgreSQL 중심) + §10(제공자·Ontology 위치).
 
 > 근거·비교: [AP-006](../architecture/proposals/AP-006-cloudflare-native-data-identity.md). 이 절은 **초안**이며, Owner가 D-006에서 승인하면 §1·§2·§3.2·§3.3·§5·§6을 아래로 대체하고 상태를 "개정 3"으로 갱신한다. 승인 전에는 §1~§5가 유효하다.
 
@@ -135,3 +138,18 @@
 - DO·D1 PITR/Time Travel 보존 기간과 삭제 후 잔존 범위
 - Vectorize 대량 내보내기 수단, 위치 지정 수단
 - R2·Data Localization Suite의 한국 지원 여부
+
+## 10. 제공자·연결·Ontology 저장 위치 (Proposed — D-006 후속, HP-028)
+
+> 근거: [AP-007](../architecture/proposals/AP-007-managed-postgres-hyperdrive.md). D-006(PostgreSQL)·D-024(R3) 결정 반영.
+
+| 항목 | 내용 | 상태 |
+|---|---|---|
+| 엔진 | PostgreSQL(§1 유지) | Accepted(D-006) |
+| 제공자 | 1순위 PlanetScale Postgres 서울(Cloudflare 생성·청구), 2순위 Supabase 서울. 클러스터 `main`·`vault` | Proposed(PoC D1 게이트, D-030) |
+| 연결 | **Workers → Hyperdrive(서비스별 구성, 바인딩은 소유 Worker만) → PG**, TLS `verify-full`(+mTLS·IP 제한 가능 시). Containers는 DB 직접 연결 금지(D-024 R3) | Proposed |
+| Hyperdrive 캐시 | 사용자 데이터·인증·vault 구성은 **끔**. 공개·비개인 읽기만 허용 | Proposed |
+| RLS(§3.3) | 유지. Hyperdrive 트랜잭션 풀링 → `SET LOCAL app.user_id`는 **매 트랜잭션 안에서만**, 세션 수준 `SET` 금지 | Proposed |
+| Ontology 저장 | **PG `ontology` DB가 원천**(이벤트 + 프로젝션, §3.2). 이벤트 삽입과 프로젝션 갱신은 한 트랜잭션, 사용자별 `pg_advisory_xact_lock`. DO SQLite는 도입하지 않으며, 조회 SLO 미달 시에만 **재구성 가능한 읽기 캐시**로 추가(원천 아님, D-029 재평가) | Proposed |
+| pgvector | 제공자 버전이 0.8 미만이면 §3.3 `iterative_scan` 대신 사용자 해시 파티셔닝 등(AP-007 §2.3), Phase 4 전 결정 | Proposed |
+| 국내 상주 | 저장 원본은 서울. 큐 본문에 개인정보 금지(ID만), R2는 사용자 DEK 암호화 — D-029 | Proposed |

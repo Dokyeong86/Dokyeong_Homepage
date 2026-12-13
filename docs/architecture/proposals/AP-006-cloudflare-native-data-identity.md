@@ -1,5 +1,7 @@
 # AP-006 Cloudflare 네이티브 데이터·인증 재설계 (HP-027, D-028)
 
+> ⚠ **Owner 결정 반영(2026-12-13)**: §2 저장소안(D1·DO 중심)은 **불채택**(D-006 = PostgreSQL), §3 R3는 **채택**(D-024), §5 KEK(Secrets Store + WebCrypto)는 **채택**(D-018), §4 IdP·§6 상주는 PostgreSQL 기준으로 [AP-007](AP-007-managed-postgres-hyperdrive.md)에서 재제안.
+>
 > Architect agent, 2026-12-13. 상태: **제안(Proposed)**. 리소스 생성 없음.
 > 전제: **D-028** — Phase 2 데이터·인증은 Cloudflare 연동 DB 우선(D1, Durable Objects SQLite, KV, R2, Vectorize, Secrets Store, 외부 PostgreSQL은 필요 시 Hyperdrive). AWS(D-026)·GCP는 **이전 경로로만** 유지.
 > 대체 관계: [AP-004](AP-004-data-identity-providers.md)(AWS)·[AP-005](AP-005-non-aws-data-identity.md)(GCP)는 보류, 향후 이전 검토용으로 보존. ADR-0003 개정안은 [ADR-0003 §9](../../adr/0003-data-storage.md)(Proposed 초안).
