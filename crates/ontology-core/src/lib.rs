@@ -20,6 +20,7 @@ mod hlc;
 pub mod identity;
 mod ids;
 mod kind;
+pub mod plan;
 mod value;
 
 pub use command::{Command, CommandError};
@@ -35,6 +36,7 @@ pub use ids::{
     EntityId, EventId, IdParseError, MergeId, OwnerId, RelationId, ReplicaId, SuppressionId,
 };
 pub use kind::{EntityKind, RelationKind};
+pub use plan::{ChannelState, EventRow, Plan, RegisterOp, plan};
 pub use value::{
     BoundedText, EmailAddress, MAX_TEXT_BYTES, PropertyKey, PropertyValue, Timestamp, UrlText,
     ValueError,

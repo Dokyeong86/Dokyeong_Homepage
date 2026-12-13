@@ -64,6 +64,28 @@ impl PropertyKey {
         Self::Status,
     ];
 
+    /// Wire name (same as the serde name — the schema.org property), e.g. `"startDate"`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Name => "name",
+            Self::GivenName => "givenName",
+            Self::FamilyName => "familyName",
+            Self::Email => "email",
+            Self::Telephone => "telephone",
+            Self::Url => "url",
+            Self::Description => "description",
+            Self::StartDate => "startDate",
+            Self::EndDate => "endDate",
+            Self::Location => "location",
+            Self::JobTitle => "jobTitle",
+            Self::Identifier => "identifier",
+            Self::DateCreated => "dateCreated",
+            Self::DateModified => "dateModified",
+            Self::Status => "status",
+        }
+    }
+
     /// Value types the command layer accepts for this key (apply is tolerant, AP-003 §3.4).
     #[must_use]
     pub const fn accepts(self, value: &PropertyValue) -> bool {
@@ -291,6 +313,16 @@ mod tests {
             "example.com",
         ] {
             assert!(UrlText::new(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn key_as_str_matches_serde() {
+        for k in PropertyKey::ALL {
+            assert_eq!(
+                serde_json::to_string(&k).expect("ser"),
+                format!("\"{}\"", k.as_str())
+            );
         }
     }
 

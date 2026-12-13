@@ -207,7 +207,7 @@ fn arb_key() -> impl Strategy<Value = PropertyKey> {
     ])
 }
 
-fn arb_fact() -> impl Strategy<Value = FactRef> {
+pub fn arb_fact() -> impl Strategy<Value = FactRef> {
     prop_oneof![
         (0..POOL, arb_key(), 0u8..4).prop_map(|(e, key, c)| FactRef::Property {
             entity: entity(e),

@@ -39,6 +39,21 @@ impl EntityKind {
         Self::Topic,
     ];
 
+    /// Wire name (same as the serde name), e.g. `"person"`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Person => "person",
+            Self::Organization => "organization",
+            Self::Project => "project",
+            Self::Event => "event",
+            Self::Document => "document",
+            Self::Task => "task",
+            Self::Message => "message",
+            Self::Topic => "topic",
+        }
+    }
+
     /// schema.org alignment (AP-003 §2.2). `None` where the mapping is still 확인 필요.
     #[must_use]
     pub const fn schema_org(self) -> Option<&'static str> {
@@ -84,6 +99,19 @@ impl RelationKind {
         Self::RelatedTo,
     ];
 
+    /// Wire name (same as the serde name), e.g. `"belongs_to"`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Attends => "attends",
+            Self::Authored => "authored",
+            Self::Mentions => "mentions",
+            Self::BelongsTo => "belongs_to",
+            Self::MemberOf => "member_of",
+            Self::RelatedTo => "related_to",
+        }
+    }
+
     /// Domain → range rule (AP-003 §2.2), checked in the command layer only (§3.4).
     #[must_use]
     pub const fn allows(self, src: EntityKind, dst: EntityKind) -> bool {
@@ -119,6 +147,22 @@ mod tests {
             for b in K::ALL {
                 assert!(RelationKind::RelatedTo.allows(a, b));
             }
+        }
+    }
+
+    #[test]
+    fn as_str_matches_serde() {
+        for k in EntityKind::ALL {
+            assert_eq!(
+                serde_json::to_string(&k).expect("ser"),
+                format!("\"{}\"", k.as_str())
+            );
+        }
+        for k in RelationKind::ALL {
+            assert_eq!(
+                serde_json::to_string(&k).expect("ser"),
+                format!("\"{}\"", k.as_str())
+            );
         }
     }
 
