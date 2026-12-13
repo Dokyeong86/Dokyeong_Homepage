@@ -26,7 +26,7 @@
 | 정상 의존성 | `domain-core`(내부), `uuid`(workspace), `serde`(workspace, derive), `thiserror`(허용 목록, 버전은 workspace에 추가 — ADR-0011 §4.2 2.0.21) |
 | dev 의존성 | `proptest` 1.12.0(MIT OR Apache-2.0, MSRV 1.88, 2026-10-10 게시 — crates.io API 2026-12-13 조회), `serde_json` 1.0.157(ADR-0011 §4.2 허용, dev 한정) |
 | 빌드 대상 | native + `wasm32-unknown-unknown`. CI: `cargo build -p ontology-core --target wasm32-unknown-unknown --locked`(HP-020 `rust` job에 추가 — `rustup target add` 필요). `uuid`는 `v7` 생성 기능을 켜지 않으므로 wasm에서 `getrandom` 불필요 |
-| **서버 실행 경로(REVIEW-HP-022 Q3)** | Workers 메모리는 128 MB/isolate(Wasm 포함). 측정 약 1 KiB/이벤트 → **Worker에서 사용자 전체 `Graph`를 적재하지 않는다.** 서버 쓰기는 순수 함수 `plan(event) -> Vec<RegisterOp>`(이벤트 → 레지스터 갱신 연산)를 PG가 단조·교환 가능한 SQL(`ON CONFLICT … WHERE excluded.order_key > current.order_key` 등)로 적용. `Graph`는 로컬 모드·재구축(Containers)·차분 시험 기준 모델용 |
+| **서버 실행 경로(REVIEW-HP-022 Q3)** | Workers 메모리는 128 MB/isolate(Wasm 포함). 측정 약 1 KiB/이벤트 → **Worker에서 사용자 전체 `Graph`를 적재하지 않는다.** 서버 쓰기는 순수 함수 `plan(event) -> Vec<RegisterOp>`(이벤트 → 레지스터 갱신 연산)를 PG가 단조·교환 가능한 SQL(`ON CONFLICT … WHERE excluded.order_key > current.order_key` 등)로 적용. `Graph`는 로컬 모드·재구축(Containers)·차분 시험 기준 모델용. 레지스터 스키마·SQL: [부록 A](AP-003-appendix-A-register-schema.md) |
 | 시간·ID 공급 | 포트로 주입: `trait Clock { fn now_millis(&self) -> i64 }`, `trait IdSource { fn new_event_id(&mut self) -> EventId; fn new_entity_id(&mut self) -> EntityId; ... }` — 정의 위치 `crates/ports`, 구현은 어댑터. 코어 API는 값(`Hlc`, ID)을 인자로만 받는다 |
 | `unsafe` | 금지(workspace lint) |
 
@@ -307,3 +307,4 @@ proptest 기본 케이스 수 256, CI에서 `PROPTEST_CASES=256` 고정, 실패 
 |---|---|
 | 2026-12-13 | 신규(Architect, RUN-05 B1) |
 | 2026-12-13 | REVIEW-HP-022 반영(Architect): §5.1·§5.2 매칭 총점을 **적용 가능 특징만 분모**로(M1), §3.5 병합 비활성을 **연결 요소 단위**로(M2), 삭제·복원 HLC 근거, 충돌 중복의 저장 제약(m1), §1 서버 경로에서 `Graph` 비적재 + `plan()` 함수, §9 스냅숏·압축 방향, 구현 수용 항목(`SuppressionId`·`UrlText`·인접 태그) |
+| 2026-12-13 | 부록 A(서버 레지스터 스키마: `RegisterOp`·PG 테이블·단조 SQL·차분 시험) 추가(HP-033 ③) |
