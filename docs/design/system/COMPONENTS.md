@@ -1,4 +1,4 @@
-# Components — v1.1.0 스펙
+# Components — v1.1.1 스펙
 
 > 결론: 공통 13종 + Quest 전용 2종 = **15종**. 모두 의미 토큰만 쓰므로 한 구현이 세 테마(instrument.light/dark, quest.dark)를 지원한다. 네이티브 HTML 요소가 있으면 그것을 먼저 쓴다(`<button>`, `<a>`, `<select>`, `<dialog>`, `<table>`) — ARIA는 네이티브로 안 될 때만.
 > 범위: 스펙(Design). 구현은 dev(`packages/ui/`, HP-103 이후). 브리프 RUN-03 B4의 요청 목록(Tabs·Toast·Badge·Card/Panel·QuickViewToggle·QuestHUD)과 Orchestrator 목록(Select·Checkbox/Switch·Provenance Tick·Access Receipt·Data table)의 합집합이다. Badge = §6 Tag/Status chip, Card/Panel = §8 Panel.
@@ -7,6 +7,7 @@
 
 | 항목 | 규칙 |
 |---|---|
+| 토큰 표기 | 이 문서의 토큰 행은 의미 색 토큰을 `color.` 없이 줄여 적는다: `text.primary` = `color.text.primary` = CSS `--dk-color-text-primary`. 그 외(`space.*`, `radius.*`, `control.*`, `duration.*`, `focus.width` 등)는 `primitive.`를 뺀 경로 그대로다. 코드에서는 `@dokyeong/design-tokens`의 `TokenName` 타입(전체 경로)을 쓴다. 공통 컴포넌트는 두 테마 공통 이름만 쓰고, `color.quest.*`는 Quest 전용 컴포넌트에서만 쓴다(REVIEW-HP-014) |
 | 포커스 | `:focus-visible` → `focus.width` 2px `focus.ring` 외곽선, `focus.offset` 2px. 애니메이션 없음 |
 | 비활성 | 가능하면 숨기지 말고 비활성 + 이유 안내(`text.tertiary`). 비활성 요소에도 이유를 읽을 수 있게 `aria-describedby` |
 | 로딩 | 레이블 유지 + `aria-busy="true"`, 폭 고정(레이아웃 흔들림 금지) |

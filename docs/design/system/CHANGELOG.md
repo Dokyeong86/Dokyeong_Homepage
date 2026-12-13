@@ -2,6 +2,13 @@
 
 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/) · 버전: SemVer(규칙은 GOVERNANCE.md §1). 기준선 v0 = CONCEPT.md §5(HP-008) + §10.2.
 
+## [1.1.1] — 2026-12-13 (HP-014 리뷰)
+
+문서 수정만(patch).
+
+### Changed
+- COMPONENTS 공통 규칙에 "토큰 표기" 행 추가: 문서의 `text.primary` 같은 줄임 표기와 `tokens.ts`·CSS의 전체 경로(`color.text.primary`, `--dk-color-text-primary`)의 대응, 공통 컴포넌트의 `color.quest.*` 사용 금지(REVIEW-HP-014 n1·m2).
+
 ## [1.1.0] — 2026-12-13 (HP-012 후속, REVIEW-HP-103a)
 
 토큰 값·이름 변경 없음. 컴포넌트 공통 규칙 추가가 있어 minor(GOVERNANCE §1).
