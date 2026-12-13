@@ -71,3 +71,51 @@ node og.cjs                                          # out/og.jpg (1200×630)
 | `starry-2400.webp` | 2400px | 441.2 KB | 0.72 | 고해상도 대형 화면 전용 — 목표 400 KB 초과 | 12cd4e30cda48f187ae6362313de20fd1d04a64654bc276085e43d68d536d323 |
 
 재현: `node reenc.cjs` (원본 `starry.webp`에서 리샘플·재인코딩). AVIF 인코딩은 빌드 파이프라인(Phase 1)에서 추가 예정 — Chromium canvas는 AVIF 인코딩 미지원.
+
+## 7. 에셋 v1.1 — 웹 반응형 세트 (HP-018, 2026-12-13)
+
+| 항목 | 내용 |
+|---|---|
+| 키 아트 와이드 | 2560×1440 원본을 네이티브로 다시 그림(크기 비례 붓 터치 수·달/별/소용돌이 크기, 시드 1889) → 640/960/1440/1920/2560w |
+| 키 아트 모바일 세로 | 1080×1920 네이티브 구도(크롭 아님) → 720/1080w |
+| 캐릭터 | 2048×2560 2배 렌더 → 투명 여백 트림 → 4:5 패딩 → 600/1200w |
+| 인코딩 | sharp 0.34.5(libvips 8.17.3): AVIF q50 effort 6, WebP q74 effort 6 |
+| 용량 판단 | 데스크톱 LCP 후보 `keyart-wide-1920.avif` 277.9 KB, 모바일 `keyart-portrait-1080.avif` 222.3 KB → 목표 400 KB 이내. `keyart-wide-2560.avif` 409.4 KB는 고해상도 대형 화면 전용(목표 소폭 초과). 붓 터치 질감이 고주파라 AVIF 절감 폭이 사진보다 작음(WebP 대비 약 12–16%) |
+| 재현 | `src/`에서 `npm ci && npm run build` (단일 명령, `src/package-lock.json` 고정). Pretendard 파일은 OG 합성용으로 별도 복사 필요(스크립트가 안내) |
+
+| 파일 | 크기(KB) |
+|---|---|
+| `web/keyart-wide-640.avif` | 49.6 |
+| `web/keyart-wide-640.webp` | 58.5 |
+| `web/keyart-wide-960.avif` | 107.5 |
+| `web/keyart-wide-960.webp` | 117.5 |
+| `web/keyart-wide-1440.avif` | 191.1 |
+| `web/keyart-wide-1440.webp` | 218.0 |
+| `web/keyart-wide-1920.avif` | 277.9 |
+| `web/keyart-wide-1920.webp` | 328.1 |
+| `web/keyart-wide-2560.avif` | 409.4 |
+| `web/keyart-wide-2560.webp` | 485.4 |
+| `web/keyart-portrait-720.avif` | 129.9 |
+| `web/keyart-portrait-720.webp` | 150.9 |
+| `web/keyart-portrait-1080.avif` | 222.3 |
+| `web/keyart-portrait-1080.webp` | 264.7 |
+| `web/char-otter-600.avif` | 13.3 |
+| `web/char-otter-600.webp` | 24.6 |
+| `web/char-otter-1200.avif` | 23.7 |
+| `web/char-otter-1200.webp` | 56.3 |
+| `web/char-owl-600.avif` | 13.5 |
+| `web/char-owl-600.webp` | 24.8 |
+| `web/char-owl-1200.avif` | 24.0 |
+| `web/char-owl-1200.webp` | 56.2 |
+| `web/char-beaver-600.avif` | 10.6 |
+| `web/char-beaver-600.webp` | 21.0 |
+| `web/char-beaver-1200.avif` | 19.7 |
+| `web/char-beaver-1200.webp` | 46.1 |
+| `web/char-redpanda-600.avif` | 16.4 |
+| `web/char-redpanda-600.webp` | 29.6 |
+| `web/char-redpanda-1200.avif` | 28.7 |
+| `web/char-redpanda-1200.webp` | 66.8 |
+| `web/char-rabbit-600.avif` | 12.1 |
+| `web/char-rabbit-600.webp` | 22.8 |
+| `web/char-rabbit-1200.avif` | 22.8 |
+| `web/char-rabbit-1200.webp` | 49.3 |

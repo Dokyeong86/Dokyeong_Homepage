@@ -40,7 +40,7 @@
 | HP-107 | Quest 에셋 v1: 「별이 빛나는 밤」 오마주 키 아트(자체 생성), Owner 3D 해달, 에이전트 3D 동물 4종, 출처 기록, 모션 가이드 | design (+ orchestrator 렌더) | P1 | In Review (D-014 Owner 확인) | AC 1·4·5 충족, 2·3·6 부분 → 잔여 갭은 HP-018 |
 | HP-108 | 공개 홈 3D 표현 방식: 1단계 정적 렌더 이미지, 2단계 라이브 WebGL은 별도 ADR | architect + design | P1 | In Progress | ADR-0010 작성(§1 Accepted, §3 성능 예산 Proposed). 반응형 키 아트 세트 960~2400w 완료. LCP 실측은 HP-103a 이후 |
 | HP-109 | 에셋 출처·라이선스 기록부 | design | P1 | Done (Run #3) | `docs/design/assets/quest/PROVENANCE.md` — 생성 방식·시드·도구 버전·SHA-256·퍼블릭 도메인 판단(확인 필요) |
-| HP-018 | Quest 에셋 v1.1: 렌더 소스 `tools/render/quest` 이전(pnpm workspace·lockfile), `pnpm render:quest` 단일 명령·2회 해시 비교, 모바일 세로 크롭 ≥ 1080×1920, 와이드 ≥ 2560 또는 AC 조정, 마스터 PNG 보관 위치, AVIF 파이프라인, 단일 미리보기 시트 | design + dev | P1 | Ready | HP-003 ✅, D-014(캐릭터 교체 시 함께) |
+| HP-018 | Quest 에셋 v1.1: 렌더 소스 `tools/render/quest` 이전(pnpm workspace·lockfile), `pnpm render:quest` 단일 명령·2회 해시 비교, 모바일 세로 크롭 ≥ 1080×1920, 와이드 ≥ 2560 또는 AC 조정, 마스터 PNG 보관 위치, AVIF 파이프라인, 단일 미리보기 시트 — v1.1 생성 완료: 와이드 2560·모바일 세로 1080×1920·캐릭터 2x, AVIF/WebP 반응형, 단일 명령+lockfile (PROVENANCE §7) | design + dev | P1 | In Review | HP-003 ✅, D-014(캐릭터 교체 시 함께) |
 | HP-104 | SEO·OG 이미지·sitemap·RSS | dev | P1 | Blocked | HP-103a (OG 기본 이미지 `og-default.jpg` 준비됨) |
 | HP-105 | Contact 폼 스팸 방어(Turnstile) + 알림 | dev | P1 | Blocked | HP-103b, D-003 |
 | HP-106 | 커스텀 도메인 연결 | Owner + dev | P0 | Blocked | D-003 |
