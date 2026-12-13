@@ -20,7 +20,7 @@
 | HP-008 | 디자인 원칙·토큰 v0 | design | P1 | Done | D-011 | `docs/design/PRINCIPLES.md`, 색·타이포·간격 토큰 초안(라이트/다크), 대비 AA 확인 |
 | HP-010 | Architect agent 정의 및 역할 분리 | PM | P0 | Done | D-010 | `.claude/agents/architect.md`, CLAUDE.md 역할·프로토콜 갱신 |
 | HP-011 | AP-002 확정 반영 ADR 정리 | architect | P0 | In Review (Owner 확인: Accepted 범위) | D-016 | 내용 AC 2~6 충족. AC1 부분: ADR-0003/0004 원칙부·ADR-0007 §3.1이 Accepted로 표기됨(브리프는 0003/0004 Proposed 유지, 0007 §3.1은 D-016 Queued) → Owner 확인 |
-| HP-012 | 디자인 시스템 v1 — Instrument + Quest | design | P0 | In Review (재작업 1건) | — | AC 1~4·6 충족(178쌍 대비, 컴포넌트 15종). 재작업: CONCEPT §10.2 본문의 "Owner 인물 사진"·"라이선스 스톡" 문구 정리(AC5), CHANGELOG Known gaps 갱신, `contrast-check.mjs` lint 경고 |
+| HP-012 | 디자인 시스템 v1 — Instrument + Quest | design | P0 | Done (v1.1.0, d32d4e0 — 재작업·HP-103a 후속 반영) | — | AC 1~4·6 충족(178쌍 대비, 컴포넌트 15종). 재작업: CONCEPT §10.2 본문의 "Owner 인물 사진"·"라이선스 스톡" 문구 정리(AC5), CHANGELOG Known gaps 갱신, `contrast-check.mjs` lint 경고 |
 | HP-013 | Design System 시각 레퍼런스 — (a) Claude Design System 아티팩트 발행 **완료**(6cfab85, 토큰 3테마·서체·에셋·가이드라인), (b) 저장소 내 정적 HTML 컴포넌트 상태 그리드는 `packages/ui` 구현 후 | design | P2 | In Progress | HP-012, HP-017 | (b): 세 테마 토큰 견본·컴포넌트 상태 그리드, 외부 서비스·CDN 0, 값은 `tokens.css`에서만 |
 | HP-014 | `tokens.ts` 생성기 — 담당: Dev(Owner PC, D-023), 브리프 RUN-05 B2 | dev | P1 | Ready | HP-003 ✅ | design-tokens README §4 계약대로 JSON → TS 타입·상수 생성, 생성 결과 테스트, CSS와 이름 일치 검사 |
 | HP-015 | cargo-audit 보조 실행 | dev | P2 | Ready | HP-019 | ADR-0011 §6: 버전 고정 설치, 일 1회 또는 PR, cargo-deny advisories와 중복 경보 처리 기준 |
