@@ -1,6 +1,6 @@
 # Security Baseline
 
-> 상태: Draft v0.2 (2026-12-12, HP-011 개정 — Architect). 각 통제는 ID로 참조한다(작업 브리프·PR의 "보안 체크"). Phase 열은 늦어도 해당 Phase 종료 시점까지 충족해야 함을 뜻한다.
+> 상태: Draft v0.2.1 (2026-12-13, REVIEW-HP-103a SEC-05 보강 — Architect; v0.2 = 2026-12-12 HP-011 개정). 각 통제는 ID로 참조한다(작업 브리프·PR의 "보안 체크"). Phase 열은 늦어도 해당 Phase 종료 시점까지 충족해야 함을 뜻한다.
 > ID 규칙: 기존 ID는 번호를 바꾸지 않는다. 문구가 개정된 통제는 "(v0.2 개정)"으로 표시하고, 신규 통제는 "(v0.2 신규)"로 표시한다. 폐기 시 행을 지우지 않고 "폐기"로 표시한다.
 > 근거 아키텍처: [OVERVIEW](../architecture/OVERVIEW.md), ADR-0002~0011.
 
@@ -27,7 +27,7 @@
 | SEC-02 | 의존성 취약점 검사(dependency review, Dependabot), lockfile 커밋, 신규 의존성 사유 기재 | 0 |
 | SEC-03 | 정적 분석(CodeQL) PR 필수 | 0 |
 | SEC-04 | main 브랜치 보호: PR 필수, CI 통과 필수, Owner 리뷰 필수 | 0 |
-| SEC-05 | 보안 헤더: CSP, HSTS, nosniff, Referrer-Policy, Permissions-Policy, frame-ancestors. **CSP는 동적 응답은 nonce, 정적 export 페이지는 빌드 타임 SHA-256 해시 기반**으로 적용하며 `script-src`에 `'unsafe-inline'`·`'unsafe-eval'` 금지, CSP는 HTTP 헤더로 전달(meta 단독 금지) — ADR-0007 §3.2 (v0.2 개정: "nonce 기반" 단일 방식에서 확장) | 0 |
+| SEC-05 | 보안 헤더: CSP, HSTS, nosniff, Referrer-Policy, Permissions-Policy, frame-ancestors. **CSP는 동적 응답은 nonce, 정적 export 페이지는 빌드 타임 SHA-256 해시 기반**으로 적용하며 `script-src`에 `'unsafe-inline'`·`'unsafe-eval'` 금지, CSP는 HTTP 헤더로 전달(meta 단독 금지 — 404·미매칭 경로 응답 포함, meta는 헤더와 같은 정책일 때만 보조로 허용), 정적 호스팅은 기본 거부 규칙으로 모든 응답에 CSP 1개 — ADR-0007 §3.2 (v0.2 개정: "nonce 기반" 단일 방식에서 확장 / v0.2.1 보강: 404·기본 거부·meta 보조) | 0 |
 | SEC-06 | 모든 외부 입력 스키마 검증(TS 경계: Zod 등, 서비스 경계: Protobuf 타입 + 메시지 검증 규칙), 출력 인코딩 (v0.2 개정: 서비스 경계 추가 — ADR-0008) | 1 |
 | SEC-07 | 폼·가입 봇 방어(Turnstile), IP/계정 단위 rate limit | 1 |
 | SEC-08 | **Cargo 공급망** (v0.2 신규): `Cargo.lock` 커밋 + CI `--locked`, cargo-deny(advisories·licenses·bans·sources: crates.io만, git 의존성 금지) PR 필수 게이트, cargo-audit 주기 검사, 신규 crate Architect 리뷰, 도메인 crate 금지 의존성 검사(ADR-0011 §5·§6) | 0 |
@@ -68,3 +68,4 @@
 |---|---|---|
 | v0.1 | 2026-12-12 | 최초 Draft(PM) |
 | v0.2 | 2026-12-12 | HP-011: SEC-05·06·10·11·13·14·20·21 문구 개정, SEC-08·09·16~19·23~25·33·34·40~42 신규, 자산 표 확장 (Architect) |
+| v0.2.1 | 2026-12-13 | REVIEW-HP-103a: SEC-05 적용 범위 명확화(404·미매칭 경로 포함, 기본 거부, meta는 동일 정책 보조만). 통제 추가·삭제 없음 (Architect) |

@@ -41,6 +41,7 @@
 | C3-11 | 캐시는 공식 setup Action의 캐시 기능만 사용, 캐시 키에 lockfile 해시 포함. 배포 워크플로 초안(HP-005)은 시크릿·변수가 없으면 어떤 단계도 실행되지 않는 조건(`if:`)으로만 | SEC-01 | 리뷰 |
 | C3-12 | 브랜치 보호 문서는 `docs/security/` 하위(Dev 작성 허용 — 브리프 B3 산출물). RUN-03에서는 동시 편집 규칙에 따라 `docs/dev/BRANCH_PROTECTION.md`로 작성 — 수용(REVIEW-RUN03 D6), 이동은 선택. 필수 체크 이름은 C3-3과 일치 | HP-007 | 대조 |
 | C3-13 | (2026-12-13 신설) 배포 워크플로 **활성화(`CLOUDFLARE_DEPLOY_ENABLED=true`) 전 필수**: wrangler를 lockfile에 편입해 `--frozen-lockfile` 설치본으로 실행(`npx` 런타임 해석 금지 — 전이 의존성이 `minimumReleaseAge`·`strictDepBuilds` 밖), 필요한 빌드 스크립트만 `onlyBuiltDependencies`에 사유와 허용, Cloudflare 토큰은 `production` Environment 시크릿(Required reviewers = Owner, 배포 브랜치 `main`만), 배포는 CI 성공 후에만(`workflow_run` 또는 `needs`) | SEC-01·09, REVIEW-RUN03 M3·m9 | 리뷰 |
+| C3-14 | (2026-12-13 신설) **웹 배포 활성화 전 필수**: (1) `_headers` 기본 거부 — `/*`에 404 정책 CSP, 경로 규칙은 `! Content-Security-Policy` 후 재설정, 모든 경로 CSP 값 1개(ADR-0007 §3.2 R2·R3), 실환경 동작 3건 확인(ADR-0007 §5), (2) 빌드 모드 가드 G1~G4(ADR-0007 §3.4) — 배포 job이 `DK_CONTENT_MODE` 미설정/`production` 확인 + 모드와 무관한 산출물 검사(`data-preview-band`·`{{TBD`·noindex·`Disallow: /` 0건), (3) CI build의 `DK_CONTENT_MODE: preview` 제거(HP-103b) 후 production 빌드 통과, (4) 웹·gateway 빌드·배포 단계 분리, (5) 존의 HTML 변형 기능(Email Obfuscation·Rocket Loader·자동 분석 주입) 끔(ADR-0007 §3.2 R7) | SEC-05·12, REVIEW-HP-103a M1·M2·m1·n2 | 리뷰 + 배포 PoC 기록 |
 
 ## B5 — HP-107 Quest 에셋 (렌더 도구 경로)
 

@@ -77,7 +77,7 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 | @types/react | 19.3.3 | MIT | web, ui | |
 | eslint, @eslint/js | 10.x(10.17.0) | MIT | 전체 | **10.x로 통일**(9.x 지원 종료 경고). 스캐폴드 실제 고정 10.16.0 / 10.0.1 — REVIEW-RUN03 D2 |
 | typescript-eslint | 8.75.0 | MIT | 전체 | |
-| @next/eslint-plugin-next | 16.5.1 | MIT | `apps/web` 파일에만 적용(루트 flat config) | **`eslint-config-next` 대체**(REVIEW-RUN03 D1): config 패키지는 import·react·jsx-a11y 등 10여 개 플러그인을 끌어와 공급망이 큼. 플러그인의 `recommended`·`core-web-vitals` 규칙으로 동일 적용. 접근성 린트는 UI 컴포넌트 착수 시 별도 판단 |
+| @next/eslint-plugin-next | 16.5.1 | MIT | `apps/web` 파일에만 적용(루트 flat config) | **`eslint-config-next` 대체**(REVIEW-RUN03 D1): config 패키지는 import·react·jsx-a11y 등 10여 개 플러그인을 끌어와 공급망이 큼. 플러그인의 `recommended`·`core-web-vitals` 규칙으로 동일 적용. 접근성 린트는 UI 컴포넌트 착수 시 별도 판단. `@next/next/no-html-link-for-pages`는 `apps/web/**` 블록에서 **끔**(정적 export 문서 간 전체 이동 = 일반 `<a>`, RSC 프리페치 없음, JS 꺼도 동일 — 내부 링크는 빌드 산출물 검사 AC-107이 검증) — REVIEW-HP-103a A5 |
 | prettier | 3.10.2 | MIT | 루트 | |
 | @playwright/test | 1.66.0 | Apache-2.0 | E2E 스모크, 오프라인 렌더 브라우저 | 스캐폴드 실제 고정 1.65.2(`minimumReleaseAge`). 시스템 Chrome(`channel: chrome`) 사용 — 브라우저 다운로드 없음 |
 | wrangler | 4.173.1 | MIT OR Apache-2.0 | `apps/gateway`, web 배포 | Node ≥ 22.19.0 요구. 스캐폴드에는 미도입(배포 초안이 `npx` 정확 버전 실행) — **배포 활성화 전 lockfile 편입 필수**(REVIEW-RUN03 M3, RUN-03 C3-13) |
@@ -85,6 +85,9 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 | 테스트 러너 | Node 내장 `node:test`(의존성 0) 우선 | — | 패키지 단위 테스트 | Vitest 5.1.2 도입 시 주의: `@cloudflare/vitest-pool-workers` 0.23.0은 `vitest ^4.1` peer → Workers 테스트에 Vitest를 쓰면 4.1.x 라인 |
 | zod | 4.6.7 | MIT | Phase 2 BFF·Gateway 입력 검증 | Phase 0 불필요 |
 | three | 0.187.0 | MIT | **`tools/render/quest`에만** | `apps/web` 금지(ADR-0010) |
+| yaml | 2.9.1 (2026-09-11 게시) | ISC | `apps/web` 빌드 타임 콘텐츠 파싱만 | 전이 의존성 0. 기본 스키마만 사용(사용자 정의 태그 금지). MDX 대체 — ADR-0007 §3.1, REVIEW-HP-103a A2·A4 |
+| @fontsource/barlow-condensed, @fontsource-variable/jetbrains-mono | 5.3.1 (2026-12-06 게시) | OFL-1.1 | `apps/web` self-host 폰트(CSS·woff2만, 런타임 JS 0) | 전이 의존성 0. 서브셋 CSS만 import. 새 폰트 패키지는 생성 30일 미만이면 보류(Pretendard 사례 — 체크섬 검증 벤더링 우선) — REVIEW-HP-103a A4 |
+| @axe-core/playwright (dev) | 4.14.1 (2026-11-24 게시) | MPL-2.0 (→ `axe-core` 4.14.1 MPL-2.0) | `apps/web` E2E 접근성 검사만 | devDependency·무수정 사용 한정으로 MPL-2.0 허용. dependency-review 허용 목록 전환(REVIEW-RUN03 m5) 시 OFL-1.1·ISC·MPL-2.0(dev) 포함 — REVIEW-HP-103a m4 |
 
 ### 4.2 Rust
 | crate | 조회 버전 | MSRV | 라이선스 | 허용 위치 |
@@ -148,3 +151,4 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 | 일자 | 내용 |
 |---|---|
 | 2026-12-13 | REVIEW-RUN03 반영(Architect): §4.1 ESLint 10.x 통일·`@next/eslint-plugin-next`로 대체, 스캐폴드 실제 고정 버전 주석, §4.2 `tower`(dev) 추가, §3 release `panic` 정책, §6 `trustPolicyExclude`·도구 설치 검증, §8 갱신. 상태 변경 없음(Proposed 유지) |
+| 2026-12-13 | REVIEW-HP-103a 반영(Architect): §4.1 `yaml`·`@fontsource/*`·`@axe-core/playwright`(dev) 추가, `no-html-link-for-pages` 해제 기록. 상태 변경 없음(Proposed 유지) |
