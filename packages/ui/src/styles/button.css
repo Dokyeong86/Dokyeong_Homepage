@@ -1,0 +1,71 @@
+/* Button — COMPONENTS §1 */
+.dk-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--dk-space-8);
+  min-height: var(--dk-control-height-md);
+  padding-inline: var(--dk-space-16);
+  border: var(--dk-border-width-hairline) solid transparent;
+  border-radius: var(--dk-radius-sm);
+  background: transparent;
+  color: var(--dk-color-text-primary);
+  font-family: var(--dk-type-ui-font-family);
+  font-size: var(--dk-type-ui-font-size);
+  line-height: var(--dk-type-ui-line-height);
+  letter-spacing: var(--dk-type-ui-letter-spacing);
+  font-weight: var(--dk-font-weight-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--dk-duration-fast) var(--dk-easing-standard),
+    color var(--dk-duration-fast) var(--dk-easing-standard),
+    border-color var(--dk-duration-fast) var(--dk-easing-standard);
+}
+.dk-button--sm {
+  min-height: var(--dk-control-height-sm);
+  padding-inline: var(--dk-space-12);
+}
+.dk-button--lg {
+  min-height: var(--dk-control-height-lg);
+  padding-inline: var(--dk-space-24);
+}
+.dk-button__icon {
+  display: inline-flex;
+  width: var(--dk-control-icon-md);
+  height: var(--dk-control-icon-md);
+  align-items: center;
+  justify-content: center;
+}
+.dk-button--primary {
+  background: var(--dk-color-action-primary);
+  color: var(--dk-color-text-on-action);
+}
+.dk-button--primary:hover:not(:disabled) {
+  background: var(--dk-color-action-primary-hover);
+}
+.dk-button--secondary {
+  border-color: var(--dk-color-line-control);
+}
+.dk-button--secondary:hover:not(:disabled),
+.dk-button--quiet:hover:not(:disabled),
+.dk-button--danger:hover:not(:disabled) {
+  background: var(--dk-color-bg-hover);
+}
+.dk-button--danger {
+  border-color: var(--dk-color-status-danger);
+  color: var(--dk-color-status-danger);
+}
+.dk-button:disabled {
+  cursor: not-allowed;
+  border-color: var(--dk-color-line-hairline);
+  background: transparent;
+  color: var(--dk-color-text-disabled);
+}
+.dk-button[aria-busy="true"] {
+  cursor: progress;
+}
+@media (pointer: coarse) {
+  .dk-button {
+    min-height: var(--dk-control-height-lg);
+  }
+}

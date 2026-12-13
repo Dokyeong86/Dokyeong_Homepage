@@ -6,5 +6,9 @@
   unit extension) and §4.2 (theme selectors). If `src/tokens.json` is absent the build prints a message and exits 0.
 - `test` runs the generator unit tests (contract rules a–c on a sample and on the real `tokens.json`)
   and then the Design contrast check (`src/contrast-check.mjs`), so CI fails on contrast regressions.
-- Consumers: load `@dokyeong/design-tokens/tokens.css` once and switch with `<html data-theme data-mode>`;
-  in TS use `cssVar()` from `@dokyeong/ui`.
+- `build` also writes `dist/tokens.ts` (HP-014): per-theme token-name unions, values and `cssVarNames`.
+- Consumers: load `@dokyeong/design-tokens/tokens.css` once and switch with `<html data-theme data-mode>`.
+  In TS, shared components use `cssVar(name)` from `@dokyeong/ui` — typed to `CommonTokenName`
+  (global tokens + the Instrument semantic names), no fallback argument (REVIEW-HP-014 m1·m2).
+  `color.quest.*` is only for Quest-only components; use `cssVar` from `@dokyeong/design-tokens/tokens.ts`
+  there.

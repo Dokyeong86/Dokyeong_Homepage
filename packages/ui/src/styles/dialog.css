@@ -1,0 +1,83 @@
+/* Dialog · Sheet — COMPONENTS §10 */
+.dk-dialog {
+  width: min(var(--dk-layout-dialog-sm), calc(100vw - 2 * var(--dk-space-24)));
+  padding: var(--dk-space-24);
+  border: var(--dk-border-width-hairline) solid var(--dk-color-line-hairline);
+  border-radius: var(--dk-radius-sm);
+  background: var(--dk-color-bg-surface);
+  color: var(--dk-color-text-primary);
+  box-shadow: var(--dk-shadow-overlay);
+  font-family: var(--dk-type-ui-font-family);
+}
+.dk-dialog--md {
+  width: min(var(--dk-layout-dialog-md), calc(100vw - 2 * var(--dk-space-24)));
+}
+.dk-dialog::backdrop {
+  background: var(--dk-color-bg-backdrop);
+}
+.dk-dialog[open] {
+  animation: dk-dialog-in var(--dk-duration-base) var(--dk-easing-standard);
+}
+@keyframes dk-dialog-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--dk-space-8);
+  }
+}
+.dk-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--dk-space-12);
+}
+.dk-dialog__title {
+  margin: 0;
+  font-size: var(--dk-type-h4-font-size);
+  line-height: var(--dk-type-h4-line-height);
+  font-weight: var(--dk-type-h4-font-weight);
+}
+.dk-dialog__close {
+  min-width: var(--dk-control-height-sm);
+  min-height: var(--dk-control-height-sm);
+  border: 0;
+  border-radius: var(--dk-radius-sm);
+  background: transparent;
+  color: var(--dk-color-text-primary);
+  font-size: var(--dk-type-h4-font-size);
+  cursor: pointer;
+}
+.dk-dialog__close:hover {
+  background: var(--dk-color-bg-hover);
+}
+.dk-dialog__desc,
+.dk-dialog__body {
+  margin-block-start: var(--dk-space-12);
+  color: var(--dk-color-text-secondary);
+  line-height: var(--dk-type-body-line-height);
+}
+.dk-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--dk-space-12);
+  margin-block-start: var(--dk-space-24);
+}
+.dk-sheet {
+  margin-inline: auto 0;
+  width: min(var(--dk-layout-sheet), 100vw);
+  height: 100%;
+  max-height: 100%;
+  border-radius: var(--dk-radius-none);
+}
+.dk-sheet--non-modal {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: var(--dk-layer-overlay);
+  overflow-y: auto;
+  padding: var(--dk-space-24);
+  border-inline-start: var(--dk-border-width-hairline) solid var(--dk-color-line-hairline);
+  background: var(--dk-color-bg-surface);
+  color: var(--dk-color-text-primary);
+  box-shadow: var(--dk-shadow-overlay);
+  font-family: var(--dk-type-ui-font-family);
+}

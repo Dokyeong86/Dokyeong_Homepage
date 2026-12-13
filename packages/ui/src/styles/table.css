@@ -1,0 +1,75 @@
+/* Data table — COMPONENTS §9 */
+.dk-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.dk-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--dk-color-text-primary);
+  font-family: var(--dk-type-ui-font-family);
+  font-size: var(--dk-type-ui-font-size);
+}
+.dk-table__caption {
+  padding-block-end: var(--dk-space-8);
+  text-align: start;
+  font-weight: var(--dk-font-weight-semibold);
+}
+.dk-table__count {
+  color: var(--dk-color-text-tertiary);
+  font-family: var(--dk-type-tick-font-family);
+  font-size: var(--dk-type-tick-font-size);
+  font-weight: var(--dk-font-weight-regular);
+}
+.dk-table th,
+.dk-table td {
+  height: var(--dk-control-height-md);
+  padding-inline: var(--dk-space-12);
+  border-bottom: var(--dk-border-width-hairline) solid var(--dk-color-line-hairline);
+  text-align: start;
+  font-weight: var(--dk-font-weight-regular);
+}
+.dk-table--comfortable .dk-table th,
+.dk-table--comfortable .dk-table td {
+  height: var(--dk-control-height-lg);
+}
+.dk-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--dk-layer-sticky);
+  background: var(--dk-color-bg-subtle);
+  color: var(--dk-color-text-secondary);
+  font-size: var(--dk-type-caption-font-size);
+  font-weight: var(--dk-font-weight-semibold);
+}
+.dk-table tbody tr:hover {
+  background: var(--dk-color-bg-hover);
+}
+.dk-table__row--selected,
+.dk-table tbody tr.dk-table__row--selected:hover {
+  background: var(--dk-color-bg-selected);
+}
+.dk-table .dk-table__num {
+  text-align: end;
+  font-family: var(--dk-type-data-font-family);
+  font-variant-numeric: tabular-nums;
+}
+.dk-table__select {
+  width: var(--dk-control-height-md);
+}
+.dk-table__sort {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dk-table__message {
+  padding-block: var(--dk-space-24);
+  color: var(--dk-color-text-secondary);
+}
+.dk-table__error-icon {
+  color: var(--dk-color-status-danger);
+  font-weight: var(--dk-font-weight-bold);
+}

@@ -1,0 +1,141 @@
+/* Checkbox · Switch — COMPONENTS §5. Switch 32×16 / 12px: GOVERNANCE §4 exception. */
+.dk-checkbox {
+  font-family: var(--dk-type-ui-font-family);
+  color: var(--dk-color-text-primary);
+}
+.dk-checkbox__row {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dk-space-8);
+  min-height: var(--dk-control-height-sm);
+  cursor: pointer;
+  font-size: var(--dk-type-ui-font-size);
+}
+.dk-checkbox__input {
+  position: absolute;
+  inset-inline-start: 0;
+  width: var(--dk-space-16);
+  height: var(--dk-space-16);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.dk-checkbox__box {
+  position: relative;
+  flex: none;
+  width: var(--dk-space-16);
+  height: var(--dk-space-16);
+  border: var(--dk-border-width-hairline) solid var(--dk-color-line-control);
+  border-radius: var(--dk-radius-xs);
+  background: var(--dk-color-bg-surface);
+  transition: background-color var(--dk-duration-fast) var(--dk-easing-standard);
+}
+.dk-checkbox__row:hover .dk-checkbox__box {
+  background: var(--dk-color-bg-hover);
+}
+.dk-checkbox__input:checked + .dk-checkbox__box,
+.dk-checkbox__input[data-indeterminate="true"] + .dk-checkbox__box {
+  border-color: var(--dk-color-action-primary);
+  background: var(--dk-color-action-primary);
+}
+.dk-checkbox__input:checked + .dk-checkbox__box::after {
+  content: "✓";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dk-color-text-on-action);
+  font-size: var(--dk-type-caption-font-size);
+  font-weight: var(--dk-font-weight-bold);
+  line-height: 1;
+}
+.dk-checkbox__input[data-indeterminate="true"] + .dk-checkbox__box::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--dk-space-4);
+  inset-block-start: calc(50% - var(--dk-border-width-hairline));
+  height: var(--dk-border-width-focus);
+  background: var(--dk-color-text-on-action);
+}
+.dk-checkbox__input:focus-visible + .dk-checkbox__box {
+  outline: var(--dk-focus-width) solid var(--dk-color-focus-ring);
+  outline-offset: var(--dk-focus-offset);
+}
+.dk-checkbox__input:disabled + .dk-checkbox__box {
+  border-color: var(--dk-color-line-hairline);
+  background: var(--dk-color-bg-subtle);
+}
+.dk-checkbox__input:disabled ~ .dk-checkbox__label {
+  color: var(--dk-color-text-disabled);
+}
+.dk-checkbox__input[aria-invalid="true"] + .dk-checkbox__box {
+  border-color: var(--dk-color-status-danger);
+}
+
+.dk-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dk-space-8);
+  min-height: var(--dk-control-height-sm);
+  font-family: var(--dk-type-ui-font-family);
+  font-size: var(--dk-type-ui-font-size);
+  color: var(--dk-color-text-primary);
+}
+.dk-switch__control {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--dk-control-height-sm);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.dk-switch__track {
+  position: relative;
+  display: inline-block;
+  width: 32px;
+  height: 16px;
+  border: var(--dk-border-width-hairline) solid var(--dk-color-line-control);
+  border-radius: var(--dk-radius-xs);
+  background: var(--dk-color-bg-surface);
+  transition: background-color var(--dk-duration-fast) var(--dk-easing-standard);
+}
+.dk-switch__knob {
+  position: absolute;
+  inset-block-start: calc((16px - 12px) / 2 - var(--dk-border-width-hairline));
+  inset-inline-start: var(--dk-border-width-hairline);
+  width: 12px;
+  height: 12px;
+  border-radius: var(--dk-radius-xs);
+  background: var(--dk-color-text-tertiary);
+  transition: translate var(--dk-duration-fast) var(--dk-easing-standard);
+}
+.dk-switch__control[aria-checked="true"] .dk-switch__track {
+  border-color: var(--dk-color-action-primary);
+  background: var(--dk-color-action-primary);
+}
+.dk-switch__control[aria-checked="true"] .dk-switch__knob {
+  background: var(--dk-color-text-on-action);
+  translate: calc(
+      32px - 12px - 2 * var(--dk-border-width-hairline) - var(--dk-border-width-hairline)
+    )
+    0;
+}
+.dk-switch__control:disabled {
+  cursor: not-allowed;
+}
+.dk-switch__control:disabled .dk-switch__track {
+  border-color: var(--dk-color-line-hairline);
+  background: var(--dk-color-bg-subtle);
+}
+.dk-switch__control:disabled .dk-switch__knob {
+  background: var(--dk-color-text-disabled);
+}
+.dk-switch__control[aria-busy="true"] {
+  cursor: progress;
+}
+.dk-switch__state {
+  color: var(--dk-color-text-secondary);
+}
