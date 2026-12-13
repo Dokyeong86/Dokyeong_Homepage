@@ -13,7 +13,7 @@ Phase 0 Foundation ──▶ Phase 1 Portfolio MVP ──▶ Phase 2 Accounts & 
 | Phase | 목표 | 주요 산출물 | 종료 기준 (Exit criteria) | 선행 결정 |
 |---|---|---|---|---|
 | **0. Foundation** | 자율 개발 루프와 안전한 배포 파이프라인 가동 | Legacy 정리, 모노레포 스캐폴드, CI 보안 게이트, Cloudflare preview/prod 배포, 자율 실행 스케줄 | PR마다 preview URL 생성, main 머지 시 prod 배포, CI(타입·린트·테스트·시크릿 스캔·의존성 검사) 통과 | D-001, D-002, D-003 |
-| **1. Portfolio MVP** | 공개 포트폴리오 오픈 | Home, About/Career, Works(케이스 스터디), Writing, Contact; MDX 콘텐츠; SEO/OG | 커스텀 도메인 운영, Lighthouse ≥ 90, 실제 콘텐츠 반영 | D-004, D-005 |
+| **1. Portfolio MVP** | 공개 포트폴리오 오픈 | Home, About/Career, Works(케이스 스터디), Writing, Contact; YAML 콘텐츠(빌드 시 검증); SEO/OG | 커스텀 도메인 운영, Lighthouse ≥ 90, 실제 콘텐츠 반영 | D-004, D-005 |
 | **2. Accounts & Security** | 누구나 가입 가능한 안전한 계정 체계 | 가입/로그인(Passkey + OAuth), 세션 관리, 계정 삭제·데이터 내보내기, 개인정보 처리방침, 감사 로그, Rate limit, 봇 방어 | BASELINE 통제 Phase 2 항목 100% 충족, Owner 계정 운영 | D-006, D-007 |
 | **3. Integrations** | 3rd-party 연결 프레임워크 + 첫 커넥터(읽기 전용) | Connector 인터페이스, OAuth 토큰 금고(봉투 암호화), 동기화 잡(Queue/Workflow), 연결 해제·폐기 | Owner 계정에서 커넥터 2개 이상 증분 동기화 안정 동작 | D-008 |
 | **4. Ontology & Assistant v1** | 개인 Ontology와 비서 기능 | Entity/Relation 스키마, Identity resolution, 의미 검색 인덱스, 출처 포함 Q&A, 일일 브리핑 | Owner 2주 dogfooding, 답변 출처 정확성 자체 평가 기록 | LLM 제공자 ADR(추후) |

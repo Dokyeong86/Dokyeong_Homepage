@@ -14,8 +14,8 @@
 | HP-002 | Legacy 코드 정리 | dev | P0 | Done (Run #3, `3c807be`) | — | 기준 SHA `ddad6bb` 기록(`docs/dev/LEGACY.md`), 레거시 경로 0, 제거 커밋 분리. `legacy-v0` 태그·Vercel 연동 해제는 Owner(D-020) |
 | HP-003 | 모노레포 스캐폴드 (pnpm + Cargo workspace) | dev | P0 | Done (Run #3, `60be930`) | — | AC 1~6 충족(PM 재실행: typecheck/lint/test/build/e2e, cargo fmt/clippy/test, 도메인 의존성 검사 exit 0). 기록: `docs/dev/SCAFFOLD.md` |
 | HP-004 | CI 품질·보안 게이트 (TS + Rust) | dev | P0 | In Progress (AC1 부분·AC5 대기) | HP-019 | SHA 고정·최소 권한 충족. 잔여: `deploy.yml` 시크릿 참조(C3-1 충돌, 별도 커밋 조건 미충족), 원격 CI 실행 이력 0 → HP-019에서 마감 |
-| HP-005 | Cloudflare 배포 파이프라인 | dev | P0 | Blocked | D-003, HP-016 | PR → preview URL, main → prod; API 토큰 최소 권한; 배포 시크릿은 GitHub Secrets. inert 초안 `deploy.yml`이 `60be930`에 포함됨(HP-019에서 분리 여부 결정) |
-| HP-006 | 보안 헤더 베이스라인 — 경로별 CSP | dev | P0 | Ready | HP-003 ✅, ADR-0007 §3.2(Proposed, D-016 가역 기본안) | CSP(빌드 타임 해시, 경로별 `_headers`), HSTS, nosniff, Referrer-Policy, Permissions-Policy, frame-ancestors 적용·테스트. 현 상태: `/*` 단일 규칙에 전 페이지 해시 합집합(`docs/dev/SCAFFOLD.md` §5) → 경로별 분리, `_headers` 규칙 수·길이 한도 확인 |
+| HP-005 | Cloudflare 배포 파이프라인 | dev | P0 | Blocked | D-003, HP-016, HP-006 | PR → preview URL, main → prod; API 토큰 최소 권한; 배포 시크릿은 GitHub Environment Secrets. **선행 조건**: C3-13(wrangler lockfile 편입·CI 성공 후 배포), C3-14 / ADR-0007 §3.4 G1–G5(배포 job이 `DK_CONTENT_MODE=production` 강제, `out/`에 preview 띠·`{{TBD`·noindex·`Disallow: /` 없음을 모드와 무관하게 검사, preview 배포는 `X-Robots-Tag: noindex` + Cloudflare Access) |
+| HP-006 | 보안 헤더 — 잔여분 (경로별 CSP 본체는 HP-103a `67139c1`에서 구현, ADR-0007 §3.2 R1–R7) | dev | P0 | Ready | HP-103a ✅ | REVIEW-HP-103a M1: `/*`에 404 정책 CSP를 두고 경로 규칙이 `! Content-Security-Policy`로 해제 후 재설정(모든 경로 CSP 정확히 1개, 단위 테스트), m2 serve-static를 Cloudflare 동작과 맞추고 비정규 경로·404 CSP e2e, m3 출력 검사(on*= / javascript: / 절대 URL / 이미지 메타데이터), n1 `/_next/static/*` immutable 캐시. Cloudflare 실제 동작 확인 항목은 ADR-0007 §5 |
 | HP-007 | PR 템플릿·CODEOWNERS·브랜치 보호 가이드 | dev | P1 | Done (Run #3, `60be930`) | — | 템플릿 5항목+HP-ID, CODEOWNERS 오류 0, `docs/dev/BRANCH_PROTECTION.md`. 설정 수행은 Owner(D-020) |
 | HP-008 | 디자인 원칙·토큰 v0 | design | P1 | Done | D-011 | `docs/design/PRINCIPLES.md`, 색·타이포·간격 토큰 초안(라이트/다크), 대비 AA 확인 |
 | HP-010 | Architect agent 정의 및 역할 분리 | PM | P0 | Done | D-010 | `.claude/agents/architect.md`, CLAUDE.md 역할·프로토콜 갱신 |
@@ -34,9 +34,9 @@
 | ID | 제목 | 담당 | 우선 | 상태 | 의존 |
 |---|---|---|---|---|---|
 | HP-101 | 포트폴리오 IA·콘텐츠 인벤토리 | PM + design | P0 | Blocked | D-004 |
-| HP-102 | 콘텐츠 모델(MDX) 및 페이지 템플릿 | dev | P0 | Blocked | HP-101 (HP-003 ✅) |
+| HP-102 | 콘텐츠 모델(YAML, ADR-0007 §3.1 — MDX는 ADR 개정으로만 재도입) 및 페이지 템플릿 | dev | P0 | Done | HP-103a에 포함(`apps/web/content/*.yaml` + 검증기) |
 | HP-103a | 공개 홈 골격·검증: 라우트(SSG), Quest/빠른 보기(`/cv`) 전환, 콘텐츠 스키마 검증(스킬 해금 규칙, `{{TBD:}}` 차단), 접근성·모션 일시정지 — SPEC-001 AC 기준 | dev + design | P0 | Ready (다음 런) | HP-003 ✅, HP-012(재작업은 비차단), D-015 O-3·O-7 가역 기본안 |
-| HP-103b | 공개 홈 실콘텐츠 반영 | dev + PM | P0 | Blocked | D-004, D-015, HP-103a |
+| HP-103b | 공개 홈 실콘텐츠 반영 | dev + PM | P0 | Blocked | D-004, D-015, HP-103a ✅ | AC 추가(REVIEW-HP-103a m1): CI의 `DK_CONTENT_MODE=preview` 제거, CI에서 production 빌드 통과 |
 | HP-107 | Quest 에셋 v1: 「별이 빛나는 밤」 오마주 키 아트(자체 생성), Owner 3D 해달, 에이전트 3D 동물 4종, 출처 기록, 모션 가이드 | design (+ orchestrator 렌더) | P1 | In Review (D-014 Owner 확인) | AC 1·4·5 충족, 2·3·6 부분 → 잔여 갭은 HP-018 |
 | HP-108 | 공개 홈 3D 표현 방식: 1단계 정적 렌더 이미지, 2단계 라이브 WebGL은 별도 ADR | architect + design | P1 | In Progress | ADR-0010 작성(§1 Accepted, §3 성능 예산 Proposed). 반응형 키 아트 세트 960~2400w 완료. LCP 실측은 HP-103a 이후 |
 | HP-109 | 에셋 출처·라이선스 기록부 | design | P1 | Done (Run #3) | `docs/design/assets/quest/PROVENANCE.md` — 생성 방식·시드·도구 버전·SHA-256·퍼블릭 도메인 판단(확인 필요) |
