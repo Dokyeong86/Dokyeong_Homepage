@@ -74,10 +74,10 @@ fn pagerank(n: usize, out: &Csr) -> (Vec<f64>, usize) {
             .sum();
         let base = (1.0 - d) / n as f64 + d * dangling / n as f64;
         next.iter_mut().for_each(|x| *x = base);
-        for v in 0..n {
+        for (v, r) in rank.iter().enumerate() {
             let nb = out.neighbors(v);
             if !nb.is_empty() {
-                let share = d * rank[v] / nb.len() as f64;
+                let share = d * r / nb.len() as f64;
                 for &t in nb {
                     next[t as usize] += share;
                 }
@@ -105,7 +105,11 @@ fn wcc(n: usize, edges: &[(u32, u32)]) -> usize {
     for &(a, b) in edges {
         let (ra, rb) = (find(&mut parent, a), find(&mut parent, b));
         if ra != rb {
-            let (big, small) = if size[ra as usize] >= size[rb as usize] { (ra, rb) } else { (rb, ra) };
+            let (big, small) = if size[ra as usize] >= size[rb as usize] {
+                (ra, rb)
+            } else {
+                (rb, ra)
+            };
             parent[small as usize] = big;
             size[big as usize] += size[small as usize];
         }
@@ -150,7 +154,9 @@ fn lpa(n: usize, und: &Csr) -> (usize, usize) {
 }
 
 fn main() {
-    let path = std::env::args().nth(1).expect("usage: g1a-algo <edges.csv>");
+    let path = std::env::args()
+        .nth(1)
+        .expect("usage: g1a-algo <edges.csv>");
     let rss0 = vm_kib("VmRSS:");
 
     let t = Instant::now();
