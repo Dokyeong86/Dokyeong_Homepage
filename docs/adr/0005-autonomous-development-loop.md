@@ -1,25 +1,35 @@
 # ADR-0005 자율 개발 루프와 Duet 운영
 
-- 상태: **Accepted** — §1 실행 위치 = Owner PC의 Claude Code 전용, GitLab CI·예약 파이프라인에서 에이전트 실행 금지(D-021c), §3 머지·main 반영은 Owner만(CLAUDE.md §4, D-013) / **Proposed** — §2 실행 주기·트리거(D-002 잔여 — 미결), §4 에이전트 자격 증명 범위, §5 Duet 채널 확장
+- 상태: **Accepted** — §1 실행 위치 = 역할별 분리(D-023: Dev는 Owner PC, PM/Orchestrator·Architect·Design은 각각 클라우드 Claude Code 세션), GitLab CI·예약 파이프라인에서 에이전트 실행 금지(D-021c 유지), §3 머지·main 반영은 Owner만(CLAUDE.md §4, D-013) / **Proposed** — §2 실행 주기·트리거(D-002 잔여 — 미결), §4 에이전트 자격 증명 범위, §5 Duet 채널 확장
 - 일자: 2026-12-12 (개정 1: 2026-12-13)
 - 결정자: Owner (PM 초안, Architect 개정)
-- 관련 Duet: D-002(부분 미결), D-013, D-020-4, D-021, D-021c
+- 관련 Duet: D-002(부분 미결), D-013, D-020-4, D-021, D-021c, D-023
 - 관련: ADR-[0001](0001-hosting-and-source-control.md)(개정 2), ADR-[0013](0013-cicd-gitlab-cloudflare.md), CLAUDE.md §3·§4, BASELINE §3·SEC-04·SEC-43
 
 ## 1. 결론
-- 에이전트(PM·Architect·Dev·Design)는 **Owner PC의 Claude Code에서만** 실행한다. gitlab.com CI/CD(예약 파이프라인 포함)에서 Claude 또는 다른 LLM 에이전트를 실행하지 않으며, CI 변수에 LLM API 키를 두지 않는다(D-021c).
+- 에이전트 실행 위치는 **역할별로 분리**한다(D-023, 2026-12-13, D-021c의 "PC 전용"을 대체):
+
+  | 역할 | 실행 위치 | 작업 브랜치 | 비고 |
+  |---|---|---|---|
+  | PM / Orchestrator (PO 세션) | 클라우드 Claude Code 세션 | PO 브랜치(현재 `claude/tender-ramanujan-e9yruj`) | 다른 역할 브랜치의 PO 브랜치 반영 여부를 결정 |
+  | Architect | **별도** 클라우드 Claude Code 세션 | `arch/session-intake` (PO 브랜치 기준) | `docs/adr/**`, `docs/architecture/**`, `docs/security/**` |
+  | Design | **별도** 클라우드 Claude Code 세션 | `design/…` | `docs/design/**`, 디자인 토큰 원천 |
+  | Dev | **Owner PC**의 Claude Code | 기능 브랜치 | 개발 환경 구성 목적(Dev Container, HP-020) |
+
+- gitlab.com CI/CD(예약 파이프라인 포함)에서 Claude 또는 다른 LLM 에이전트를 실행하지 않으며, CI 변수에 LLM API 키를 두지 않는다(**D-021c 유지**).
+- 역할 브랜치 → PO 브랜치 반영은 **PO 세션이 결정**한다. PO 브랜치 → main은 MR로만 들어가고 **main 머지·운영 배포 승인은 Owner만** 한다(CLAUDE.md §4 불변).
 - 에이전트 산출물은 브랜치 → **GitLab Merge Request(MR)** 로만 main에 들어간다. **머지·운영 배포 승인은 Owner만** 한다.
 - Duet 채널은 `docs/pm/DUET.md`(결정의 단일 진실 원천) + GitLab MR·Issue(토론·리뷰 보조)다. GitLab에는 에이전트 봇·CI 응답기가 없다.
 
 ```
-[Owner PC]
-  Owner가 Claude Code 세션 시작 (주기·트리거는 §2 — D-002 잔여)
-   └─ Orchestrator 세션 (CLAUDE.md §3)
-       ├─ Sync: DUET.md 답변, BACKLOG, 열린 MR·파이프라인 상태(읽기 전용 API)
-       ├─ pm / architect: 브리프·기술 제약
-       ├─ dev / design: 브랜치에서 구현 → 로컬 검사 → git push → MR 생성
-       ├─ architect / pm / design: 리뷰(문서 또는 MR 설명에 기록)
-       └─ Report: RUNLOG, DUET 갱신
+[클라우드] PO 세션 (PM/Orchestrator, CLAUDE.md §3)
+   ├─ Sync: DUET.md 답변, BACKLOG, 열린 MR·파이프라인 상태(읽기 전용)
+   ├─ 브리프 작성 → 역할 세션에 전달
+   └─ 역할 브랜치 검토 후 PO 브랜치 반영 결정 · Report(RUNLOG, DUET)
+[클라우드] Architect 세션 ── arch/session-intake ──┐
+[클라우드] Design 세션 ──── design/… ─────────────┼─▶ PO 브랜치 (PO 세션이 반영 결정)
+[Owner PC] Dev (Claude Code) ── 기능 브랜치 ───────┘        │
+                                                          ▼
 [gitlab.com]  MR 파이프라인(검사·미리보기) → Owner 머지 → main 파이프라인 → Owner 수동 운영 배포
 ```
 
@@ -29,7 +39,8 @@
 |---|---|---|
 | (a) 세션 연속 실행 | Owner가 PC에서 세션을 열면 PM 중심으로 진행(D-013 운영 방식) | **현행** |
 | (b) PC 로컬 예약 | PC의 OS 스케줄러가 Claude Code 비대화형 실행을 정해진 시각에 시작 | 미결 — PC 전원·잠금 상태, 무인 실행 시 권한 프롬프트 처리 방식 확인 필요 |
-| (c) 클라우드 예약 작업 · GitLab CI 실행 | — | **배제**(D-021c: 에이전트는 PC에서만) |
+| (c) GitLab CI·예약 파이프라인에서 에이전트 실행 | — | **배제**(D-021c 유지) |
+| (d) 역할별 클라우드 세션(PO·Architect·Design) | Owner가 각 세션을 열어 진행, PO 세션이 반영 결정 | **현행**(D-023) |
 
 ## 3. 통제 (MR 기준으로 재정의)
 
@@ -82,3 +93,4 @@ gitlab.com Free는 보호 환경·승인 규칙(Premium)이 없어서, "에이�
 | 2026-12-12 | 최초(PM 초안, Proposed): Claude Code **클라우드 예약 작업(1일 1회)** 으로 CLAUDE.md §3 실행, Phase 1에 GitHub Actions 기반 Issue/PR 대화형 Duet 검토. 통제: Owner만 머지, main 보호(필수 리뷰 1·CI 통과), 미머지 에이전트 PR ≥ 3이면 구현 중지. 확인 항목: 예약 세션의 push 권한, GitHub Actions 사용 시 워크플로 권한 최소화 |
 | 2026-12-12 | D-013: 당분간 세션 연속 실행(Owner가 연 세션, 세션 브랜치 커밋)으로 운영 |
 | 2026-12-13 | **개정 1 (Architect, D-021·D-021c)**: 실행 위치를 Owner PC Claude Code로 한정(클라우드 예약·GitLab CI 실행 배제), PR → MR로 통제 재정의, 에이전트 자격 증명 범위(§4), Duet 채널 = DUET.md + GitLab MR·Issue |
+| 2026-12-13 | **개정 2 (PO 세션, Owner 결정 D-023)**: 실행 위치를 역할별로 분리 — Dev = Owner PC, PM/Orchestrator·Architect·Design = 각각 클라우드 Claude Code 세션(Architect `arch/session-intake`, Design `design/…`). 역할 브랜치 → PO 브랜치 반영은 PO 세션 결정, main 머지·운영 배포는 Owner만. D-021c 중 "GitLab CI에서 에이전트 실행 금지"는 유지, "PC 전용"은 대체. §4 자격 증명 범위는 클라우드 세션 기준 재검토 필요(Architect) |
