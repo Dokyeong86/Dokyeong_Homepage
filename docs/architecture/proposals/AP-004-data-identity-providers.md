@@ -1,5 +1,7 @@
 # AP-004 데이터·키·IdP 제공자 선택과 Cloudflare ↔ AWS 연결 경로 (D-006 · D-007 · D-018 보강)
 
+> ⚠ **보류(2026-12-13, D-026 "AWS는 차후 단계")** — 현재 Phase 권고는 [AP-005](AP-005-non-aws-data-identity.md). 이 문서는 AWS 이전 시점의 기준안으로 보존한다.
+>
 > Architect agent, 2026-12-13. 상태: **제안(Proposed)** — Owner 결정 전까지 어떤 리소스도 생성하지 않는다(CLAUDE.md §3 정지 조건: 유료 리소스·외부 서비스 가입).
 > 대체: `docs/architecture/briefs/RUN-03-constraints.md`의 "D-006 보강"·"D-007 보강" 문안은 이 문서 §6으로 대체한다.
 > 근거 ADR: [0003](../../adr/0003-data-storage.md) §5·§7, [0004](../../adr/0004-auth-and-token-security.md) §3.2·§4·§6, [0007](../../adr/0007-runtime-platform.md) §4 이전 트리거 4·§5.

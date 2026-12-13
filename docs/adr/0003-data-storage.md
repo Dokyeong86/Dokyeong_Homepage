@@ -87,7 +87,7 @@
 | Cloudflare Containers → DB 연결 | 공개 엔드포인트 + TLS + 강한 인증, 또는 Tunnel/사설 연결(§6 확인 필요) | 동일 | 동일 |
 | 고정비 | 확인 필요(PM 견적) | 확인 필요 | 확인 필요 |
 
-**Architect 권고(Proposed)**: AWS RDS for PostgreSQL(서울) + AWS KMS. 단계 구성(Single-AZ → Multi-AZ)·비용 개략·연결 경로는 [AP-004](../architecture/proposals/AP-004-data-identity-providers.md) §2·§4. 근거: AWS 이전 경로(D-001c)와 같은 제공자로 이전 시 데이터 이동이 없고, 토큰 금고 KEK(ADR-0004)와 DB 암호화 키를 같은 KMS 체계에서 관리. 유료 리소스이므로 CLAUDE.md §3 정지 조건 → Owner 결정(D-006) 전 생성하지 않는다.
+**Architect 권고(Proposed, 2026-12-13 갱신 — D-026)**: 현재 Phase는 **Google Cloud SQL PostgreSQL(서울) + Cloud KMS**([AP-005](../architecture/proposals/AP-005-non-aws-data-identity.md) §2). 아래 AWS 권고는 AWS 이전 시점의 기준안으로 보류. 이전 권고: AWS RDS for PostgreSQL(서울) + AWS KMS. 단계 구성(Single-AZ → Multi-AZ)·비용 개략·연결 경로는 [AP-004](../architecture/proposals/AP-004-data-identity-providers.md) §2·§4. 근거: AWS 이전 경로(D-001c)와 같은 제공자로 이전 시 데이터 이동이 없고, 토큰 금고 KEK(ADR-0004)와 DB 암호화 키를 같은 KMS 체계에서 관리. 유료 리소스이므로 CLAUDE.md §3 정지 조건 → Owner 결정(D-006) 전 생성하지 않는다.
 
 ## 6. 결정의 결과
 | 구분 | 내용 |
@@ -106,3 +106,4 @@
 | 일자 | 내용 |
 |---|---|
 | 2026-12-13 | AP-004 연결(Architect): §5 권고에 단계 구성·비용 근거 링크, §7 조사 결과 기록. 상태 변경 없음 |
+| 2026-12-13 | AP-005 연결(Architect, D-026): §5 현재 Phase 권고를 Cloud SQL·Cloud KMS(서울)로 갱신, AWS안 보류. 상태 변경 없음 |
