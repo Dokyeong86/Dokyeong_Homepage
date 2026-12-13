@@ -1,5 +1,7 @@
 # AP-005 AWS 제외 조건의 데이터·키·IdP·token-vault·DB 연결 재제안 (HP-026, D-026)
 
+> ⚠ **보류(2026-12-13, D-028 "Cloudflare 연동 DB 우선, GCP도 차후")** — 현재 Phase 권고는 [AP-006](AP-006-cloudflare-native-data-identity.md). 향후 GCP 검토용으로 보존.
+>
 > Architect agent, 2026-12-13. 상태: **제안(Proposed)**. 리소스 생성·가입 없음(CLAUDE.md §3 정지 조건).
 > 전제: **D-026** — 현재 Phase에서 AWS 리소스를 쓰지 않는다. D-001c(Cloudflare 우선, 향후 AWS 검토)는 유지 → **AWS 이전 경로를 막지 않는 선택**만 권고한다.
 > 대체 관계: [AP-004](AP-004-data-identity-providers.md)의 D-006·D-007·D-018·D-024 권고는 **보류**(D-026). AP-004의 원칙(Cloudflare에 장기 자격 증명 최소화, DB 인터넷 비공개 우선, 표준 OIDC)과 조사 사실(F1~F15)은 그대로 승계한다.
