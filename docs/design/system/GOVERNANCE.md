@@ -51,6 +51,7 @@
 | Quest 모션 수치 | translateY 8px·220px, scale 1.012, rotate ≤ 1°, 항목 지연 80ms | 연출 진폭은 토큰화 이득이 없음 — QUEST.md §6 표가 원천 |
 | 밑줄 오프셋 | 3px | 서체 메트릭 의존 값 |
 | Switch 트랙·노브 | 32×16 / 12px | 컴포넌트 고유 형태(COMPONENTS §5) |
+| 레이아웃 계산의 상대 단위 | `%`, `vw`·`vh`를 토큰과 함께 쓰는 `clamp()`·`min()`·`calc()`(예: `clamp(var(--dk-grid-margin-compact), 4vw, var(--dk-grid-margin-expanded))`, `min(var(--dk-layout-dialog-sm), calc(100vw - 2 * var(--dk-space-24)))`) | 뷰포트 비례 값은 토큰화할 수 없음. 절대 단위(px·rem) 리터럴은 여전히 금지(REVIEW-HP-017 ③) |
 | 컨셉 보드 `docs/design/concept-board/*.dc.html` | 인라인 색·Google Fonts 링크 | 시안 도구 전용. 제품 코드로 복사 금지 |
 
 ## 5. 측정·기록 의무

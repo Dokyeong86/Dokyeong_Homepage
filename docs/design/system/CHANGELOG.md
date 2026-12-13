@@ -2,6 +2,15 @@
 
 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/) · 버전: SemVer(규칙은 GOVERNANCE.md §1). 기준선 v0 = CONCEPT.md §5(HP-008) + §10.2.
 
+## [1.2.1] — 2026-12-13 (HP-017 리뷰)
+
+스펙을 구현 편차에 맞춘 정정(patch). 토큰 변경 없음.
+
+### Changed
+- COMPONENTS §10 Dialog·Sheet, §11 Toast reduced-motion: "opacity만" → "전환 없이 즉시 표시"(REVIEW-HP-017 ②).
+- GALLERY §3.1: `text.on-action`·`text.disabled` 견본은 원래 짝 배경에(①). §5: 상호작용은 이미지 또는 계산된 스타일 단언으로 검증(④). §6 reduced-motion 행 정정.
+- GOVERNANCE §4: 상대 단위(`%`, `vw`·`vh`)를 토큰과 함께 쓰는 레이아웃 계산을 예외 목록에 명문화(③).
+
 ## [1.2.0] — 2026-12-13 (HP-017 갤러리 스펙, HP-013(b))
 
 ### Added

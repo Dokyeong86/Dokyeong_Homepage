@@ -1,4 +1,4 @@
-# Components — v1.1.1 스펙
+# Components — v1.2.1 스펙
 
 > 결론: 공통 13종 + Quest 전용 2종 = **15종**. 모두 의미 토큰만 쓰므로 한 구현이 세 테마(instrument.light/dark, quest.dark)를 지원한다. 네이티브 HTML 요소가 있으면 그것을 먼저 쓴다(`<button>`, `<a>`, `<select>`, `<dialog>`, `<table>`) — ARIA는 네이티브로 안 될 때만.
 > 범위: 스펙(Design). 구현은 dev(`packages/ui/`, HP-103 이후). 브리프 RUN-03 B4의 요청 목록(Tabs·Toast·Badge·Card/Panel·QuickViewToggle·QuestHUD)과 Orchestrator 목록(Select·Checkbox/Switch·Provenance Tick·Access Receipt·Data table)의 합집합이다. Badge = §6 Tag/Status chip, Card/Panel = §8 Panel.
@@ -156,7 +156,7 @@
 | 토큰 | `bg.backdrop`, `bg.surface`, `line.hairline`, `shadow.overlay`, `radius.sm`, `layout.dialog-*`, `layout.sheet`, `layer.overlay`, `duration.base`(진입), `duration.fast`(퇴장), `easing.standard/exit` |
 | 키보드 | 열림 시 포커스 → 첫 입력 또는 제목(`tabindex="-1"`); 파괴적 alert는 **취소** 버튼. Tab 순환(트랩), Esc 닫기, 닫히면 연 요소로 포커스 복귀 | modal: Dialog와 동일. non-modal: F6 또는 링크로 왕복, Esc 닫기 |
 | ARIA | 네이티브 `<dialog>` + `showModal()`, `aria-labelledby`, `aria-describedby`. alert는 `role="alertdialog"` | modal: 동일. non-modal: `<aside aria-label>` |
-| reduced-motion | 진입 = opacity만 `duration.fast`(기본은 opacity + 8px 위로 이동) | 슬라이드 제거, opacity만 |
+| reduced-motion | 전환 없이 즉시 표시(기본은 opacity + 8px 위로 이동) | 슬라이드 제거, 즉시 표시 |
 | Do | 제목은 질문 또는 행동("Google Calendar 연결을 해제할까요?") | 원래 화면의 선택 상태 유지 |
 | Don't | 다이얼로그 위 다이얼로그, 바깥 클릭만으로 닫히는 입력 다이얼로그(작성 내용 유실) | 중요한 확인을 Sheet로 |
 
@@ -170,7 +170,7 @@
 | 토큰 | `bg.surface`, `line.hairline`, `shadow.overlay`, `status.*`, `text.primary`, `layer.toast`, `duration.base/fast/toast`, `space.24` |
 | 키보드 | 포커스를 빼앗지 않는다. 행동이 있으면 F6(랜드마크 순환) 또는 단축키 안내로 접근. Esc = 포커스가 Toast에 있을 때 닫기 |
 | ARIA | 컨테이너는 페이지 로드 시부터 존재: info·success `role="status"`(polite), danger `role="alert"`. 컨테이너 `aria-label="알림"` |
-| reduced-motion | 슬라이드 제거, opacity `duration.fast`만 |
+| reduced-motion | 슬라이드 제거, 전환 없이 즉시 표시 |
 | Do | 결과를 구체적으로("Notion 동기화 완료 · 128건") |
 | Don't | 오류의 유일한 전달 수단으로 Toast(폼 오류는 필드 옆에), 되돌릴 수 없는 행동의 확인을 Toast로 |
 

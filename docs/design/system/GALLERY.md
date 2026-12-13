@@ -41,7 +41,7 @@
 - 견본 하나 = 칩(높이 `control.height-lg`, 폭 `space.128`, `radius.sm`, 테두리 `line.hairline`) + 이름(`typography.data`) + CSS 변수 이름(`typography.tick`, `text.tertiary`) + 값.
 - 칩 색: 빌드 스크립트가 `cssVarNames`에서 `.swatch[data-token="color.bg.canvas"] { background: var(--dk-color-bg-canvas) }` 형태의 규칙을 생성한다. 값 텍스트는 `themeTokens[themeMode]`에서 생성한다(같은 원천, 손으로 적지 않음).
 - 묶음 순서: bg → text → line → action·link·focus → status → quest(Quest 장만) → shadow.
-- 글자색 토큰(`text.*`, `link.*`, `status.*`)은 칩 대신 `bg.canvas`·`bg.surface` 위의 견본 문장 "가나다 Aa 123"으로 보여준다(대비는 `contrast-check.mjs`가 원천이며, 갤러리에 대비 수치를 다시 적지 않는다).
+- 글자색 토큰(`text.*`, `link.*`, `status.*`)은 칩 대신 `bg.canvas`·`bg.surface` 위의 견본 문장 "가나다 Aa 123"으로 보여준다(대비는 `contrast-check.mjs`가 원천이며, 갤러리에 대비 수치를 다시 적지 않는다). 예외: `text.on-action`은 `action.primary` 위에, `text.disabled`는 비활성 Button 안에 보인다 — 두 토큰은 그 짝에서만 대비가 정의된다(v1.2.1, REVIEW-HP-017 ①).
 
 ### 3.2 타이포그래피
 - `typography.*` 스타일마다 한 줄: 스타일 이름(Tick) + 견본 문장. 한글 문장 "근거가 있는 문장을 씁니다", 라틴 문장 "Evidence first"(`lang="en"`).
@@ -90,7 +90,7 @@
 
 ## 5. 상호작용 캡처 (Playwright)
 
-정적 그리드로 표현하지 않는 상태는 실제 조작으로 만들고 캡처한다.
+정적 그리드로 표현하지 않는 상태는 실제 조작으로 만들고, **이미지 캡처 또는 계산된 스타일 단언**으로 검증한다(v1.2.1, REVIEW-HP-017 ④ — CI 예산 D-022). hover·focus-visible은 테마 1개 이상에서 계산된 스타일 단언이 있어야 한다.
 
 | 시나리오 | 조작 | 확인 |
 |---|---|---|
@@ -108,7 +108,7 @@
 | 항목 | instrument-light | instrument-dark | quest |
 |---|---|---|---|
 | axe 위반 0(정적 그리드 + Dialog·Sheet 열림 상태 각 1회) | 필수 | 필수 | 필수 |
-| `reducedMotion: 'reduce'`에서 `document.getAnimations()` = 0, Dialog·Sheet는 opacity만 | 필수 | 필수 | 필수 |
+| `reducedMotion: 'reduce'`에서 `document.getAnimations()` = 0, Dialog·Sheet는 전환 없이 즉시 표시 | 필수 | 필수 | 필수 |
 | 전체 페이지 스크린샷 1440×900 | 필수 | 필수 | 필수 |
 | 전체 페이지 스크린샷 390×844 | 필수 | 필수 | 선택 |
 | 상호작용 캡처(§5) | 필수 | 필수 | focus-visible만 |
