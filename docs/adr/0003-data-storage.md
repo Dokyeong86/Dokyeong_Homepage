@@ -107,3 +107,31 @@
 |---|---|
 | 2026-12-13 | AP-004 연결(Architect): §5 권고에 단계 구성·비용 근거 링크, §7 조사 결과 기록. 상태 변경 없음 |
 | 2026-12-13 | AP-005 연결(Architect, D-026): §5 현재 Phase 권고를 Cloud SQL·Cloud KMS(서울)로 갱신, AWS안 보류. 상태 변경 없음 |
+| 2026-12-13 | §9 개정 3 초안 추가(Architect, HP-027, D-028): Cloudflare 네이티브 저장소. **Owner 승인 전까지 §1~§5 현행 유지**(Accepted 원칙 변경 사항) |
+
+## 9. 개정 3 초안 — Cloudflare 네이티브 저장소 (Proposed, D-028 · D-006 재제안 3)
+
+> 근거·비교: [AP-006](../architecture/proposals/AP-006-cloudflare-native-data-identity.md). 이 절은 **초안**이며, Owner가 D-006에서 승인하면 §1·§2·§3.2·§3.3·§5·§6을 아래로 대체하고 상태를 "개정 3"으로 갱신한다. 승인 전에는 §1~§5가 유효하다.
+
+### 9.1 결론(초안)
+| 항목 | 개정 3 |
+|---|---|
+| 기본 저장소 | **서비스별 D1**(identity·idp·audit·connector·vault) + **사용자별 Durable Object(SQLite)** = 개인 Ontology(이벤트·프로젝션·Provenance) + **Vectorize**(namespace = `user_id`) + **R2**(원문·내보내기, 사용자별 DEK) |
+| 데이터 소유 | 유지 — "D1 DB 1개 = 소유 서비스 1개, 바인딩은 소유 Worker에만". 타 서비스는 RPC·이벤트로만 |
+| token-vault 격리 | 전용 D1 `vault`, 바인딩 = vault Worker만 |
+| Ontology 모델 | **변경 없음**(§3.1, ADR-0012) — 이벤트 로그가 원천 |
+| 벡터 | pgvector → **Vectorize**. 인덱스당 namespace 5만 초과 시 사용자 해시 샤딩 |
+| 테넌트 격리 | D1: `UserScope` 필수 포트 + 모든 사용자 테이블 질의에 `user_id` 조건(정적 검사·테스트). DO·Vectorize: **구조적 격리**(사용자 = 객체 = namespace). BASELINE SEC-25 개정 필요 |
+| 스키마 방언 | SQLite: UUID = `BLOB(16)`, JSON = `TEXT` + `json_*`. 논리 모델(§3.2)은 유지 |
+| 삭제·보존 | 계정 삭제 = DO `deleteAll` + D1 행 삭제 + R2 객체·DEK 파기. Time Travel/PITR(30일, 확인 필요) 잔존은 처리방침 고지 + crypto-shredding |
+| 위치 | DO·D1 생성 시 `apac-ne` 위치 힌트(최선 노력). **국내 상주 미보장** → D-029 |
+| PostgreSQL | **이전 대상**: 이벤트 재생 + D1 덤프 변환 + Hyperdrive 전환기(AP-006 §7) |
+| 그래프 DB | 도입하지 않음(유지) |
+
+### 9.2 대체 이력 정정
+§6의 "v2(D1 + DO) Superseded" 사유(Cloudflare 종속·AWS 이전 불가)에 대한 대응: (1) 저장소 포트·어댑터 분리, (2) 이벤트 원천 모델로 재생 가능한 이전, (3) 이전 절차·트리거 명시(AP-006 §7). v2와 달리 **PostgreSQL 이전 경로가 문서화된 상태**에서 재채택한다.
+
+### 9.3 확인 필요
+- DO·D1 PITR/Time Travel 보존 기간과 삭제 후 잔존 범위
+- Vectorize 대량 내보내기 수단, 위치 지정 수단
+- R2·Data Localization Suite의 한국 지원 여부
