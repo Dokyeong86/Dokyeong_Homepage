@@ -74,7 +74,8 @@ pub enum ChannelState { Asserted { kind: EntityKind }, Tombstoned }
 
 ## 3. PostgreSQL 테이블 (`ontology` DB, 모두 `user_id` 선두 키 + RLS `FORCE`)
 ```sql
--- 공통: 모든 테이블에 RLS FORCE + 정책 USING (user_id = current_setting('app.user_id')::uuid) (SEC-25)
+-- 공통: 모든 테이블에 RLS FORCE + 정책 USING/WITH CHECK (user_id = app.current_user_id()) (SEC-25)
+--   app.current_user_id(): 범위 미설정·빈 문자열이면 오류 42501 (ADR-0003 §3.3, POC-G1A §5-1)
 
 CREATE TABLE events (
   user_id uuid NOT NULL, event_id uuid NOT NULL,
@@ -116,8 +117,8 @@ CREATE TABLE property_register (         -- LWW
 CREATE TABLE relation_add (user_id uuid, relation_id uuid, src_id uuid NOT NULL, dst_id uuid NOT NULL,
   kind text NOT NULL, ok_hlc bigint, ok_replica uuid, ok_event uuid, provenance jsonb NOT NULL,
   PRIMARY KEY (user_id, relation_id));
-CREATE INDEX ON relation_add (user_id, src_id, kind);
-CREATE INDEX ON relation_add (user_id, dst_id, kind);
+CREATE INDEX ON relation_add (user_id, src_id, kind) INCLUDE (dst_id, relation_id);   -- 인덱스만으로 탐색(POC-G1A: 10⁶ 노드 3홉 p95 24.5 → 7.0 ms)
+CREATE INDEX ON relation_add (user_id, dst_id, kind) INCLUDE (src_id, relation_id);
 CREATE TABLE relation_removed (user_id uuid, relation_id uuid, PRIMARY KEY (user_id, relation_id));
 
 CREATE TABLE merge_edge (user_id uuid, merge_id uuid, a uuid NOT NULL, b uuid NOT NULL,
@@ -205,3 +206,4 @@ SELECT pg_advisory_xact_lock(hashtextextended($u::text, 0));
 | 일자 | 내용 |
 |---|---|
 | 2026-12-13 | 신규(Architect, HP-033 ③ 요청) |
+| 2026-12-13 | POC-G1A 반영: RLS 정책 함수 `app.current_user_id()`, `relation_add` INCLUDE 인덱스 |

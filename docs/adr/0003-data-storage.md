@@ -59,7 +59,24 @@
 
 ### 3.3 테넌트 격리 구현 (Proposed)
 - **컴파일 타임**: 저장소(repository) 포트의 모든 사용자 데이터 메서드는 `UserScope`(검증된 `user_id` newtype) 인자를 필수로 받는다. `UserScope`는 인증 계층에서만 생성 가능.
-- **DB 계층(이중 방어)**: 사용자 데이터 테이블에 RLS `FORCE` + 정책 `user_id = current_setting('app.user_id')::uuid`, 트랜잭션마다 `SET LOCAL app.user_id`. 런타임 계정은 테이블 소유자가 아니며 `BYPASSRLS` 없음.
+- **DB 계층(이중 방어)**: 사용자 데이터 테이블에 RLS `FORCE` + 정책 `user_id = app.current_user_id()`(USING·WITH CHECK), 트랜잭션마다 `SET LOCAL app.user_id`. **범위 미설정·빈 문자열은 명시적 오류(SQLSTATE 42501, fail-closed loud)** — 0행 반환으로 조용히 넘어가지 않는다(2026-12-13 개정, POC-G1A §5-1, 근거는 아래).
+```sql
+-- 스키마 app은 마이그레이션 역할 소유, 런타임 역할은 EXECUTE만
+CREATE FUNCTION app.current_user_id() RETURNS uuid
+  LANGUAGE plpgsql STABLE SET search_path = pg_catalog AS $$
+DECLARE v text := current_setting('app.user_id', true);   -- missing_ok: 미정의 시 NULL
+BEGIN
+  IF v IS NULL OR v = '' THEN   -- 풀링된 연결에서 SET LOCAL 후 COMMIT하면 '' 잔존(POC-G1A §5-1)
+    RAISE EXCEPTION 'tenant scope not set' USING ERRCODE = '42501';
+  END IF;
+  RETURN v::uuid;
+END $$;
+-- 모든 사용자 데이터 테이블: ALTER TABLE … ENABLE/FORCE ROW LEVEL SECURITY;
+-- CREATE POLICY tenant ON … USING (user_id = app.current_user_id()) WITH CHECK (user_id = app.current_user_id());
+```
+  - 오류를 택한 근거: (1) 범위 누락은 항상 코드 결함이며, 0행은 "데이터 없음"과 구별되지 않아 결함을 숨긴다, (2) 읽은 뒤 쓰는 로직(중복 판정·존재 확인)이 0행을 "없음"으로 해석해 잘못된 분기로 갈 수 있다, (3) 쓰기는 어차피 WITH CHECK에서 실패하므로 읽기·쓰기 동작이 일관된다, (4) 오류는 집계·경보 대상이 된다. 데이터 비노출(fail-closed)은 두 방식 모두 충족한다.
+  - 성능: STABLE 함수는 실행당 1회 평가되어 `user_id` 선두 인덱스 조건으로 쓰인다(예상). **G1a 질의를 이 함수로 재실행해 계획·지연 변화를 확인**(Dev, HP-033 또는 G1b).
+  - 기존 문구 `current_setting('app.user_id')::uuid`(missing_ok 없음)는 미정의는 오류지만 빈 문자열은 캐스트 오류(원인 불명확) — 위 함수로 대체. 런타임 계정은 테이블 소유자가 아니며 `BYPASSRLS` 없음.
 - **pgvector**: 공유 인덱스에서 `WHERE user_id = $1` 필터와 근사 최근접(HNSW) 결합 시 재현율 저하 가능 → 반복 스캔 옵션(pgvector 0.8 이상 `hnsw.iterative_scan`, 제공자 지원 버전 확인 필요) 또는 사용자 해시 파티셔닝. Phase 4 측정 후 결정.
 
 ### 3.4 삭제·보존 (Proposed)
@@ -110,6 +127,7 @@
 | 2026-12-13 | §9 개정 3 초안 추가(Architect, HP-027, D-028): Cloudflare 네이티브 저장소. **Owner 승인 전까지 §1~§5 현행 유지**(Accepted 원칙 변경 사항) |
 | 2026-12-13 | Owner 결정 D-006(PG) 반영(Architect, HP-028): §9 개정 3 초안 **불채택** 표기, §10 신설(제공자 Proposed·Hyperdrive 연결·Ontology 원천 = PG), §5 권고 갱신. §1~§4 Accepted 유지 |
 | 2026-12-13 | REVIEW-HP-022 반영(Architect): §10 이벤트 무결성(`event_id` 유일 + 내용 해시) 행 추가 |
+| 2026-12-13 | §3.3 RLS 정책 식을 `app.current_user_id()`(미설정·빈 문자열 = 오류 42501)로 개정 — POC-G1A §5-1 반영(Architect) |
 
 ## 9. 개정 3 초안 — Cloudflare 네이티브 저장소 — **불채택**(Owner 결정 D-006 = PostgreSQL, 2026-12-13)
 
