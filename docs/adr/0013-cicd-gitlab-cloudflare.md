@@ -5,7 +5,7 @@
 - 결정자: Owner (Architect 초안, PM 리뷰)
 - 관련 Duet: D-021, D-021a, D-021b, D-021c, D-021d, D-003(Cloudflare 계정·도메인 — 미결, 배포 **활성화**만 차단)
 - 관련: ADR-[0001](0001-hosting-and-source-control.md)(개정 2), [0005](0005-autonomous-development-loop.md)(개정 1), [0007](0007-runtime-platform.md) §2.3·§2.4·§3.2·§3.4, [0011](0011-monorepo-and-toolchain.md) §6, BASELINE SEC-01·02·03·04·05·08·09·12·19·43, [HP-020 기술 제약](../architecture/briefs/HP-020-constraints.md)
-- 번호 메모: ADR-0012는 ontology-core 결정용으로 예약(다른 에이전트 작성 예정).
+- 번호 메모: ADR-0012 = ontology-core([0012-ontology-core.md](0012-ontology-core.md), Proposed, 2026-12-13).
 
 ## 1. 결론
 
