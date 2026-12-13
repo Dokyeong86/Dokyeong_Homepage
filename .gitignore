@@ -21,7 +21,7 @@ target/
 .wrangler/
 .dev.vars*
 
-# --- Secrets (never commit; use Cloudflare/GitHub Secrets) ---
+# --- Secrets (never commit; use Cloudflare Secrets / GitLab CI/CD variables) ---
 .env*
 !.env.example
 *.pem

@@ -114,6 +114,8 @@ pnpm 공급망 설정 인식 확인(C2-12): `pnpm config get` → `minimumReleas
 
 ## 6. CI 워크플로 (HP-004)
 
+> **이력(GitHub 시기)**: 아래 `.github/` 워크플로·Dependabot은 HP-020(D-021, gitlab.com 이전)에서 삭제되었다(git 이력에 남음). 현행 CI/CD는 `.gitlab-ci.yml`(ADR-0013, [HP-020 제약](../architecture/briefs/HP-020-constraints.md)), 의존성 갱신은 `renovate.json5`, 저장소 보호는 [BRANCH_PROTECTION.md](BRANCH_PROTECTION.md). 대응: `ts`·`rust`·`secrets-scan`은 같은 이름 유지, `supply-chain` → `supply-chain:rust`(cargo-deny 체크섬 검증 바이너리) + `supply-chain:npm`(`pnpm audit` + 라이선스 허용 목록), `dependency-review` → `supply-chain:npm`, CodeQL → `semgrep-sast` + `sast:gate`(Rust SAST 공백은 ADR-0013 §4 보완 통제), `deploy.yml` → `deploy:production:web`(수동)·`deploy:preview`·`verify:production`·`rollback:production`, Playwright 브라우저는 CI에서 `playwright install --with-deps chromium`.
+
 | 파일 | job(=필수 체크 이름) | 내용 |
 |---|---|---|
 | `ci.yml` | `ts` | install(frozen) → typecheck → lint → format:check → test(+대비 검사) → build → Playwright 스모크 → `"use server"` 저장소 전체 0건(`scripts/check-no-server-actions.sh`) |

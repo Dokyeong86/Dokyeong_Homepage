@@ -22,12 +22,13 @@
 | HP-011 | AP-002 확정 반영 ADR 정리 | architect | P0 | In Review (Owner 확인: Accepted 범위) | D-016 | 내용 AC 2~6 충족. AC1 부분: ADR-0003/0004 원칙부·ADR-0007 §3.1이 Accepted로 표기됨(브리프는 0003/0004 Proposed 유지, 0007 §3.1은 D-016 Queued) → Owner 확인 |
 | HP-012 | 디자인 시스템 v1 — Instrument + Quest | design | P0 | In Review (재작업 1건) | — | AC 1~4·6 충족(178쌍 대비, 컴포넌트 15종). 재작업: CONCEPT §10.2 본문의 "Owner 인물 사진"·"라이선스 스톡" 문구 정리(AC5), CHANGELOG Known gaps 갱신, `contrast-check.mjs` lint 경고 |
 | HP-013 | Design System 시각 레퍼런스 — (a) Claude Design System 아티팩트 발행 **완료**(6cfab85, 토큰 3테마·서체·에셋·가이드라인), (b) 저장소 내 정적 HTML 컴포넌트 상태 그리드는 `packages/ui` 구현 후 | design | P2 | In Progress | HP-012, HP-017 | (b): 세 테마 토큰 견본·컴포넌트 상태 그리드, 외부 서비스·CDN 0, 값은 `tokens.css`에서만 |
-| HP-014 | `tokens.ts` 생성기 | dev | P1 | Ready | HP-003 ✅ | design-tokens README §4 계약대로 JSON → TS 타입·상수 생성, 생성 결과 테스트, CSS와 이름 일치 검사 |
+| HP-014 | `tokens.ts` 생성기 — 담당: Dev(Owner PC, D-023), 브리프 RUN-05 B2 | dev | P1 | Ready | HP-003 ✅ | design-tokens README §4 계약대로 JSON → TS 타입·상수 생성, 생성 결과 테스트, CSS와 이름 일치 검사 |
 | HP-015 | cargo-audit 보조 실행 | dev | P2 | Ready | HP-019 | ADR-0011 §6: 버전 고정 설치, 일 1회 또는 PR, cargo-deny advisories와 중복 경보 처리 기준 |
 | HP-016 | 툴체인 상향(HP-005 전) | dev | P1 | Ready | — | ADR-0011 §3: Rust 최신 stable, pnpm 10 라인 최신, `packageManager` `+sha512` 검토, 전체 CI 통과. 별도 PR |
-| HP-017 | `packages/ui` 컴포넌트 접근성 자동 테스트 | dev + design | P1 | Blocked | HP-103a(첫 컴포넌트 구현) | 키보드 조작·ARIA 역할·focus-visible·reduced-motion을 COMPONENTS.md 스펙 기준으로 테스트 |
+| HP-017 | `packages/ui` 컴포넌트 접근성 자동 테스트 — 담당: Dev(Owner PC, D-023), 브리프 `docs/pm/briefs/RUN-05-handoff.md` B2 | dev + design | P1 | Blocked | HP-103a(첫 컴포넌트 구현) | 키보드 조작·ARIA 역할·focus-visible·reduced-motion을 COMPONENTS.md 스펙 기준으로 테스트 |
 | HP-019 | CI 첫 실행 검증 + `deploy.yml` 처리 | dev + architect | P0 | Blocked | Owner PR 생성 요청(D-013) 또는 D-020 | 첫 PR에서 7개 필수 체크 결과 기록, `codeql (rust)` 지원·비공개 저장소 GHAS 요건 확인, cargo-deny-action 이미지 다이제스트, `deploy.yml` 분리 또는 C3-1 개정(Architect) |
-| HP-020 | GitLab 전환: ADR-0001·0005 개정·CI/CD ADR, `.gitlab-ci.yml`(검사 이식·변경 영역별 실행·캐시·MR 미리보기·수동 승인 배포), Renovate, MR 템플릿·CODEOWNERS, PC 개발 가이드 + Dev Container, Owner 이전·설정 가이드 | architect + dev | P0 | In Progress | D-021 | GitHub 전용 설정 제거 또는 보관 표시, 로컬에서 `.gitlab-ci.yml` 문법 검증, 월 400분 예산 추정 |
+| HP-020 | GitLab 전환: ADR-0001·0005 개정·CI/CD ADR, `.gitlab-ci.yml`(검사 이식·변경 영역별 실행·캐시·MR 미리보기·수동 승인 배포), Renovate, MR 템플릿·CODEOWNERS, PC 개발 가이드 + Dev Container, Owner 이전·설정 가이드 | architect + dev | P0 | In Review (Owner 가져오기·첫 MR 실측 대기) | D-021 | GitHub 전용 설정 제거 또는 보관 표시, 로컬에서 `.gitlab-ci.yml` 문법 검증, 월 400분 예산 추정 |
+| HP-021 | Ontology 코어 설계 명세 AP-003 (+ADR-0012 필요 시) | architect (클라우드 세션 `arch/session-intake`, D-023) | P1 | Ready | ADR-0003 원칙 Accepted | 브리프 `docs/pm/briefs/RUN-05-handoff.md` B1, AC-O-xx 포함 |
 | HP-009 | 자율 실행 루프 가동 | PM | P0 | Blocked | D-002 (부분: D-013 세션 연속 실행 운영 중) | 합의된 주기로 자율 실행, RUNLOG 기록, 정지 조건 동작 확인 |
 
 ## Phase 1 — Portfolio MVP

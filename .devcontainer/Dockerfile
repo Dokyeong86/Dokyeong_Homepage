@@ -51,6 +51,23 @@ RUN corepack enable \
   && corepack install --global "pnpm@${PNPM_VERSION}" \
   && chown -R node:node "${COREPACK_HOME}"
 
+# gitleaks (pre-push secret scan, ADR-0005 §3 / scripts/check-local.sh; same version as the
+# `secrets-scan` CI job). SHA-256 from the release checksums file, re-computed 2026-12-13.
+ARG GITLEAKS_VERSION=8.30.1
+ARG GITLEAKS_SHA256_AMD64=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+ARG GITLEAKS_SHA256_ARM64=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+RUN case "$(dpkg --print-architecture)" in \
+      amd64) arch=x64; sha="${GITLEAKS_SHA256_AMD64}" ;; \
+      arm64) arch=arm64; sha="${GITLEAKS_SHA256_ARM64}" ;; \
+      *) echo "unsupported architecture: $(dpkg --print-architecture)" >&2; exit 1 ;; \
+    esac \
+  && curl --proto '=https' --tlsv1.2 -sSfL -o /tmp/gitleaks.tar.gz \
+    "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${arch}.tar.gz" \
+  && echo "${sha}  /tmp/gitleaks.tar.gz" | sha256sum -c - \
+  && tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks \
+  && rm /tmp/gitleaks.tar.gz \
+  && gitleaks version
+
 # Non-root user: the image's built-in `node` (uid 1000; VS Code remaps it to the host uid).
 USER node
 ENV RUSTUP_HOME=/home/node/.rustup \

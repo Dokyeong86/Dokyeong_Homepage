@@ -12,7 +12,13 @@ onlyBuiltDependencies: []
 strictDepBuilds: true
 # Packages whose install scripts are intentionally NOT run (prebuilt binaries are
 # provided through optionalDependencies, so they work without the script).
-ignoredBuiltDependencies: []
+# - esbuild: wrangler bundler. The postinstall only verifies/links the platform binary that is
+#   already installed from the optional @esbuild/<platform> package (HP-020, C-10).
+# - workerd: wrangler/miniflare local runtime. The postinstall only links the optional
+#   @cloudflare/workerd-<platform> binary; CI never runs workerd (deploy/versions upload only).
+ignoredBuiltDependencies:
+  - esbuild
+  - workerd
 
 # Do not resolve versions published less than 3 days ago (minutes).
 minimumReleaseAge: 4320

@@ -20,7 +20,7 @@
 | Dev agent | `.claude/agents/dev.md` | 구현, 테스트, 보안 셀프체크, 인프라 코드 | 스펙/ADR 범위 밖 변경 금지 |
 | Design agent | `.claude/agents/design.md` | **디자인 시스템 소유·발전**(토큰·컴포넌트·가이드라인), IA, 와이어프레임, UI 스펙, 접근성, UI PR 디자인 리뷰 | 비즈니스 로직 변경 금지 |
 
-Duet = Owner ↔ PM agent(제품) · Architect agent(기술) 간 비동기 의사결정 루프. PM과 Architect의 의견이 다르면 양측 근거를 병기해 Owner가 결정한다. 채널: `docs/pm/DUET.md` + gitlab.com MR·Issue(ADR-0005). 에이전트는 Owner PC의 Claude Code에서만 실행한다(D-021c).
+Duet = Owner ↔ PM agent(제품) · Architect agent(기술) 간 비동기 의사결정 루프. PM과 Architect의 의견이 다르면 양측 근거를 병기해 Owner가 결정한다. 채널: `docs/pm/DUET.md` + gitlab.com MR·Issue(ADR-0005). 실행 위치: Dev = Owner PC Claude Code, PM/Orchestrator·Architect·Design = 각각 별도 클라우드 Claude Code 세션(역할 브랜치 → PO 브랜치 반영은 PO 세션 결정, main 머지는 Owner만). GitLab CI에서 에이전트 실행 금지(D-021c·D-023, ADR-0005).
 
 ## 3. 자율 실행 프로토콜 (Autonomous Run)
 
