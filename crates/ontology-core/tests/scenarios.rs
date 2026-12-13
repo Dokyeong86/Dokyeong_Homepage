@@ -626,32 +626,66 @@ fn name_only_match_never_auto_merges() {
     assert!(matches!(outcome(&g, &policy), MatchOutcome::Suggest(_)));
 }
 
+/// Two people asserted by the user (no source ids, so `SameSourceId` is not applicable).
+fn two_users(setup: impl FnOnce(&mut Log)) -> Graph {
+    let mut log = Log::new();
+    log.push(assert_entity(0, EntityKind::Person, user()));
+    log.push(assert_entity(1, EntityKind::Person, user()));
+    setup(&mut log);
+    log.graph()
+}
+
+fn evidence_of(outcome: &MatchOutcome) -> &ontology_core::MatchEvidence {
+    match outcome {
+        MatchOutcome::AutoMerge(e) | MatchOutcome::Suggest(e) => e,
+        MatchOutcome::NoMatch => panic!("expected evidence, got NoMatch"),
+    }
+}
+
+fn applicable(e: &ontology_core::MatchEvidence) -> Vec<(Feature, bool)> {
+    e.features
+        .iter()
+        .map(|f| (f.feature, f.applicable))
+        .collect()
+}
+
+// REVIEW-HP-022 §4 Q1 examples with the default weights 6/6/1/3. Name pairs chosen so the integer
+// Jaro-Winkler is exactly 9,000 / 3,000 / 9,500 basis points (see identity::jaro_winkler_bp).
+
 #[test]
-fn strong_identifiers_and_thresholds() {
-    let policy = MatchPolicy::default();
-    // Same email + same source id + same name → 10000 ≥ 9000 with strong ids: auto.
-    let g = two_people(|log| {
+fn m1_email_only_scores_10000_and_auto_merges() {
+    let g = two_users(|log| {
         for n in [0, 1] {
             log.push(set_prop(
                 n,
                 PropertyKey::Email,
-                Some(email("Ada@Corp.io")),
+                Some(email("ada@gmail.com")),
                 user(),
             ));
-            log.push(set_prop(n, PropertyKey::Name, Some(text("Ada")), user()));
         }
-        log.push(assert_entity(1, EntityKind::Person, github("u-1")));
     });
-    match outcome(&g, &policy) {
-        MatchOutcome::AutoMerge(e) => {
-            assert_eq!(e.total.basis_points(), 10_000);
-            assert_eq!(e.features.len(), 4);
-            assert_eq!(e.policy_version, 1);
-        }
-        other => panic!("expected auto merge, got {other:?}"),
-    }
-    // Email alone: 6/16 → 3750: below the suggestion threshold with the Proposed weights.
-    let g = two_people(|log| {
+    let out = outcome(&g, &MatchPolicy::default());
+    assert!(matches!(out, MatchOutcome::AutoMerge(_)), "{out:?}");
+    let e = evidence_of(&out);
+    assert_eq!(e.total.basis_points(), 10_000);
+    assert_eq!(
+        applicable(e),
+        vec![
+            (Feature::EmailExact, true),
+            (Feature::EmailDomain, false), // public domain only
+            (Feature::NameSimilarity, false),
+            (Feature::SameSourceId, false),
+        ]
+    );
+}
+
+#[test]
+fn m1_email_name_090_company_domain_scores_9700_and_auto_merges() {
+    assert_eq!(
+        ontology_core::identity::jaro_winkler_bp("facb", "fhacib"),
+        9_000
+    );
+    let g = two_users(|log| {
         for n in [0, 1] {
             log.push(set_prop(
                 n,
@@ -660,11 +694,122 @@ fn strong_identifiers_and_thresholds() {
                 user(),
             ));
         }
+        log.push(set_prop(0, PropertyKey::Name, Some(text("facb")), user()));
+        log.push(set_prop(1, PropertyKey::Name, Some(text("fhacib")), user()));
     });
-    match outcome(&g, &policy) {
-        MatchOutcome::NoMatch => {}
-        other => panic!("expected no match, got {other:?}"),
-    }
+    let out = outcome(&g, &MatchPolicy::default());
+    assert!(matches!(out, MatchOutcome::AutoMerge(_)), "{out:?}");
+    // (10000·6 + 10000·1 + 9000·3) / 10 = 9700
+    assert_eq!(evidence_of(&out).total.basis_points(), 9_700);
+}
+
+#[test]
+fn m1_shared_mailbox_email_name_030_scores_7900_and_suggests() {
+    assert_eq!(
+        ontology_core::identity::jaro_winkler_bp("abcdefghij", "baklmnopqr"),
+        3_000
+    );
+    let g = two_users(|log| {
+        for n in [0, 1] {
+            log.push(set_prop(
+                n,
+                PropertyKey::Email,
+                Some(email("team@corp.io")),
+                user(),
+            ));
+        }
+        log.push(set_prop(
+            0,
+            PropertyKey::Name,
+            Some(text("abcdefghij")),
+            user(),
+        ));
+        log.push(set_prop(
+            1,
+            PropertyKey::Name,
+            Some(text("baklmnopqr")),
+            user(),
+        ));
+    });
+    let out = outcome(&g, &MatchPolicy::default());
+    assert!(matches!(out, MatchOutcome::Suggest(_)), "{out:?}");
+    // (10000·6 + 10000·1 + 3000·3) / 10 = 7900
+    assert_eq!(evidence_of(&out).total.basis_points(), 7_900);
+}
+
+#[test]
+fn m1_name_only_095_suggests_without_strong_identifier() {
+    assert_eq!(
+        ontology_core::identity::jaro_winkler_bp("abcdefgh", "abcdefgx"),
+        9_500
+    );
+    let g = two_users(|log| {
+        log.push(set_prop(
+            0,
+            PropertyKey::Name,
+            Some(text("abcdefgh")),
+            user(),
+        ));
+        log.push(set_prop(
+            1,
+            PropertyKey::Name,
+            Some(text("abcdefgx")),
+            user(),
+        ));
+    });
+    let out = outcome(&g, &MatchPolicy::default());
+    assert!(matches!(out, MatchOutcome::Suggest(_)), "{out:?}");
+    assert_eq!(evidence_of(&out).total.basis_points(), 9_500);
+}
+
+#[test]
+fn m1_no_applicable_feature_is_no_match() {
+    let g = two_users(|_| {});
+    assert_eq!(outcome(&g, &MatchPolicy::default()), MatchOutcome::NoMatch);
+    // Only one side has an email: still nothing comparable.
+    let g = two_users(|log| {
+        log.push(set_prop(
+            0,
+            PropertyKey::Email,
+            Some(email("ada@corp.io")),
+            user(),
+        ));
+    });
+    assert_eq!(outcome(&g, &MatchPolicy::default()), MatchOutcome::NoMatch);
+}
+
+#[test]
+fn m1_same_provider_without_same_source_id_counts_as_mismatch() {
+    // Both from GitHub with different records: SameSourceId applicable, score 0.
+    // Email exact: (10000·6 + 0·6) / 12 = 5000 → below the suggestion threshold.
+    let g = two_people(|log| {
+        for n in [0, 1] {
+            log.push(set_prop(
+                n,
+                PropertyKey::Email,
+                Some(email("ada@gmail.com")),
+                user(),
+            ));
+        }
+    });
+    let policy = MatchPolicy {
+        suggest_threshold: ontology_core::Confidence::ZERO,
+        ..MatchPolicy::default()
+    };
+    let out = outcome(&g, &policy);
+    let e = evidence_of(&out);
+    assert_eq!(e.total.basis_points(), 5_000);
+    assert!(e.features.iter().any(|f| f.feature == Feature::SameSourceId
+        && f.applicable
+        && f.score.basis_points() == 0));
+    assert_eq!(outcome(&g, &MatchPolicy::default()), MatchOutcome::NoMatch);
+}
+
+#[test]
+fn m1_evidence_without_applicable_field_reads_as_applicable() {
+    let legacy = r#"{"feature":"email_exact","score":10000,"weight":6}"#;
+    let f: ontology_core::identity::FeatureScore = serde_json::from_str(legacy).unwrap();
+    assert!(f.applicable);
 }
 
 #[test]
@@ -699,15 +844,15 @@ fn public_domain_scores_zero_and_rejected_pair_is_never_matched() {
             MatchOutcome::Suggest(e) => e,
             other => panic!("{other:?}"),
         };
-        e.features
+        let f = e
+            .features
             .iter()
             .find(|f| f.feature == Feature::EmailDomain)
-            .unwrap()
-            .score
-            .basis_points()
+            .unwrap();
+        (f.applicable, f.score.basis_points())
     };
-    assert_eq!(domain_score(&shared_domain("gmail.com")), 0);
-    assert_eq!(domain_score(&shared_domain("corp.io")), 10_000);
+    assert_eq!(domain_score(&shared_domain("gmail.com")), (false, 0));
+    assert_eq!(domain_score(&shared_domain("corp.io")), (true, 10_000));
 
     let g = two_people(|log| {
         for n in [0, 1] {
@@ -747,4 +892,84 @@ fn different_kinds_never_auto_merge() {
         outcome(&g, &MatchPolicy::default()),
         MatchOutcome::Suggest(_)
     ));
+}
+
+#[test]
+fn m2_rejection_disables_every_auto_edge_of_the_component() {
+    // A–B rejected on one replica; another replica merges B–C (user) and C–A (auto).
+    let mut log = Log::new();
+    for n in [0, 1, 2] {
+        log.push(assert_entity(n, EntityKind::Person, user()));
+    }
+    log.push(EventPayload::MergeRejected {
+        a: entity(0),
+        b: entity(1),
+    });
+    log.push(EventPayload::EntitiesMerged {
+        merge: merge(0),
+        a: entity(1),
+        b: entity(2),
+        evidence: evidence(),
+        actor: MergeActor::User,
+    });
+    log.push(EventPayload::EntitiesMerged {
+        merge: merge(1),
+        a: entity(2),
+        b: entity(0),
+        evidence: evidence(),
+        actor: MergeActor::Auto { policy_version: 1 },
+    });
+    let g = log.graph();
+    assert_ne!(
+        g.canonical(entity(0)),
+        g.canonical(entity(1)),
+        "rejection must hold"
+    );
+    assert_eq!(g.canonical(entity(2)), entity(1), "the user edge stays");
+    assert!(!g.is_merge_active(merge(1)));
+    assert!(g.is_merge_active(merge(0)));
+    assert!(
+        g.diagnostics()
+            .contains(&Diagnostic::AutoMergeRejected { merge: merge(1) })
+    );
+    // An explicit user merge of the rejected pair wins over the rejection.
+    log.push(EventPayload::EntitiesMerged {
+        merge: merge(2),
+        a: entity(0),
+        b: entity(1),
+        evidence: evidence(),
+        actor: MergeActor::User,
+    });
+    let g = log.graph();
+    assert_eq!(g.canonical(entity(1)), entity(0));
+    assert!(
+        g.is_merge_active(merge(1)),
+        "the rejection is overridden, the auto edge is back"
+    );
+}
+
+#[test]
+fn m2_auto_edges_outside_the_tainted_component_stay_active() {
+    let mut log = Log::new();
+    for n in 0..5 {
+        log.push(assert_entity(n, EntityKind::Person, user()));
+    }
+    log.push(EventPayload::MergeRejected {
+        a: entity(0),
+        b: entity(1),
+    });
+    for (m, a, b) in [(0, 0, 2), (1, 2, 1), (2, 3, 4)] {
+        log.push(EventPayload::EntitiesMerged {
+            merge: merge(m),
+            a: entity(a),
+            b: entity(b),
+            evidence: evidence(),
+            actor: MergeActor::Auto { policy_version: 1 },
+        });
+    }
+    let g = log.graph();
+    assert!(!g.is_merge_active(merge(0)) && !g.is_merge_active(merge(1)));
+    assert!(g.is_merge_active(merge(2)));
+    assert_eq!(g.canonical(entity(4)), entity(3));
+    assert_eq!(g.canonical(entity(2)), entity(2));
 }

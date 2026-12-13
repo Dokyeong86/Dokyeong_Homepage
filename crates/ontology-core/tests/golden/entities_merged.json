@@ -14,7 +14,8 @@
         {
           "feature": "email_exact",
           "score": 10000,
-          "weight": 6
+          "weight": 6,
+          "applicable": true
         }
       ],
       "total": 9500,

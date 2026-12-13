@@ -205,6 +205,8 @@ struct Derived {
     members: BTreeMap<EntityId, Vec<EntityId>>,
     /// Facts hidden by a live suppression.
     suppressed: BTreeSet<FactRef>,
+    /// Automatic merge edges disabled because their component would join a rejected pair.
+    inactive_auto: BTreeSet<MergeId>,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -241,6 +243,48 @@ impl fmt::Debug for Graph {
 
 fn ordered_pair(a: EntityId, b: EntityId) -> (EntityId, EntityId) {
     if a <= b { (a, b) } else { (b, a) }
+}
+
+/// Union-find over entity ids. The root of a component is always its smallest id (union links
+/// the larger root under the smaller), so the root is the merge representative.
+#[derive(Debug, Clone, Default)]
+struct Dsu {
+    parent: BTreeMap<EntityId, EntityId>,
+}
+
+impl Dsu {
+    fn find(&mut self, x: EntityId) -> EntityId {
+        let mut root = x;
+        while let Some(&p) = self.parent.get(&root) {
+            if p == root {
+                break;
+            }
+            root = p;
+        }
+        let mut cur = x;
+        while let Some(&p) = self.parent.get(&cur) {
+            if p == root {
+                break;
+            }
+            self.parent.insert(cur, root);
+            cur = p;
+        }
+        root
+    }
+
+    fn union(&mut self, a: EntityId, b: EntityId) {
+        self.parent.entry(a).or_insert(a);
+        self.parent.entry(b).or_insert(b);
+        let (ra, rb) = (self.find(a), self.find(b));
+        if ra != rb {
+            let (lo, hi) = if ra < rb { (ra, rb) } else { (rb, ra) };
+            self.parent.insert(hi, lo);
+        }
+    }
+
+    fn nodes(&self) -> impl Iterator<Item = EntityId> + use<> {
+        self.parent.keys().copied().collect::<Vec<_>>().into_iter()
+    }
 }
 
 impl Graph {
@@ -453,55 +497,67 @@ impl Graph {
         self.derived.get_or_init(|| self.build_derived())
     }
 
-    fn merge_active(&self, id: &MergeId, record: &MergeRecord) -> bool {
-        !self.reverted.contains(id)
-            && !(matches!(record.actor, MergeActor::Auto { .. })
-                && self.rejected.contains(&ordered_pair(record.a, record.b)))
+    /// Merge components (AP-003 §3.5, revised by REVIEW-HP-022 M2) — a function of the event
+    /// set, so independent of application order:
+    /// 1. drop reverted edges;
+    /// 2. components of the User edges alone; a rejected pair already joined by User edges is
+    ///    overridden by the user's own merge and ignored;
+    /// 3. add the Auto edges; every component that now contains both ends of a remaining
+    ///    rejected pair has **all** its Auto edges disabled (User edges stay);
+    /// 4. final components = User edges + still-active Auto edges.
+    ///
+    /// Returns `(parent map of the final union-find, disabled Auto edges)`.
+    fn merge_components(&self) -> (Dsu, BTreeSet<MergeId>) {
+        let live: Vec<(&MergeId, &MergeRecord)> = self
+            .merges
+            .iter()
+            .filter(|(id, _)| !self.reverted.contains(id))
+            .collect();
+        let is_auto = |r: &MergeRecord| matches!(r.actor, MergeActor::Auto { .. });
+        let mut user = Dsu::default();
+        for (_, r) in live.iter().filter(|(_, r)| !is_auto(r)) {
+            user.union(r.a, r.b);
+        }
+        let mut rejections: Vec<(EntityId, EntityId)> = Vec::new();
+        for &(a, b) in &self.rejected {
+            if user.find(a) != user.find(b) {
+                rejections.push((a, b));
+            }
+        }
+        let mut with_auto = user.clone();
+        for (_, r) in live.iter().filter(|(_, r)| is_auto(r)) {
+            with_auto.union(r.a, r.b);
+        }
+        let tainted: BTreeSet<EntityId> = rejections
+            .iter()
+            .filter_map(|(a, b)| {
+                let ra = with_auto.find(*a);
+                (ra == with_auto.find(*b)).then_some(ra)
+            })
+            .collect();
+        let mut inactive = BTreeSet::new();
+        let mut last = user;
+        for (id, r) in live.iter().filter(|(_, r)| is_auto(r)) {
+            if tainted.contains(&with_auto.find(r.a)) {
+                inactive.insert(**id);
+            } else {
+                last.union(r.a, r.b);
+            }
+        }
+        (last, inactive)
     }
 
     fn build_derived(&self) -> Derived {
-        // Union-find over active merge edges; representative = smallest id.
-        let mut parent: BTreeMap<EntityId, EntityId> = BTreeMap::new();
-        fn find(parent: &mut BTreeMap<EntityId, EntityId>, x: EntityId) -> EntityId {
-            let mut root = x;
-            while let Some(&p) = parent.get(&root) {
-                if p == root {
-                    break;
-                }
-                root = p;
-            }
-            let mut cur = x;
-            while let Some(&p) = parent.get(&cur) {
-                if p == root {
-                    break;
-                }
-                parent.insert(cur, root);
-                cur = p;
-            }
-            root
-        }
-        let mut diagnostics = Vec::new();
-        for (id, record) in &self.merges {
-            if !self.merge_active(id, record) {
-                if !self.reverted.contains(id) {
-                    diagnostics.push(Diagnostic::AutoMergeRejected { merge: *id });
-                }
-                continue;
-            }
-            parent.entry(record.a).or_insert(record.a);
-            parent.entry(record.b).or_insert(record.b);
-            let ra = find(&mut parent, record.a);
-            let rb = find(&mut parent, record.b);
-            if ra != rb {
-                let (lo, hi) = if ra < rb { (ra, rb) } else { (rb, ra) };
-                parent.insert(hi, lo);
-            }
-        }
-        let nodes: Vec<EntityId> = parent.keys().copied().collect();
+        let (mut parent, inactive_auto) = self.merge_components();
+        let mut diagnostics: Vec<Diagnostic> = inactive_auto
+            .iter()
+            .map(|merge| Diagnostic::AutoMergeRejected { merge: *merge })
+            .collect();
+        let nodes: Vec<EntityId> = parent.nodes().collect();
         let mut rep = BTreeMap::new();
         let mut members: BTreeMap<EntityId, Vec<EntityId>> = BTreeMap::new();
         for node in nodes {
-            let root = find(&mut parent, node);
+            let root = parent.find(node);
             rep.insert(node, root);
             members.entry(root).or_default().push(node);
         }
@@ -549,6 +605,7 @@ impl Graph {
             rep,
             members,
             suppressed,
+            inactive_auto,
             diagnostics,
         }
     }
@@ -804,9 +861,9 @@ impl Graph {
     /// True if `merge` exists and is active (not reverted, not a rejected auto merge).
     #[must_use]
     pub fn is_merge_active(&self, merge: MergeId) -> bool {
-        self.merges
-            .get(&merge)
-            .is_some_and(|r| self.merge_active(&merge, r))
+        self.merges.get(&merge).is_some_and(|_| {
+            !self.reverted.contains(&merge) && !self.derived().inactive_auto.contains(&merge)
+        })
     }
 
     /// True if `relation` is live (added, not removed, endpoints visible).
