@@ -90,11 +90,21 @@ pg -A -t -F ' ' -c "SELECT relname, pg_size_pretty(pg_total_relation_size(oid)) 
 log "isolation check (as app_runtime)"
 app -v u1="${USERS[0]##* }" -v u2="${USERS[1]##* }" <"$HERE/sql/isolation.sql" | tee "$OUT/isolation.txt"
 expect() { grep -qx "$1" "$OUT/isolation.txt" || { echo "isolation FAIL: expected '$1'" >&2; exit 1; }; }
-expect "unscoped_relations|0"
 expect "u1_relations|50000"
 expect "u1_foreign_rows|0"
 expect "u1_reads_u2_node|0"
-expect "after_commit_relations|0"
+# Unset scope and the '' left after a committed SET LOCAL must both fail loudly (42501).
+expect_scope_error() {
+  local out
+  if out="$(app -c "$1" 2>&1)"; then
+    echo "isolation FAIL: expected 42501 for: $1 (got: $out)" >&2
+    exit 1
+  fi
+  grep -q "tenant scope not set" <<<"$out" || { echo "isolation FAIL: wrong error: $out" >&2; exit 1; }
+  echo "$2|error 42501" | tee -a "$OUT/isolation.txt"
+}
+expect_scope_error "SELECT count(*) FROM relations" "unscoped_relations"
+expect_scope_error "BEGIN; SET LOCAL app.user_id = '${USERS[0]##* }'; COMMIT; SELECT count(*) FROM relations" "after_commit_relations"
 log "isolation ok"
 
 log "graph shape"
@@ -144,6 +154,23 @@ bench() { # config
 : >"$OUT/latency.txt"
 log "bench config A (AP-008 §5 indexes): warmup $WARMUP, measured $RUNS per query"
 bench A
+
+explain() { # label
+  app -v owner="${USERS[3]##* }" <"$HERE/sql/explain.sql" >"$OUT/explain_$1.txt"
+}
+explain function
+
+if [ "${COMPARE_NULLIF:-1}" = 1 ]; then
+  log "policy comparison: NULLIF policy (first run), config A"
+  pg <"$HERE/sql/policy_nullif.sql"
+  explain nullif
+  cp "$OUT/latency.txt" "$OUT/latency_function_only.txt"
+  : >"$OUT/latency.txt"
+  bench N
+  mv "$OUT/latency.txt" "$OUT/latency_nullif.txt"
+  mv "$OUT/latency_function_only.txt" "$OUT/latency.txt"
+  pg <"$HERE/sql/policy_function.sql"
+fi
 
 log "indexes (config B, covering) + analyze"
 pg <"$HERE/sql/indexes_b.sql"

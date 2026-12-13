@@ -89,6 +89,31 @@
 1. **정책 식 보완 필요(Architect 확인)**: 첫 실행에서 `USING (owner_id = current_setting('app.user_id', true)::uuid)`는 같은 세션이 한 번 `SET LOCAL`을 쓴 뒤 COMMIT하면 설정값이 NULL이 아닌 **빈 문자열**로 남아 `''::uuid` 변환 **오류**가 났다(`invalid input syntax for type uuid: ""`). 데이터는 새지 않지만(fail-closed), Hyperdrive처럼 연결을 재사용하는 환경에서 범위 설정을 빠뜨린 요청이 0행이 아니라 오류로 끝난다. PoC는 `NULLIF(current_setting('app.user_id', true), '')::uuid`로 바꿔 0행이 되게 했다. ADR-0003 §3.3의 정책 문구(`current_setting('app.user_id')::uuid`, `missing_ok` 없음)는 미설정 시 항상 오류 — 어느 동작을 원하는지 결정 필요(오류 쪽이 버그 발견에는 유리).
 2. 앱 조건과 RLS가 같은 `owner_id` 조건이라 플래너는 인덱스 선두 열을 그대로 쓴다(질의 계획 비용 증가는 관찰되지 않음 — 측정치 기준).
 
+### 5.1 `app.current_user_id()` 정책으로 재측정 (2026-12-13, HP-033 ③ 요청)
+
+ADR-0003 §3.3 결정(미설정·빈 문자열 = 오류 42501)에 따라 `poc/g1/sql/schema.sql`의 정책을 `owner_id = app.current_user_id()`로 바꾸고 같은 실행 안에서 첫 실행의 NULLIF 정책(`sql/policy_nullif.sql`)과 비교했다(`COMPARE_NULLIF=1`, 기본값).
+
+| 확인 | 결과 |
+|---|---|
+| 격리 | u1 범위 50,000행·타 소유자 0·u2 조회 0. **범위 미설정 → `tenant scope not set`(42501)**, **`SET LOCAL` 후 COMMIT한 같은 세션 → 42501**(첫 실행의 `''::uuid` 캐스트 오류 대신 명확한 오류) |
+| 실행 계획(`out/explain_*.txt`, u4의 q1·q3) | 두 정책 모두 정책 조건이 **One-Time Filter**(질의당 1회 평가)로 붙고, 인덱스 조건은 앱 계층의 `owner_id = …`가 그대로 쓰인다. 노드 종류·인덱스 선택이 같다 |
+| 지연 | 아래 표. 차이는 대부분 측정 잡음 범위이며 방향이 일정하지 않다. 함수 정책을 먼저 재서 u4 q3·q4는 캐시가 덜 데워진 순서 효과가 섞였을 수 있다(확인 필요 — 순서를 바꿔 재측정하면 확정) |
+
+| 사용자 | 질의 | 함수 p50 | 함수 p95 | NULLIF p50 | NULLIF p95 |
+|---|---|---|---|---|---|
+| u2 10⁵ | q1 | 0.36 | 0.78 | 0.35 | 0.45 |
+| | q2 | 0.99 | 1.55 | 1.08 | 1.71 |
+| | q3 | 4.36 | 8.30 | 5.00 | 9.79 |
+| | q4 | 5.41 | 9.65 | 5.85 | 10.83 |
+| u4 10⁶ | q1 | 0.49 | 0.65 | 0.46 | 0.70 |
+| | q2 | 1.48 | 2.35 | 1.47 | 2.43 |
+| | q3 | 13.26 | 24.79 | 8.69 | 16.88 |
+| | q4 | 12.72 | 22.32 | 11.16 | 20.78 |
+
+- 같은 실행의 포함 인덱스(B, 함수 정책) u4 q3 p95는 8.11 ms로, 첫 실행(7.00 ms)과 같은 수준.
+- 이 재실행은 첫 실행보다 전반적으로 느렸다(같은 컨테이너의 다른 작업 부하 — 알고리즘 u3도 119 → 218 ms). 절대값보다 같은 실행 안의 비교로 읽는다.
+- 결론: `app.current_user_id()`는 실행 계획을 바꾸지 않으며, 이 측정에서 지연 증가를 확인하지 못했다.
+
 ## 6. 메모리 내 알고리즘 (Rust, `poc/g1/algo`)
 
 | 사용자 | 노드 | 간선 | 적재(CSV→색인) | CSR 구성 | PageRank | WCC | LPA | **알고리즘 합계** | 그래프 RSS | 최대 RSS |
@@ -122,4 +147,4 @@ KEEP=1 bash poc/g1/run.sh     # 컨테이너 유지(질의 계획 확인용: doc
 RUNS=500 WARMUP=100 bash poc/g1/run.sh
 ```
 
-파일: `poc/g1/sql/`(스키마·RLS·생성·인덱스·격리), `poc/g1/bench/`(pgbench 질의 4종), `poc/g1/percentiles.py`(백분위수), `poc/g1/algo/`(Rust, 독립 workspace).
+파일: `poc/g1/sql/`(스키마·RLS(`app.current_user_id()`)·생성·인덱스·격리·정책 비교·EXPLAIN), `poc/g1/bench/`(pgbench 질의 4종), `poc/g1/percentiles.py`(백분위수), `poc/g1/algo/`(Rust, 독립 workspace).
