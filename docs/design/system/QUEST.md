@@ -159,4 +159,4 @@
 | Dev | 너구리 | 레서판다 | 실제 에셋 채택 |
 | Design | 카멜레온 | 토끼 | 실제 에셋 채택 |
 | 에이전트 이름 | — | Scribe·Builder·Smith·Painter | 채택. 역할명(PM 등)과 항상 병기 |
-| 키 아트 용량 | 목표 ≤ 400 KB | 724.3 KB(WebP 2400w) | 반응형 960/1440/2400w + AVIF 재인코딩 필요(HP-108) |
+| 키 아트 용량 | 목표 ≤ 400 KB | v1.1(HP-018): LCP 후보 `keyart-wide-1920.avif` 277.9 KB, 모바일 `keyart-portrait-1080.avif` 222.3 KB. 대형 화면 전용 `keyart-wide-2560.avif` 409.4 KB(소폭 초과) | 반응형 AVIF/WebP 세트로 해소(PROVENANCE §7). LCP 실측은 HP-108 |
