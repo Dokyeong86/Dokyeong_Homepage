@@ -69,6 +69,9 @@
   padding-block: var(--dk-space-24);
   color: var(--dk-color-text-secondary);
 }
+.dk-table__action {
+  margin-inline-start: var(--dk-space-12);
+}
 .dk-table__error-icon {
   color: var(--dk-color-status-danger);
   font-weight: var(--dk-font-weight-bold);

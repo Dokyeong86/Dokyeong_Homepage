@@ -25,6 +25,12 @@ export const POLICY: ConnectionPolicy = {
   status: { tone: "success", label: "동기화됨" },
 };
 
+/** Before connecting (request variant): no sync status yet (REVIEW-HP-017 m-1). */
+export const POLICY_REQUEST: ConnectionPolicy = {
+  ...POLICY,
+  status: { tone: "neutral", label: "연결 전" },
+};
+
 export const POLICY_SCOPE_CHANGE: ConnectionPolicy = {
   ...POLICY,
   scopes: [
