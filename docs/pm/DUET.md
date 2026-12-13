@@ -9,7 +9,7 @@
 **현황**: GitHub API 확인 결과 `main` 보호 없음(`protected=false`, ruleset 0). 클라우드 세션 3개(PO·Architect·Design)가 push 권한을 가진 상태.
 **권고**: 지금 GitHub `main` 보호를 켜거나(`docs/dev/BRANCH_PROTECTION.md`는 GitLab판으로 바뀌었으므로 GitHub에서는 "PR 필수 + force push·삭제 금지"만 설정), gitlab.com 가져오기 직후 GitHub 저장소를 보관(Archive) 처리.
 
-**Owner 답변:**
+**Owner 답변 (2026-12-13):** PC 사용 가능할 때 진행(gitlab.com 가져오기와 함께). 그 전까지 클라우드 세션은 GitHub `main`에 push하지 않는다(PO·Architect·Design 모두 역할 브랜치만 사용).
 
 ---
 
@@ -133,6 +133,7 @@
 | D-021c | GitLab 예약 파이프라인으로 Claude 자율 실행 **하지 않음** — 에이전트는 PC Claude Code에서만 실행 | 2026-12-13 | ADR-0005 개정 |
 | D-021d | GitHub → gitlab.com 저장소 이전은 Owner가 직접 진행("GitHub에서 가져오기") | 2026-12-13 | 이전 가이드(HP-020) |
 | D-023 | 에이전트 실행 위치 변경(D-021c의 "PC 전용" 대체): **Dev만 Owner PC**(개발 환경 구성 목적), **Architect·Designer는 각각 별도 클라우드 Claude Code 세션**(Architect: `arch/session-intake` 브랜치 — PO 브랜치 기준, Designer: `design/` 브랜치). 역할 브랜치의 반영은 PO 세션이 결정, main 머지·운영 배포는 Owner만. GitLab CI에서 에이전트 실행 금지는 유지 | 2026-12-13 | ADR-0005 개정 2, CLAUDE.md §2 |
+| D-025 | CODEOWNERS GitLab 사용자명 = `dkyeom`. D-020-1(GitHub main 보호)과 gitlab.com 가져오기는 Owner PC 사용 가능 시 진행 | 2026-12-13 | `.gitlab/CODEOWNERS`, GITLAB-MIGRATION §12 |
 | D-001f | 언어 구성 Rust(백엔드) + TypeScript(UI·Cloudflare 연결 계층), AP-002 균형 원칙 전체 동의 | 2026-12-12 | AP-002 → HP-011에서 ADR 반영 |
 | D-012 | 공개 홈 이미지 원천: (1) Owner 초상 = Owner를 상징하는 **가상 3D 해달 캐릭터**(실사 인물 사진 미사용), (2) 키 아트 = 반 고흐 「별이 빛나는 밤」(1889) **약간 변형한 오마주**를 자체 생성(작가 1890년 사망으로 원작은 퍼블릭 도메인으로 판단되나, 특정 사진 복제본의 권리는 국가별로 다를 수 있어 **확인 필요** → 복제 사진을 쓰지 않고 자체 생성), (3) 에이전트 초상 4종 = **귀여운 3D 동물 캐릭터**("AI 에이전트 캐릭터" 표기) | 2026-12-12 | BACKLOG HP-107·HP-108, `docs/pm/briefs/RUN-03.md`, CONCEPT §10.2 갱신은 design(HP-107) |
 | D-013 | 자율 실행 지시(Run #3): "PM을 중심으로 각종 agent들을 총괄하여 토큰을 모두 소비할 때까지 업무 진행" → 이번 세션은 연속 자율 실행. 모든 작업은 세션 브랜치에 커밋(Owner 요청 전 PR 없음) → 미머지 PR WIP limit 비적용, "런당 작업 ≤ 2개" 제한은 이 세션에 한해 완화. 머지·main 반영은 여전히 Owner만 | 2026-12-12 | RUNLOG Run #3, D-002(부분) |

@@ -190,7 +190,7 @@ git status            # "Your branch is up to date with 'origin/main'"
 
 ## 12. HP-020 Part 2 이후 Owner 작업 (활성화 순서)
 
-1. **CODEOWNERS 사용자명**: `.gitlab/CODEOWNERS`의 `{{OWNER_GITLAB_USERNAME}}`을 GitLab 사용자명으로 바꾸도록 회신(이메일 금지). 에이전트가 MR로 반영.
+1. **CODEOWNERS 사용자명**: ✅ 완료(2026-12-13) — `.gitlab/CODEOWNERS`에 `@dkyeom` 반영.
 2. **CI Lint**: 가져온 프로젝트에서 Build → Pipeline editor(또는 CI Lint)로 `.gitlab-ci.yml` 문법·스키마 확인(로컬에서는 `yaml` 파싱 + `scripts/ci/check-ci-policy.ts`만 검증됨). 첫 MR 파이프라인에서 확인할 항목:
    - `tags: [$RUNNER_TAG]`(rules 변수)가 동작하는지. 안 되면 리터럴 `saas-linux-small-amd64`로 바꾼다(HP-020 C-6).
    - `semgrep-sast` 재정의(stage `check`, rules, `gl-sast-report.json` artifact)와 `sast:gate`가 보고서를 받는지.

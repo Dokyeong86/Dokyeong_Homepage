@@ -1,5 +1,5 @@
 # All changes are reviewed by the Owner (SEC-04, ADR-0013 §7). On GitLab Free this file drives
 # review notifications only; Code Owner approval is not enforced (Premium).
-# {{OWNER_GITLAB_USERNAME}} is a placeholder until the Owner confirms the GitLab username (HP-020).
+# Owner GitLab username confirmed by the Owner on 2026-12-13 (HP-020).
 # Use the username only — never an email address.
-* @{{OWNER_GITLAB_USERNAME}}
+* @dkyeom
