@@ -2,6 +2,15 @@
 
 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/) · 버전: SemVer(규칙은 GOVERNANCE.md §1). 기준선 v0 = CONCEPT.md §5(HP-008) + §10.2.
 
+## [1.2.0] — 2026-12-13 (HP-017 갤러리 스펙, HP-013(b))
+
+### Added
+- `GALLERY.md`: 컴포넌트 갤러리 레이아웃 스펙 — 테마별 정적 HTML 3장, 토큰 견본, 11종 상태 매트릭스, 상호작용 캡처, 테스트·증빙 매트릭스, Design 리뷰 체크리스트.
+
+### Known gaps
+- Select combobox 변형: HP-017에서 미구현(REVIEW-HP-014 #6). 첫 소비처가 생길 때 별도 작업.
+- Tabs·Panel·Toast 구현과 갤러리 구역: HP-017 범위 밖.
+
 ## [1.1.1] — 2026-12-13 (HP-014 리뷰)
 
 문서 수정만(patch).

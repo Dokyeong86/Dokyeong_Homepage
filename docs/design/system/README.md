@@ -1,6 +1,6 @@
-# Dokyeong Design System v1.1.1
+# Dokyeong Design System v1.2.0
 
-> 소유: Design agent · 상태: v1.1.1 (2026-12-13, HP-014 리뷰 반영) — 최초 v1.0.0 (2026-12-12, HP-012) · 근거 결정: D-011(두 세계), D-012(Quest 이미지), D-014(캐릭터 기본안, 가역)
+> 소유: Design agent · 상태: v1.2.0 (2026-12-13, 갤러리 스펙 추가) — 최초 v1.0.0 (2026-12-12, HP-012) · 근거 결정: D-011(두 세계), D-012(Quest 이미지), D-014(캐릭터 기본안, 가역)
 > 한 문장: **하나의 토큰 원천, 두 개의 세계 — 업무툴은 계기처럼 정확하게(Instrument), 공개 홈은 별밤 아래 파티처럼 기억에 남게(Quest).**
 
 ## 1. 결론
@@ -35,7 +35,8 @@
 | [COMPONENTS.md](./COMPONENTS.md) | 컴포넌트 15종: 해부·변형·상태·토큰·키보드/ARIA·Do/Don't |
 | [QUEST.md](./QUEST.md) | 공개 홈 아트 디렉션 v2: 3D 해달·동물 파티, 별밤 오마주 키 아트, 모션 카탈로그 |
 | [GOVERNANCE.md](./GOVERNANCE.md) | SemVer, 기여 흐름, PR 리뷰 체크리스트, 하드코딩 예외 목록 |
-| [CHANGELOG.md](./CHANGELOG.md) | 변경 이력(v1.0.0 → v1.1.1) |
+| [GALLERY.md](./GALLERY.md) | 컴포넌트 갤러리 레이아웃 스펙(HP-017, HP-013(b)) |
+| [CHANGELOG.md](./CHANGELOG.md) | 변경 이력(v1.0.0 → v1.2.0) |
 
 ## 4. 토큰 흐름
 
