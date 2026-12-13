@@ -135,7 +135,7 @@ GitLab CI job 매핑(2026-12-13): [ADR-0013](0013-cicd-gitlab-cloudflare.md) §5
 | 항목 | 영향 | 해소 방법 |
 |---|---|---|
 | Containers 배치 지역과 서울 리전 DB 간 지연, 콜드 스타트 | 응답 지연 SLO | Phase 2 PoC 측정 |
-| Containers egress IP 고정 여부, 외부 DB 사설 연결 수단 | DB 접근 제어(ADR-0003 §7) | 공식 문서 확인 + PoC |
+| Containers egress IP 고정 여부, 외부 DB 사설 연결 수단 | DB 접근 제어(ADR-0003 §7) | 2026-12-13 문서 조사: 둘 다 미확인(outbound Worker는 HTTP 기준) → PoC P1, D-023([AP-003](../architecture/proposals/AP-003-data-identity-providers.md) §4). 실패 시 이전 트리거 4로 DB 사용 서비스 AWS 배치 |
 | Containers에서 Cloudflare Queues 등 바인딩 접근 방식(Worker 경유 vs HTTP API) | `Queue` 어댑터 설계 | Phase 3 설계 전 확인 |
 | Workers 정적 자산 `_headers` 규칙 수·줄 길이 한도 | §3.2 1순위 방식 가능 여부 | 문서 확인 완료(100개·2,000자, 2026-12-13). 초과 시 동작만 확인 필요 — 생성기가 fail-closed |
 | `_headers` 실환경 동작 3건: (1) 같은 규칙의 `!` 해제 + 재설정이 단일 값이 되는지, (2) `not_found_handling = "404-page"` 응답의 규칙 매칭 기준(요청 경로 vs `404.html`), (3) `/x.html`·`/x/`·`/quests/`(동명 `.html`과 디렉터리 공존)의 리다이렉트 | §3.2 R2·R3 성립 여부, R6(a) 트리거 | HP-006(재정의)·HP-005 배포 PoC에서 `wrangler dev` 또는 preview 배포로 확인 후 이 표에 결과 기록 |
@@ -155,3 +155,4 @@ GitLab CI job 매핑(2026-12-13): [ADR-0013](0013-cicd-gitlab-cloudflare.md) §5
 | 2026-12-13 | REVIEW-RUN03 반영: §3.2 `_headers` 한도·fail-closed(Architect) |
 | 2026-12-13 | D-021 반영(Architect): §3.4 G5 문구에 GitLab job 이름 병기, G1~G5의 GitLab 구현 위치는 ADR-0013 §5.2. 상태 변경 없음 |
 | 2026-12-13 | REVIEW-HP-103a 반영(Architect): §3.1 콘텐츠 형식 YAML(MDX는 개정으로만), §3.2 단일 `/*` 합집합 → 경로별 규칙 R1~R7(기본 거부 R2·R3는 HP-005 웹 배포 전 필수), §3.4 빌드 모드 가드 신설, §5 `_headers` 실환경 확인 항목. 상태 변경 없음(§3.2·§3.4 Proposed — Owner 승인 필요) |
+| 2026-12-13 | AP-003 반영(Architect): §5 Containers egress·사설 DB 연결 조사 결과(미확인) 기록, D-023·PoC P1 연결. 상태 변경 없음 |
