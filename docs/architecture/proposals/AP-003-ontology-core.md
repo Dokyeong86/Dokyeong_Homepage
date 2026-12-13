@@ -26,6 +26,7 @@
 | 정상 의존성 | `domain-core`(내부), `uuid`(workspace), `serde`(workspace, derive), `thiserror`(허용 목록, 버전은 workspace에 추가 — ADR-0011 §4.2 2.0.21) |
 | dev 의존성 | `proptest` 1.12.0(MIT OR Apache-2.0, MSRV 1.88, 2026-10-10 게시 — crates.io API 2026-12-13 조회), `serde_json` 1.0.157(ADR-0011 §4.2 허용, dev 한정) |
 | 빌드 대상 | native + `wasm32-unknown-unknown`. CI: `cargo build -p ontology-core --target wasm32-unknown-unknown --locked`(HP-020 `rust` job에 추가 — `rustup target add` 필요). `uuid`는 `v7` 생성 기능을 켜지 않으므로 wasm에서 `getrandom` 불필요 |
+| **서버 실행 경로(REVIEW-HP-022 Q3)** | Workers 메모리는 128 MB/isolate(Wasm 포함). 측정 약 1 KiB/이벤트 → **Worker에서 사용자 전체 `Graph`를 적재하지 않는다.** 서버 쓰기는 순수 함수 `plan(event) -> Vec<RegisterOp>`(이벤트 → 레지스터 갱신 연산)를 PG가 단조·교환 가능한 SQL(`ON CONFLICT … WHERE excluded.order_key > current.order_key` 등)로 적용. `Graph`는 로컬 모드·재구축(Containers)·차분 시험 기준 모델용 |
 | 시간·ID 공급 | 포트로 주입: `trait Clock { fn now_millis(&self) -> i64 }`, `trait IdSource { fn new_event_id(&mut self) -> EventId; fn new_entity_id(&mut self) -> EntityId; ... }` — 정의 위치 `crates/ports`, 구현은 어댑터. 코어 API는 값(`Hlc`, ID)을 인자로만 받는다 |
 | `unsafe` | 금지(workspace lint) |
 
@@ -39,6 +40,7 @@ id_type!(RelationId);   // domain-core의 id_type! 매크로 재사용(정규 �
 id_type!(EventId);
 id_type!(ReplicaId);    // 기기·서버 인스턴스별 복제본 ID. 기기 등록 시 1회 생성, 재사용 금지
 id_type!(MergeId);      // 병합 간선 ID
+id_type!(SuppressionId); // 억제 ID (REVIEW-HP-022: 구현 반영)
 ```
 - 모두 UUIDv7. 코어는 **버전 비트를 검증하지 않는다**(외부 소스·마이그레이션 데이터 수용). 정렬에 시각 의미를 두지 않으며 순서는 항상 HLC로 판단.
 - `id_type!` 매크로를 `domain-core`에서 `pub(crate)` → `#[macro_export]` 또는 `domain-core::id::define_id!`로 공개(Dev 작업, 소규모).
@@ -84,7 +86,7 @@ pub enum PropertyValue {
     Boolean(bool),
     Instant(Timestamp),         // domain-core::Timestamp (unix ms)
     Email(EmailAddress),        // 소문자 정규화된 주소. 형식 검증은 RFC 5322 전체가 아닌 `local@domain` 최소 규칙
-    Url(BoundedText),           // 스킴 http/https/mailto만
+    Url(UrlText),               // 검증된 URL newtype(스킴 http/https/mailto만) — REVIEW-HP-022 수용
 }
 ```
 - 부동소수점 값은 두지 않는다(비교·직렬화 결정성). 필요 시 정수 + 단위.
@@ -163,13 +165,13 @@ impl Hlc {
 ### 3.5 접기(fold) 의미론 — 상태는 이벤트 집합의 함수
 | 상태 요소 | 자료구조 | 규칙 |
 |---|---|---|
-| 적용된 이벤트 | `BTreeSet<EventId>` | 같은 ID 재적용은 무시(멱등). **같은 ID·다른 내용**은 `ApplyError::ConflictingDuplicate` |
+| 적용된 이벤트 | `BTreeSet<EventId>`(+ 내용 해시) | 같은 ID 재적용은 무시(멱등). **같은 ID·다른 내용**은 `ApplyError::ConflictingDuplicate`(먼저 적용된 쪽 유지 — 프로토콜 위반). 저장 어댑터는 `event_id` 유일 + 내용 해시 일치를 DB 제약으로 강제해 원천에 들어오지 못하게 한다(REVIEW-HP-022 m1) |
 | 엔터티 kind | entity별 OrderKey 최대 `EntityAsserted` | 동률 불가(전순서) |
 | 속성 | `(entity, key, channel)` → LWW 레지스터. `channel = UserInput \| Provider(id) \| Derived` | 채널 내 OrderKey 최대값 승. 읽기 해석: 억제되지 않은 레지스터 중 **UserInput > Provider(OrderKey 최대) > Derived** |
 | 관계 | OR-Set: `adds: BTreeMap<RelationId, RelationRecord>`, `removed: BTreeSet<RelationId>` | 살아있음 = adds에 있고 removed에 없음. remove가 add보다 먼저 와도 removed에 남아 이후 add를 무효화 → 교환 법칙 |
-| 병합 | OR-Set: `merges: BTreeMap<MergeId, (a, b, evidence, actor)>`, `reverted: BTreeSet<MergeId>` | 활성 간선의 연결 요소 = 동일 엔터티. 대표 = 요소 내 최소 EntityId. `MergeRejected` 쌍과 충돌하는 **Auto** 간선은 비활성 |
+| 병합 | OR-Set: `merges: BTreeMap<MergeId, (a, b, evidence, actor)>`, `reverted: BTreeSet<MergeId>` | 활성 간선의 연결 요소 = 동일 엔터티. 대표 = 요소 내 최소 EntityId. **(개정 REVIEW-HP-022 M2)** 비활성 규칙: (1) 되돌린 간선 제외 → (2) User 간선만으로 연결 요소를 구하고, 거부 쌍의 두 끝이 같은 요소에 있으면 그 거부는 사용자 병합이 우선(무시) → (3) Auto 간선을 더해 요소를 구했을 때 **어떤 유효 거부 쌍이 같은 요소에 들면 그 요소에 기여한 Auto 간선 전부 비활성** → (4) 최종 요소 재계산. 모두 집합의 함수라 순서 무관 |
 | 거부 쌍 | `BTreeSet<(EntityId, EntityId)>`(정렬 쌍) | 추가 전용(해제는 사용자 병합으로만 우회) |
-| 삭제 | entity별 `{ user: OR-Set(tombstone 이벤트 ID, restore가 관측 제거), provider: LWW(Tombstoned vs Asserted) }` | **사용자 삭제는 제공자 재주장보다 우선**(`EntityRestored`로만 해제). 제공자 출처 삭제(소스에서 삭제됨)는 같은 채널의 `EntityAsserted`와 LWW |
+| 삭제 | entity별 `{ user: 사용자 삭제 집합, provider: 채널별 LWW(Tombstoned vs Asserted) }` | **사용자 삭제는 제공자 재주장보다 우선**(`EntityRestored`로만 해제). `EntityRestored`는 **OrderKey가 더 작은 사용자 삭제를 해제**한다 — HLC `recv` 규칙상 삭제를 관측한 뒤의 복원은 항상 더 큰 HLC를 가지므로 "관측한 삭제 제거"와 같고, 동시 편집은 LWW로 결정된다(REVIEW-HP-022 Q2-4). 제공자 삭제는 **채널별** LWW이며, 살아 있는 채널이 하나라도 있으면 엔터티는 보인다 |
 | 억제 | OR-Set of `(SuppressionId → FactRef)` | 살아있는 억제가 가리키는 사실은 조회에서 제외(감사용 옵션으로만 노출) |
 
 모든 컬렉션은 `BTreeMap/BTreeSet`(결정적 순회 순서). `HashMap` 금지(wasm·플랫폼 간 순회 순서 차이 방지).
@@ -212,11 +214,12 @@ pub enum Feature { EmailExact, EmailDomain, NameSimilarity, SameSourceId }
 | 특징 | 정의 | 점수 |
 |---|---|---|
 | `EmailExact` | 정규화(소문자, 앞뒤 공백 제거) 이메일 집합의 교집합 ≥ 1. 제공자별 별칭 규칙(점·`+태그`)은 적용 **안 함**(오병합 방지) | 0 또는 10000 |
-| `EmailDomain` | 이메일 도메인 일치. **공용 도메인 목록**(설정 — gmail.com, naver.com 등)은 0점 | 0 또는 10000 |
+| `EmailDomain` | 이메일 도메인 일치. **공용 도메인**(설정 — gmail.com, naver.com 등)만 있으면 **적용 불가**(점수 0이 아니라 분모 제외) | 0 또는 10000 |
 | `NameSimilarity` | §5.3 Jaro-Winkler(정규화 이름) | 0..=10000 |
 | `SameSourceId` | 같은 `(provider, source_id)` | 0 또는 10000 |
 
-`total = Σ(score × weight) / Σ(weight)`(정수 연산, 내림). 모든 특징 값을 `MatchEvidence`에 그대로 기록 → 병합 이벤트에 첨부 → UI 근거 표시.
+**(개정 REVIEW-HP-022 M1)** 특징별 **적용 가능 조건**: `EmailExact` = 양쪽 모두 이메일 ≥ 1, `EmailDomain` = 양쪽 모두 공용 도메인이 아닌 이메일 도메인 보유, `NameSimilarity` = 양쪽 모두 이름 보유, `SameSourceId` = 양쪽에 같은 제공자의 `source_id` 존재.
+`total = Σ(score × weight) / Σ(weight)` — **합은 적용 가능 특징만**(정수 연산, 내림). 적용 가능 특징이 0개면 `NoMatch`. 특징별 `applicable` 여부와 값을 `MatchEvidence`에 기록 → 병합 이벤트에 첨부 → UI 근거 표시. 기본 가중치 예: 이메일만 → 10,000(Auto), 이메일 + 이름 0.9 + 같은 회사 도메인 → 9,700(Auto), 이메일 같고 이름 0.3 → 7,900(Suggest), 이름만 0.95 → Suggest(강한 식별자 없음).
 
 ### 5.2 정책(설정, `MatchPolicy { version, weights, auto_threshold, suggest_threshold, public_domains }`)
 | 규칙 | 기본값(Proposed) |
@@ -244,7 +247,7 @@ pub enum Feature { EmailExact, EmailDomain, NameSimilarity, SameSourceId }
 | T5 | 저장 어댑터는 `UserScope`로 `Graph`를 로드 | 포트 시그니처 `fn load(&self, scope: &UserScope) -> ...`(ADR-0003 §3.3). 코어는 `UserScope`를 받지 않고 `OwnerId`만 안다 — 스코프 검증은 경계(어댑터)의 책임 |
 
 ## 7. 직렬화
-- 모든 공개 타입 `serde::{Serialize, Deserialize}` derive. 열거는 `#[serde(tag = "type", rename_all = "snake_case")]`, 속성 키는 schema.org camelCase 이름.
+- 모든 공개 타입 `serde::{Serialize, Deserialize}` derive. 열거는 `#[serde(tag = "type", rename_all = "snake_case")]`, **값을 가진 원시 변형이 있는 `PropertyValue`는 인접 태그 `{"type", "value"}`**(REVIEW-HP-022 수용), 속성 키는 schema.org camelCase 이름.
 - ID는 정규 하이픈 문자열, `Hlc`는 10진 문자열(JSON 정밀도 문제 회피 — 2^53 초과), `Confidence`는 정수.
 - **안정 JSON 골든 파일**: `crates/ontology-core/tests/golden/*.json` — 이벤트 변형마다 1개. 직렬화 결과가 바뀌면 테스트 실패(스키마 변경은 `schema_version` 증가 + 골든 갱신 + 이 문서 개정).
 - Protobuf 매핑 메모(ADR-0008, 계약 작성은 Phase 4): `proto/dokyeong/ontology/events/v1/events.proto`, 봉투 필드 그대로 + `oneof payload`, ID는 `string`(정규 UUID), `hlc`는 `fixed64`, `Confidence`는 `uint32`, `Opaque`는 원본 `bytes` + `type_url`. 열거 0값은 `*_UNSPECIFIED`. 코어 타입 ↔ 생성 타입 변환은 `crates/contracts` 쪽(코어는 prost 비의존).
@@ -268,7 +271,7 @@ proptest 기본 케이스 수 256, CI에서 `PROPTEST_CASES=256` 고정, 실패 
 ## 9. 범위 밖 / 후속
 | 항목 | 이유·시점 |
 |---|---|
-| 저장(PostgreSQL 이벤트 테이블·프로젝션), 스냅숏 | `adapter-postgres`, Phase 4(ADR-0003 §3.2) |
+| 저장(PostgreSQL 이벤트 테이블·프로젝션), 스냅숏 | Phase 4(ADR-0003 §3.2·§10). 스냅숏·압축 설계 방향(REVIEW-HP-022 Q3): `events`는 원본 대신 `EventId → 내용 해시`만 보관, 스냅숏 = 레지스터 상태 + 기준 HLC, 인과 안정 이후 제거 태그·되돌린 병합·해제된 억제 압축(복제본 HLC 하한 추적), 로컬·재구축 모드 이벤트당 상주 메모리 목표 ≤ 300 B(측정 후 확정) |
 | E2EE 이벤트 암호화 | 어댑터·데스크톱(ADR-0009 §3) — 코어는 평문 이벤트만 다룸 |
 | 후보 쌍 생성(블로킹), 대규모 매칭 | Phase 4 성능 측정 후 |
 | depth > 1 탐색, 그래프 질의 언어 | Phase 4(ADR-0003 §3.2 재귀 CTE) |
@@ -303,3 +306,4 @@ proptest 기본 케이스 수 256, CI에서 `PROPTEST_CASES=256` 고정, 실패 
 | 일자 | 내용 |
 |---|---|
 | 2026-12-13 | 신규(Architect, RUN-05 B1) |
+| 2026-12-13 | REVIEW-HP-022 반영(Architect): §5.1·§5.2 매칭 총점을 **적용 가능 특징만 분모**로(M1), §3.5 병합 비활성을 **연결 요소 단위**로(M2), 삭제·복원 HLC 근거, 충돌 중복의 저장 제약(m1), §1 서버 경로에서 `Graph` 비적재 + `plan()` 함수, §9 스냅숏·압축 방향, 구현 수용 항목(`SuppressionId`·`UrlText`·인접 태그) |

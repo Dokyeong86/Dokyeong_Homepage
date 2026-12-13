@@ -109,6 +109,7 @@
 | 2026-12-13 | AP-005 연결(Architect, D-026): §5 현재 Phase 권고를 Cloud SQL·Cloud KMS(서울)로 갱신, AWS안 보류. 상태 변경 없음 |
 | 2026-12-13 | §9 개정 3 초안 추가(Architect, HP-027, D-028): Cloudflare 네이티브 저장소. **Owner 승인 전까지 §1~§5 현행 유지**(Accepted 원칙 변경 사항) |
 | 2026-12-13 | Owner 결정 D-006(PG) 반영(Architect, HP-028): §9 개정 3 초안 **불채택** 표기, §10 신설(제공자 Proposed·Hyperdrive 연결·Ontology 원천 = PG), §5 권고 갱신. §1~§4 Accepted 유지 |
+| 2026-12-13 | REVIEW-HP-022 반영(Architect): §10 이벤트 무결성(`event_id` 유일 + 내용 해시) 행 추가 |
 
 ## 9. 개정 3 초안 — Cloudflare 네이티브 저장소 — **불채택**(Owner 결정 D-006 = PostgreSQL, 2026-12-13)
 
@@ -153,3 +154,4 @@
 | Ontology 저장 | **PG `ontology` DB가 원천**(이벤트 + 프로젝션, §3.2). 이벤트 삽입과 프로젝션 갱신은 한 트랜잭션, 사용자별 `pg_advisory_xact_lock`. DO SQLite는 도입하지 않으며, 조회 SLO 미달 시에만 **재구성 가능한 읽기 캐시**로 추가(원천 아님, D-029 재평가) | Proposed |
 | pgvector | 제공자 버전이 0.8 미만이면 §3.3 `iterative_scan` 대신 사용자 해시 파티셔닝 등(AP-007 §2.3), Phase 4 전 결정 | Proposed |
 | 국내 상주 | 저장 원본은 서울. 큐 본문에 개인정보 금지(ID만), R2는 사용자 DEK 암호화 — D-029 | Proposed |
+| 이벤트 무결성 | `events`에 `event_id` 유일 + `content_hash`(정규 직렬화 SHA-256) 저장. 같은 `event_id`·다른 해시는 삽입 거부(충돌 중복이 원천에 들어오지 못함 — REVIEW-HP-022 m1). 프로젝션 갱신은 ontology-core `plan(event)`의 레지스터 연산을 단조 SQL로 적용(Worker에서 전체 그래프 비적재) | Proposed |
