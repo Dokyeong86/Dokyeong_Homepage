@@ -50,6 +50,7 @@ interface JobSpec {
 export const REQUIRED_JOBS: Readonly<Record<string, JobSpec>> = {
   ts: { stage: "check", timeout: "15m", interruptible: true, tags: [SAAS_TAG] },
   rust: { stage: "check", timeout: "20m", interruptible: true, tags: [RUNNER_TAG] },
+  "rust:pgdiff": { stage: "check", timeout: "15m", interruptible: true, tags: [SAAS_TAG] },
   "supply-chain:rust": { stage: "check", timeout: "10m", interruptible: true, tags: [SAAS_TAG] },
   "supply-chain:npm": { stage: "check", timeout: "10m", interruptible: true, tags: [SAAS_TAG] },
   "secrets-scan": { stage: "check", timeout: "10m", interruptible: true, tags: [SAAS_TAG] },
