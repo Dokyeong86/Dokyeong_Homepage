@@ -1,6 +1,6 @@
 # `crates/ontology-core` 구현 기록 (HP-022, AP-003 · ADR-0012)
 
-- 작성: Dev agent, 2026-12-13. 브리프: `docs/pm/briefs/DEV-LOCAL-01.md` T2. 근거: AP-003(Proposed), ADR-0012(Proposed), ADR-0011 §2·§2.1·§4.2.
+- 작성: Dev agent, 2026-12-13(HP-033 ①② 반영 갱신). 브리프: `docs/pm/briefs/DEV-LOCAL-01.md` T2, HP-033. 근거: AP-003(Proposed), ADR-0012(Proposed), ADR-0011 §2·§2.1·§4.2.
 - **전제: AP-003·ADR-0012는 Proposed다.** PO 브리프가 명시적으로 배정해 구현했다. Owner가 ADR-0012를 다르게 확정하면 이 crate도 고쳐야 한다.
 
 ## 1. 결론
@@ -8,7 +8,7 @@
 | 항목 | 결과 |
 |---|---|
 | 수용 기준 | AC-O-01~11 충족(§2). 해석이 필요했던 부분은 §4에 적었다 |
-| 테스트 | ontology-core 43건(단위 14, 골든 2, 가드 2, 속성 기반 6, 시나리오 19) + domain-core 16(+doctest 1) + ports 4. workspace 전체 72건 통과, `PROPTEST_CASES=256` |
+| 테스트 | ontology-core 52건(단위 14, 골든 2, 가드 2, 속성 기반 7, 시나리오 27) + domain-core 16(+doctest 1) + ports 4, `PROPTEST_CASES=256`. HP-033에서 M1 7건·M2 3건(속성 1) 추가 |
 | 성능(AC-O-10, 게이트 아님) | 이벤트 10만 건 접기 **약 192 ms(1.9 µs/건)**, `neighbors` 1,000회 **약 20 ms(20 µs/회)**, 접기 중 RSS 증가 **약 104 MiB** |
 | 주의 | 메모리: 이벤트 1건당 약 1 KiB(이벤트 원본 + 상태 보관). Workers 메모리 한도(128 MB로 알려짐 — 확인 필요) 안에서 사용자당 수십만 이벤트를 한 번에 올리는 구성은 어렵다 → 스냅숏·압축(Phase 4) 전에는 서버·데스크톱 쪽 사용이 현실적 |
 
@@ -60,8 +60,8 @@ cargo run --release -p ontology-core --example perf
 | 4 | `EntityRestored` | "restore가 관측 제거" | 페이로드에 관측 목록이 없어 **OrderKey가 더 작은 사용자 삭제를 관측한 것으로 본다**(HLC 인과) | 순서 무관 결정성 유지 |
 | 5 | 제공자 삭제 | 채널 LWW | 채널별 LWW, **살아 있는 채널이 하나라도 있으면 보임** | 한 소스 삭제가 다른 소스의 엔터티를 지우지 않게 |
 | 6 | `FactRef::Kind` 억제 | 의미 미정 | 뷰의 `kind()` = `None`, `entities_of_kind`에서 제외(엔터티 자체는 조회 가능) | 사용자가 "종류가 틀렸다"고 표시하는 경우 |
-| 7 | Auto 병합 비활성 조건 | "거부 쌍과 충돌" | 간선의 두 끝이 **정확히** 거부 쌍일 때만 비활성(접기). 명령 계층은 두 연결 요소 사이 거부 여부까지 본다 | 접기 결정성을 단순하게 유지 |
-| 8 | 매칭 총점 | `Σ(score×weight)/Σ(weight)` | 문자 그대로(4개 특징 모두 분모) | **기본 가중치에서 이메일 단독 일치 = 3,750 → 제안 임계(6,000) 미만.** 의도와 맞는지 Architect 확인 필요 |
+| 7 | Auto 병합 비활성 조건 | **개정(REVIEW-HP-022 M2, HP-033 반영)** | User 간선 요소 → 그 안에서 이미 합쳐진 거부 쌍은 사용자 우선으로 무시 → Auto 간선을 더했을 때 남은 거부 쌍을 품는 요소의 **Auto 간선 전부 비활성** → 최종 요소 재계산 | 이전 구현(정확한 쌍만)은 B–C(User)·C–A(Auto)로 거부된 A–B가 합쳐지는 결함이 있었음. 속성 테스트 `m2_rejected_pairs_only_join_through_user_edges`가 이전 규칙을 검출(변이 시험) |
+| 8 | 매칭 총점 | **개정(REVIEW-HP-022 M1, HP-033 반영)** | 적용 가능 특징만 분모(양쪽에 데이터가 있을 때), `FeatureScore.applicable` 기록(이전 증거는 serde 기본값 `true`), 적용 가능 특징 0개 → `NoMatch` | 리뷰 예시 10,000 / 9,700 / 7,900 / 이름만 Suggest를 테스트로 고정. 같은 제공자지만 다른 레코드면 `SameSourceId`는 적용 가능·0점 |
 | 9 | 거부 쌍 매칭 | 자동 병합만 금지 | `NoMatch`(제안도 안 함) | 사용자가 이미 "다르다"고 답함 |
 | 10 | Jaro-Winkler | prefix 0.1, 최대 4 | + Winkler 원 논문의 **Jaro > 0.7일 때만 보정** | 참조 값(0.961/0.840/0.813) 재현 |
 | 11 | `Clock` 포트 | `now_millis() -> i64` | 기존 `ports::Clock::now() -> Timestamp` 재사용, `IdSource`는 `crates/ports`에 신규 | 기존 포트와 중복 방지 |
