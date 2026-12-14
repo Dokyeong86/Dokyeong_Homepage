@@ -11,8 +11,8 @@
  *    another dependency is reported with its path.
  *
  * Rules marked `adr` are the ADR-0006 E2 examples verbatim; `extension` rules are the same four
- * categories spelled out (Architect confirmation pending, see the HP-034 handoff). Changing
- * FORBIDDEN needs an Architect-reviewed MR.
+ * categories spelled out (reviewed in REVIEW-HP-034). ADR-0006 E2 names FORBIDDEN as the source
+ * of the forbidden list; changing it needs an Architect-reviewed MR.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -58,8 +58,8 @@ export const FORBIDDEN: readonly Rule[] = [
     "tedious",
     "mssql",
     "oracledb",
-    "@supabase/supabase-js",
-    "@supabase/postgrest-js",
+    // Whole scope (client, postgrest-js, auth-js, …) — REVIEW-HP-034 m1.
+    "@supabase/*",
   ]),
   ...rules("orm", "extension", [
     "prisma",
@@ -94,6 +94,10 @@ export const FORBIDDEN: readonly Rule[] = [
     "@octokit/auth-oauth-user",
     "arctic",
     "grant",
+    // REVIEW-HP-034 m1.
+    "better-auth",
+    "@better-auth/*",
+    "@cloudflare/workers-oauth-provider",
   ]),
 ];
 

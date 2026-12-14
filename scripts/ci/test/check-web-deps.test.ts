@@ -41,6 +41,22 @@ test("matchRule: exact names and @scope/* wildcards, no prefix false positives",
     assert.equal(matchRule(ok), undefined, ok);
 });
 
+test("REVIEW-HP-034 m1: whole @supabase scope, better-auth and the Workers OAuth provider", () => {
+  for (const name of ["@supabase/supabase-js", "@supabase/postgrest-js", "@supabase/auth-js"])
+    assert.equal(matchRule(name)?.pattern, "@supabase/*", name);
+  assert.equal(matchRule("@supabase/auth-js")?.category, "db-driver");
+  for (const name of [
+    "better-auth",
+    "@better-auth/core",
+    "@better-auth/passkey",
+    "@cloudflare/workers-oauth-provider",
+  ])
+    assert.equal(matchRule(name)?.category, "oauth-token", name);
+  // Neighbours stay allowed.
+  for (const ok of ["better-sqlite", "@cloudflare/workers-types", "supabase-like"])
+    assert.equal(matchRule(ok), undefined, ok);
+});
+
 test("checkManifest: every dependency field is checked", () => {
   const f = checkManifest({
     name: "@dokyeong/web",

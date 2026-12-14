@@ -12,9 +12,17 @@
 | 도구 | 버전·설치 | 실행 | 실패 조건 |
 |---|---|---|---|
 | cargo-deny | 0.22.3, 릴리스 tarball + 공식 `.sha256` 대조 | MR·main `supply-chain:rust`(전체 검사), 주간 `audit:weekly`(advisories) | 취약점, yanked, unmaintained(워크스페이스 직접 의존) — `deny.toml` |
-| cargo-audit | 0.23.0(crates.io 게시 2026-11-10), 릴리스 tarball + 고정 SHA-256 | 주간 `audit:weekly`만(cargo-deny 다음 단계, cargo-deny가 실패해도 실행) | 취약점만(기본값). unmaintained·unsound·yanked는 경고로 출력만 |
+| cargo-audit | 0.23.0(crates.io 게시 2026-11-10), `cargo install --locked "cargo-audit@0.23.0"`(crates.io 체크섬 검증, 자체 Cargo.lock 고정) | 주간 `audit:weekly`만(cargo-deny 다음 단계, cargo-deny가 실패해도 실행) | 취약점만(기본값). unmaintained·unsound·yanked는 경고로 출력만 |
 
-cargo-audit 릴리스에는 체크섬 파일이 따로 없다(2026-12-14 확인: `.sha256`·`.sha256sum`·`.sha512` 모두 404). 그래서 내려받은 파일로 직접 계산한 SHA-256을 `.gitlab-ci.yml`에 고정했다. 같은 버전의 파일이 바뀌면 job이 실패한다. 이 값은 최초 내려받은 파일을 신뢰하는 방식(TOFU)이다. 원본이 처음부터 변조됐다면 검출하지 못한다는 한계가 있어 **확인 필요**로 둔다. 대안은 `cargo install --locked cargo-audit@0.23.0`이다. crates.io 체크섬으로 소스가 검증되는 대신, 주마다 소스 빌드 시간이 든다.
+### 2.1 cargo-audit 설치 방식 결정 (REVIEW-HP-034 m2, 2026-12-14)
+
+| 확인 | 결과 |
+|---|---|
+| 릴리스 체크섬 파일 | 없음(`.sha256`·`.sha256sum`·`.sha512` 모두 404) |
+| GitHub 릴리스 API 자산 `digest` 대조 | **이 세션에서 할 수 없음.** `api.github.com/repos/rustsec/rustsec/releases/...`가 403이다(세션 GitHub 접근 범위 밖. 공개 저장소 git 읽기만 허용되고, API는 다른 저장소에 push 권한 연결이 필요해 요청하지 않음) |
+| 결정 | 리뷰 기준("접근 불가면 기록 후 `cargo install --locked`로 전환")에 따라 **릴리스 바이너리 + 자체 계산 SHA-256(TOFU) 방식을 폐기**하고 `cargo install --locked "cargo-audit@${CARGO_AUDIT_VERSION}"`로 바꿨다. 소스와 의존성은 crates.io 체크섬과 crate에 포함된 Cargo.lock으로 검증된다 |
+| CI 시간 증가 | CI와 같은 이미지(`rust:1.100.1-slim-bookworm`, digest 고정)에서 `--cpus 2`로 실측: 빌드 **3분 41초**(크레이트 290개, `aws-lc-sys` 포함, cmake 없이 성공). 주 1회 → 월 약 +15분(D-022). `audit:weekly` 제한 시간 10분 안에 들어간다(apt·cargo-deny·검사 포함 약 5분 예상, GitLab 실측 **확인 필요**) |
+| 정책 고정 | `check-ci-policy` 규칙 13: 이 한 줄 외의 `cargo install cargo-audit`나 릴리스 tarball 다운로드가 있으면 실패 |
 
 ## 3. 중복·불일치 경보 처리
 
@@ -50,4 +58,4 @@ cargo deny --locked check advisories
 bash scripts/ci/cargo-audit.sh deny.toml
 ```
 
-두 번째 명령은 `cargo-audit` 바이너리가 PATH에 있어야 한다(설치: 위 CI와 같은 tarball과 SHA-256).
+두 번째 명령은 `cargo-audit`이 PATH에 있어야 한다(설치: `cargo install --locked "cargo-audit@0.23.0"`, CI와 같음).
