@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import "@fontsource/barlow-condensed/latin-700.css";
 import "../styles/quest.css";
 import { QuestShell } from "../components/QuestShell.tsx";
 

@@ -124,7 +124,7 @@ test("renderHeadersFile output for the current site size is within limits", () =
   assert.ok(file.split("\n").every((l) => l.length <= HEADERS_MAX_LINE_LENGTH));
 });
 
-test("renderHeadersFile: /* first with the 404 policy, then /_next/static/*, then detach + own CSP per route", () => {
+test("renderHeadersFile: /* first with the 404 policy, then /_next/static/* and /fonts/*, then detach + own CSP per route", () => {
   const file = renderHeadersFile([
     notFound,
     page("index.html", "<script>a()</script>"),
@@ -134,7 +134,7 @@ test("renderHeadersFile: /* first with the 404 policy, then /_next/static/*, the
   const rules = parseHeadersFile(file);
   assert.deepEqual(
     rules.map((r) => r.pattern),
-    ["/*", "/_next/static/*", "/", "/quests/x"],
+    ["/*", "/_next/static/*", "/fonts/*", "/", "/quests/x"],
     "404.html is covered by /* and _not-found.html gets no rule (n1)",
   );
   assert.deepEqual(rules[0]?.detach, []);
@@ -142,7 +142,9 @@ test("renderHeadersFile: /* first with the 404 policy, then /_next/static/*, the
     rules[0]?.headers.filter(([name]) => name === "Content-Security-Policy").map(([, v]) => v),
     [buildCsp([notFound.html])],
   );
-  for (const rule of rules.slice(2)) {
+  // HP-035: hashed font subsets are cached like /_next/static.
+  assert.deepEqual(rules[2]?.headers, [["Cache-Control", "public, max-age=31536000, immutable"]]);
+  for (const rule of rules.slice(3)) {
     assert.deepEqual(rule.detach, ["Content-Security-Policy"], `${rule.pattern} detaches first`);
     assert.equal(rule.headers.length, 1);
   }
@@ -163,9 +165,9 @@ test("renderHeadersFile fails closed when one route's CSP line would exceed 2,00
 });
 
 test("renderHeadersFile fails closed above 100 rules", () => {
-  // /* + /_next/static/* + 98 routes = 100 rules; one more route = 101.
-  assert.doesNotThrow(() => renderHeadersFile(pages(HEADERS_MAX_RULES - 2)));
-  assert.throws(() => renderHeadersFile(pages(HEADERS_MAX_RULES - 1)), /101 rules/);
+  // /* + /_next/static/* + /fonts/* + 97 routes = 100 rules; one more route = 101.
+  assert.doesNotThrow(() => renderHeadersFile(pages(HEADERS_MAX_RULES - 3)));
+  assert.throws(() => renderHeadersFile(pages(HEADERS_MAX_RULES - 2)), /101 rules/);
 });
 
 test("renderHeadersFile fails closed without a 404 page (no default-deny policy)", () => {

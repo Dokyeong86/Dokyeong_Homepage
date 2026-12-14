@@ -153,6 +153,8 @@ export const NOT_FOUND_FILE = "404.html";
 const SKIPPED_ROUTE_FILES = new Set([NOT_FOUND_FILE, "_not-found.html"]);
 /** n1: Next emits content-hashed file names under /_next/static/, so they never change. */
 export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
+/** public/fonts: content-hashed woff2 subsets (+ their OFL license files, changed only with them). */
+export const FONT_PATH_RULE = "/fonts/*";
 /** ADR-0007 §3.4 G3: preview builds are never indexed, even if deployed by mistake. */
 export const PREVIEW_ROBOTS_TAG = "noindex, nofollow";
 
@@ -188,6 +190,9 @@ export function renderHeadersFile(
     `  ${CSP}: ${defaultCsp}`,
     ...(options.preview ? [`  X-Robots-Tag: ${PREVIEW_ROBOTS_TAG}`] : []),
     "/_next/static/*",
+    `  Cache-Control: ${IMMUTABLE_CACHE_CONTROL}`,
+    // HP-035: site font subsets carry a content hash in their name (scripts/fonts/subset.py).
+    FONT_PATH_RULE,
     `  Cache-Control: ${IMMUTABLE_CACHE_CONTROL}`,
   ];
   const routes = new Map<string, string>();

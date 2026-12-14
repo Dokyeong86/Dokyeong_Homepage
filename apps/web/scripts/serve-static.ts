@@ -10,10 +10,14 @@
  * - `_headers` applied per **request path** (rule order, `/*` splat, comma-joined duplicates,
  *   `!` detach), minus HSTS and `upgrade-insecure-requests`, which do not apply to plain-http
  *   localhost. `_headers` itself is configuration and is never served.
+ * - Edge compression: text types are gzip-encoded when the client accepts it (HP-035: the
+ *   performance gate measures transfer sizes "after compression", ADR-0010 §3.1). Cloudflare may
+ *   pick brotli instead, which is smaller — the gate is therefore slightly conservative.
  */
 import { createServer } from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, resolve, sep } from "node:path";
+import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { type HeaderRule, headersForPath, parseHeadersFile } from "./headers.ts";
 
@@ -36,6 +40,9 @@ const TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".xml": "application/xml; charset=utf-8",
 };
+
+/** Types Cloudflare compresses at the edge (fonts and images are already compressed). */
+const COMPRESSIBLE = new Set([".html", ".js", ".css", ".txt", ".json", ".svg", ".xml"]);
 
 function loadRules(): HeaderRule[] {
   const file = join(outDir, "_headers");
@@ -115,11 +122,16 @@ createServer((req, res) => {
     res.end();
     return;
   }
+  const ext = extname(target.file);
+  const body = readFileSync(target.file);
+  const gzip =
+    COMPRESSIBLE.has(ext) && /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""));
   res.writeHead(target.status, {
     ...headersFor(path),
-    "Content-Type": TYPES[extname(target.file)] ?? "application/octet-stream",
+    "Content-Type": TYPES[ext] ?? "application/octet-stream",
+    ...(gzip ? { "Content-Encoding": "gzip", Vary: "Accept-Encoding" } : {}),
   });
-  res.end(readFileSync(target.file));
+  res.end(gzip ? gzipSync(body, { level: 6 }) : body);
 }).listen(port, "127.0.0.1", () => {
   console.log(`[serve-static] http://127.0.0.1:${port} -> out/`);
 });

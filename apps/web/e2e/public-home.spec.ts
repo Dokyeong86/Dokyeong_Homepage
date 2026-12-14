@@ -225,7 +225,7 @@ test.describe("title screen /", () => {
     await expect(hud).toContainText("「별이 빛나는 밤」(1889) 생성형 오마주");
   });
 
-  test("LCP key art: <picture> AVIF→WebP, width/height, fetchpriority=high; first-screen otter eager + low (AC-123, F-10)", async ({
+  test("LCP key art: <picture> AVIF→WebP, width/height, fetchpriority=high, preloaded per media (≤ 1920w); first-screen otter eager + high (AC-123, HP-035 P3-P5)", async ({
     page,
   }) => {
     await page.goto("/");
@@ -238,7 +238,19 @@ test.describe("title screen /", () => {
       "image/avif",
     );
     await expect(page.locator(".title-avatar img")).toHaveAttribute("loading", "eager");
-    await expect(page.locator(".title-avatar img")).toHaveAttribute("fetchpriority", "low");
+    // HP-035 P4 (supersedes F-10 `low`): the otter is Chromium's LCP element on the title screen.
+    await expect(page.locator(".title-avatar img")).toHaveAttribute("fetchpriority", "high");
+    // P3: one AVIF preload per art-direction branch; P5: nothing above 1920w is offered.
+    const preloads = page.locator('head link[rel="preload"][as="image"]');
+    await expect(preloads).toHaveCount(2);
+    for (const i of [0, 1]) {
+      await expect(preloads.nth(i)).toHaveAttribute("type", "image/avif");
+      await expect(preloads.nth(i)).toHaveAttribute("media", /orientation: portrait/);
+    }
+    const srcsets = await page
+      .locator(".title-screen__keyart source")
+      .evaluateAll((els) => els.map((e) => e.getAttribute("srcset") ?? ""));
+    for (const s of srcsets) expect(s).not.toMatch(/2560w/);
   });
 
   test("desktop first screen: the otter is visible and the key art stays the LCP element", async ({
@@ -483,7 +495,7 @@ test.describe("quick view /cv (AC-070, AC-072, AC-073)", () => {
       const w = watch(page, ORIGIN);
       await page.goto(route, { waitUntil: "networkidle" });
       expect(
-        w.requests.filter((u) => /\/assets\/quest\/|barlow/i.test(u)),
+        w.requests.filter((u) => /\/assets\/quest\/|barlow|dk-display/i.test(u)),
         route,
       ).toEqual([]);
       page.removeAllListeners();
@@ -613,7 +625,7 @@ test("release guard rejects this (preview) export, independent of DK_CONTENT_MOD
   }
 });
 
-test("fonts: Pretendard self-hosted, only the needed subsets load on / (font-src 'self', AC-124)", async ({
+test("fonts: site subsets self-hosted; / loads only /fonts/ files, no safety-net subsets (font-src 'self', AC-124, FONT-LOADING A1/A2)", async ({
   page,
 }) => {
   const fonts: { url: string; bytes: number }[] = [];
@@ -626,17 +638,19 @@ test("fonts: Pretendard self-hosted, only the needed subsets load on / (font-src
   await page.goto("/", { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   expect(w.externalRequests).toEqual([]);
-  const pretendard = fonts.filter((f) => /PretendardVariable\.subset/.test(f.url));
-  expect(pretendard.length).toBeGreaterThan(0);
-  expect(pretendard.length).toBeLessThan(92);
-  expect(await page.evaluate(() => document.fonts.check("16px 'Pretendard Variable'", "가"))).toBe(
-    true,
-  );
+  const paths = fonts.map((f) => new URL(f.url).pathname);
+  expect(
+    paths.filter((p) => !p.startsWith("/fonts/")),
+    "safety-net Pretendard subsets",
+  ).toEqual([]);
+  expect(paths.length).toBeGreaterThan(0);
+  expect(paths.length).toBeLessThanOrEqual(4);
+  expect(await page.evaluate(() => document.fonts.check("16px 'DK Sans Site'", "가"))).toBe(true);
   const total = fonts.reduce((n, f) => n + f.bytes, 0);
   console.log(
-    `[fonts] / at 1440x900: ${fonts.length} files, ${(total / 1024).toFixed(1)} KB total (Pretendard ${pretendard.length} files, ${(pretendard.reduce((n, f) => n + f.bytes, 0) / 1024).toFixed(1)} KB)`,
+    `[fonts] / at 1440x900: ${fonts.length} files, ${(total / 1024).toFixed(1)} KB total`,
   );
-  expect(total, "font bytes on / (report: docs/dev/HP-103a.md Round 2)").toBeLessThan(1024 * 1024);
+  expect(total, "first-screen fonts ≤ 150 KB (ADR-0010 §3.1)").toBeLessThanOrEqual(150 * 1024);
 });
 
 test.describe("touch (coarse pointer): targets ≥ 44px, header stays clear of focus (F-09, AC-003)", () => {
