@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { isCi } from "../scripts/source.ts";
 import { tokensToCss } from "../scripts/to-css.ts";
 
 const color = (hex: string) => ({ colorSpace: "srgb", components: [0, 0, 0], hex });
@@ -134,7 +135,8 @@ test("rejects a non-object document", () => {
 const REAL = new URL("../src/tokens.json", import.meta.url);
 test(
   "real src/tokens.json satisfies rules (a)-(c) with nothing skipped",
-  { skip: !existsSync(REAL) && "src/tokens.json not present" },
+  // Local checkouts without the file skip; CI must have it (REVIEW-RUN03 n1).
+  { skip: !existsSync(REAL) && !isCi(process.env) && "src/tokens.json not present (local only)" },
   () => {
     const { css, skipped } = tokensToCss(JSON.parse(readFileSync(REAL, "utf8")));
     assert.deepEqual(skipped, []);
