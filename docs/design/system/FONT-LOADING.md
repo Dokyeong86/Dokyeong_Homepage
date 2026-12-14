@@ -21,8 +21,8 @@
 |---|---|---|---|---|---|---|
 | F1 | `dk-sans-site.woff2` | Pretendard Variable 1.3.9 전체 | 사이트 HTML 전체의 글자 + 기본 라틴·문장부호. 굵기 축 400–700(토큰 regular·medium·semibold·bold). OpenType 기능은 `kern, liga, calt, ccmp, locl, mark, mkmk, tnum` | **53.4 KB** | 예 | `swap` + 메트릭 보정 대체 폰트(§3) |
 | F2 | `dk-display-700.woff2` | Barlow Condensed latin-700 | 기본 라틴(U+0020–007E) + 사이트 문장부호 | **15.3 KB** | 예(타이틀) | `swap` |
-| F3 | `dk-display-600.woff2` | Barlow Condensed latin-600 | 같음 | **15.1 KB** | 아니요 | `swap` |
-| F4 | `dk-mono.woff2` | JetBrains Mono Variable latin | 기본 라틴 + 문장부호, 굵기 축 400–500(tick 500·data 400) | **23.1 KB** | 아니요 | `swap` |
+| F3 | `dk-display-600.woff2` | Barlow Condensed latin-600 | 같음 | **15.1 KB** | 아니요 | `optional` |
+| F4 | `dk-mono.woff2` | JetBrains Mono Variable latin | 기본 라틴 + 문장부호, 굵기 축 400–500(tick 500·data 400) | **23.1 KB** | 아니요 | `optional` |
 | | **합계** | | | **106.9 KB / 4개** | 2개 | |
 
 \* 시험 크기는 fonttools(pyftsubset, varLib.instancer)로 세션 임시 폴더에서 만든 값이다. 저장소에는 아무것도 추가하지 않았다. 실제 크기는 구현 도구와 옵션에 따라 달라질 수 있어 **구현 후 재측정**한다.
@@ -34,6 +34,16 @@
 - Barlow 600·700 통합(파일 1개 절약)은 검토했지만 채택하지 않았다. 제목 위계(quest-title 700 / heading·menu·label 600)가 흐려지는 데 비해 절약이 15 KB뿐이다.
 
 ## 3. 대체 폰트와 레이아웃 이동
+
+**서체별 처리 방식(ADR-0010 §3 개정 1의 "optional 또는 메트릭 보정" 지정):**
+
+| 서체 | 방식 | 이유 |
+|---|---|---|
+| F1 Pretendard(본문·UI) | `swap` + **메트릭 보정 대체 폰트** + preload | 본문은 대체 폰트로라도 즉시 읽혀야 하고(`optional`이면 첫 방문 전체가 시스템 폰트로 남을 수 있음), 보정으로 CLS를 막는다 |
+| F2 Barlow 700(장식, 타이틀) | `swap` + preload + **타이틀 컨테이너 높이 고정** | 타이틀은 브랜드 표현이라 `optional`로 빠지면 안 된다. preload로 일찍 도착하게 하고, 높이 고정으로 교체 시 이동을 막는다 |
+| F3 Barlow 600(장식, 라벨·메뉴) | **`optional`** | 첫 방문에 늦으면 시스템 condensed/sans로 남아도 기능 손실이 없다. 교체로 인한 이동이 0이 된다. 두 번째 방문부터는 캐시로 표시된다 |
+| F4 JetBrains Mono(Tick·HUD) | **`optional`** | 위와 같음. HUD 숫자는 `tabular-nums`라 대체 폰트에서도 폭이 고르다 |
+
 
 - F1의 대체 폰트 스택은 `"DK Sans Site", "Pretendard Variable", <시스템 한글 산세리프>` 순서로 한다. 두 번째의 기존 동적 서브셋은 **사이트 서브셋에 없는 글자(향후 콘텐츠, 사용자 입력)만을 위한 안전망**이다.
 - 메트릭 보정 `@font-face`(`size-adjust`, `ascent-override`, `descent-override`, `line-gap-override`)로 시스템 폰트를 Pretendard 메트릭에 맞춘 대체 패밀리를 정의한다. 목표는 폰트 교체 시 줄바꿈과 줄 높이가 바뀌지 않는 것이며, 수치는 dev가 측정해 정한다.

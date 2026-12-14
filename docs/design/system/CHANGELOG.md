@@ -10,6 +10,9 @@
 ### Changed
 - README §5 폰트 로딩 문구: "Barlow 700만 preload" → FONT-LOADING.md 참조.
 
+### Changed (같은 날 보강)
+- FONT-LOADING §3: 서체별 처리 방식 지정 — Pretendard `swap`+메트릭 보정+preload, Barlow 700 `swap`+preload+타이틀 높이 고정, Barlow 600·JetBrains Mono `optional`(ADR-0010 §3 개정 1 요청).
+
 ### Notes
 - 토큰·타이포 스타일 변경 없음. 서브셋 시 Reserved Font Name 처리(이름 변경 기본안)는 확인 필요.
 
