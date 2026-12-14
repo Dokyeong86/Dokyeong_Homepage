@@ -2,6 +2,10 @@ import { defineConfig } from "@playwright/test";
 
 const PORT = 4173;
 
+const browser = process.env.PLAYWRIGHT_CHROME_PATH
+  ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROME_PATH } }
+  : { channel: process.env.PLAYWRIGHT_CHROME_CHANNEL ?? "chrome" };
+
 /**
  * Smoke test against the static export (out/) served with the generated security headers.
  * Default browser: the system Google Chrome (`channel: "chrome"`). Override with
@@ -24,12 +28,10 @@ export default defineConfig({
     trace: "off",
   },
   projects: [
-    {
-      name: "chrome",
-      use: process.env.PLAYWRIGHT_CHROME_PATH
-        ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROME_PATH } }
-        : { channel: process.env.PLAYWRIGHT_CHROME_CHANNEL ?? "chrome" },
-    },
+    { name: "chrome", use: browser, testIgnore: /perf\.spec\.ts$/ },
+    // HP-035 P6: performance gate, run on its own (`pnpm test:perf`) so that parallel functional
+    // tests do not compete for CPU while timings are taken (ADR-0010 §3.2).
+    { name: "perf", use: browser, testMatch: /perf\.spec\.ts$/, fullyParallel: false },
   ],
   webServer: {
     command: "node scripts/serve-static.ts",

@@ -138,6 +138,7 @@ check_web() {
   run pnpm --filter @dokyeong/web build:preview
   run node scripts/ci/check-preview-artifact.ts apps/web/out
   run pnpm --filter @dokyeong/web test:e2e
+  run pnpm --filter @dokyeong/web test:perf
   run pnpm --filter @dokyeong/ui build:gallery
   run pnpm --filter @dokyeong/ui test:e2e
 }

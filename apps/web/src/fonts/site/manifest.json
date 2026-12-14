@@ -1,0 +1,38 @@
+{
+  "files": {
+    "F1": {
+      "bytes": 54880,
+      "family": "DK Sans Site",
+      "file": "dk-sans-site.fd0049c08c.woff2",
+      "glyphs": 416,
+      "metrics": {
+        "ascent": 0.9521484375,
+        "avgHangul": 0.8642578125,
+        "avgLatin": 0.5062725360576923,
+        "descent": 0.2412109375,
+        "lineGap": 0.0
+      },
+      "sha256": "fd0049c08ca5f5f4172738698feb2dbd6dccc77f56d57e743f9f981401a76ddc"
+    },
+    "F2": {
+      "bytes": 9344,
+      "file": "dk-display-700.e4de147442.woff2",
+      "glyphs": 108,
+      "sha256": "e4de147442da946681f63e0f2cf561f418a80ee3c523b6e8a90731f897c5d457"
+    },
+    "F3": {
+      "bytes": 9336,
+      "file": "dk-display-600.0d383321e9.woff2",
+      "glyphs": 108,
+      "sha256": "0d383321e907926efc9040bedbe8497867c4674f0a8c3f85bb21751265cf84d8"
+    },
+    "F4": {
+      "bytes": 23176,
+      "file": "dk-mono.95d448ce02.woff2",
+      "glyphs": 108,
+      "sha256": "95d448ce02e4ad9a6edacef7d46d1c7e9b9aa2de5739e11dd7420cc56eb58288"
+    }
+  },
+  "generator": "apps/web/scripts/fonts/build-subsets.sh",
+  "totalBytes": 96736
+}

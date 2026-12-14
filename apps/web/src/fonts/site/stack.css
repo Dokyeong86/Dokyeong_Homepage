@@ -1,0 +1,17 @@
+/*
+ * Font stacks with the site subsets first (HP-035, FONT-LOADING.md §3). Overrides two token
+ * values at the app level: the design tokens stay unchanged (FONT-LOADING §2 "토큰 변경 0"), and
+ * test/site-fonts.test.ts pins these lists to tokens.json (token stack with the site families
+ * inserted in front), so a token change cannot silently diverge from them.
+ *
+ * "DK Sans Site Fallback" (local font, metric-adjusted) sits before "Pretendard Variable" so the
+ * text renders with a local font while DK Sans Site loads, instead of pulling the vendored dynamic
+ * subsets (kept only as a safety net for characters outside the site subset — A2).
+ */
+:root {
+  --dk-font-family-sans:
+    "DK Sans Site", "DK Sans Site Fallback", "Pretendard Variable", Pretendard, system-ui,
+    "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --dk-font-family-display:
+    "Barlow Condensed", "DK Sans Site", "DK Sans Site Fallback", "Pretendard Variable", sans-serif;
+}

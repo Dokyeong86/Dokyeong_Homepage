@@ -1,0 +1,41 @@
+{
+  "$comment": "Performance budget — single source for the gate (ADR-0010 §3.1 rev. 1, HP-035 P6). Change it in the same MR as the ADR table. Sizes are KiB after compression.",
+  "gate": {
+    "path": "/",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "deviceScaleFactor": 1.75,
+    "mobile": true,
+    "network": {
+      "name": "slow4g",
+      "latencyMs": 562.5,
+      "downloadKbps": 1474.56,
+      "uploadKbps": 675,
+      "cpuSlowdown": 4
+    },
+    "runs": 5,
+    "settleMs": 3000,
+    "excludeFromCls": "[data-preview-band]"
+  },
+  "budget": {
+    "lcpMs": 2500,
+    "cls": 0.1,
+    "fontKiB": 150,
+    "fontFiles": 6,
+    "jsKiB": 150
+  },
+  "fonts": {
+    "$comment": "FONT-LOADING.md A1/A2: first-visit woff2 requests at 390 and 1440; every one from the site subsets (/fonts/), none from the safety-net Pretendard dynamic subset (/_next/static/media/PretendardVariable.subset.*).",
+    "maxFiles": 4,
+    "maxKiB": 150,
+    "allowedPathPrefix": "/fonts/"
+  },
+  "assets": {
+    "keyartMaxWidth": 1920,
+    "keyartAvifKiB": 300,
+    "keyartWebpKiB": 400,
+    "portraitWebpKiB": 150
+  }
+}

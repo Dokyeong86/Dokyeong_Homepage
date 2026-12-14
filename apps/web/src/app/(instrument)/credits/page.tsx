@@ -21,20 +21,21 @@ const KIND = {
 const FONTS = [
   {
     name: "Pretendard",
-    pkg: "pretendard 1.3.9 — 가변 서체 동적 서브셋(woff2 92개) 자체 호스팅",
-    license: "SIL Open Font License 1.1 (OFL-1.1), Reserved Font Name Pretendard",
+    pkg: "pretendard 1.3.9 — 사이트 글자 서브셋 \u201cDK Sans Site\u201d(굵기 400–700, Reserved Font Name 조건에 따라 이름 변경)과 예비용 동적 서브셋 자체 호스팅",
+    license:
+      "SIL Open Font License 1.1 (OFL-1.1), Reserved Font Name Pretendard — 원문 /fonts/LICENSE-pretendard.txt",
     use: "한글·본문·UI",
   },
   {
     name: "Barlow Condensed",
-    pkg: "@fontsource/barlow-condensed 5.3.1",
-    license: "SIL Open Font License 1.1 (OFL-1.1)",
+    pkg: "@fontsource/barlow-condensed 5.3.1 — 라틴 서브셋(600·700)",
+    license: "SIL Open Font License 1.1 (OFL-1.1) — 원문 /fonts/LICENSE-barlow-condensed.txt",
     use: "Quest 화면의 라틴 제목·라벨",
   },
   {
     name: "JetBrains Mono",
-    pkg: "@fontsource-variable/jetbrains-mono 5.3.1",
-    license: "SIL Open Font License 1.1 (OFL-1.1)",
+    pkg: "@fontsource-variable/jetbrains-mono 5.3.1 — 라틴 서브셋(굵기 400–500)",
+    license: "SIL Open Font License 1.1 (OFL-1.1) — 원문 /fonts/LICENSE-jetbrains-mono.txt",
     use: "눈금(Tick)·데이터 표기",
   },
 ];

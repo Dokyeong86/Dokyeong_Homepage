@@ -510,6 +510,9 @@ e2e:web:
     - *pnpm_install
     - pnpm --filter @dokyeong/web exec playwright install --with-deps chromium
     - pnpm --filter @dokyeong/web test:e2e
+    # Performance gate (HP-035 P6, ADR-0010 §3.2): perf-budget.json gate condition (slow4g · 390 ·
+    # DPR 1.75 · median of 5) + FONT-LOADING A1/A2. Runs alone after the functional e2e (~40 s).
+    - pnpm --filter @dokyeong/web test:perf
     # Component gallery (HP-017, GALLERY.md §6): 3 theme pages under a strict CSP, axe, keyboard,
     # reduced motion, external requests 0. Screenshots are artifacts only (never committed).
     - pnpm --filter @dokyeong/ui build:gallery

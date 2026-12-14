@@ -11,10 +11,12 @@ assets:
     provenanceDoc: docs/design/assets/quest/PROVENANCE.md §7
     width: 2560
     height: 1440
+    # Served up to 1920w (ADR-0010 §3 rev. 1 plan A, KEYART-1920-QUALITY-2026-12-14). The 2560w
+    # render stays in sourceDir as the master (HP-018) but is not copied into the web output.
     responsive:
       base: web/keyart-wide
       formats: [avif, webp]
-      widths: [640, 960, 1440, 1920, 2560]
+      widths: [640, 960, 1440, 1920]
   - id: keyart-portrait
     kind: self-generated
     label: 반 고흐 「별이 빛나는 밤」(1889) 생성형 오마주 — 코드로 생성한 이미지
