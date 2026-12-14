@@ -86,6 +86,7 @@ check_ts() {
   run pnpm test
   run node scripts/ci/check-ci-policy.ts
   run bash scripts/check-no-server-actions.sh
+  run node scripts/ci/check-web-deps.ts
 }
 
 check_rust() {

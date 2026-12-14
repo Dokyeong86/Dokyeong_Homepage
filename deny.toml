@@ -7,6 +7,8 @@ all-features = true
 version = 2
 yanked = "deny"
 unmaintained = "workspace"
+# Single exception list for cargo-deny AND cargo-audit (scripts/ci/cargo-audit.sh reads it).
+# Format and triage rules: docs/dev/RUST-ADVISORIES.md.
 ignore = []
 
 [licenses]

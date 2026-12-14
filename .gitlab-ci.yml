@@ -180,11 +180,22 @@ variables:
     - tar -xzf /tmp/cargo-deny.tar.gz -C /tmp
     - install -m 0755 "/tmp/cargo-deny-${CARGO_DENY_VERSION}-x86_64-unknown-linux-musl/cargo-deny" /usr/local/bin/cargo-deny
     - cargo-deny --version
+  cargo_audit: &cargo_audit
+    - curl -sSfL --proto '=https' -o /tmp/cargo-audit.tgz "https://github.com/rustsec/rustsec/releases/download/cargo-audit%2Fv${CARGO_AUDIT_VERSION}/cargo-audit-x86_64-unknown-linux-musl-v${CARGO_AUDIT_VERSION}.tgz"
+    - echo "${CARGO_AUDIT_SHA256}  /tmp/cargo-audit.tgz" | sha256sum -c -
+    - tar -xzf /tmp/cargo-audit.tgz -C /tmp
+    - install -m 0755 "/tmp/cargo-audit-x86_64-unknown-linux-musl-v${CARGO_AUDIT_VERSION}/cargo-audit" /usr/local/bin/cargo-audit
 
 .cargo_deny_vars:
   vars: &cargo_deny_vars
     CARGO_DENY_VERSION: "0.22.3"
     CARGO_DENY_SHA256: "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c"
+  # cargo-audit 0.23.0 (HP-015), x86_64-unknown-linux-musl release tarball. Upstream publishes no
+  # checksum asset for it: the SHA-256 was computed from the download on 2026-12-14 and pins that
+  # exact file (a changed asset fails the job). Bump both values together.
+  audit_vars: &cargo_audit_vars
+    CARGO_AUDIT_VERSION: "0.23.0"
+    CARGO_AUDIT_SHA256: "4f01c74ed84b2dffd0b1d37012a62cdf2a92c96e25bdf8eec7fcc0d4d3eb7811"
 
 # ---------------------------------------------------------------------------------------------
 # check
@@ -212,6 +223,8 @@ ts:
     - pnpm test
     - node scripts/ci/check-ci-policy.ts
     - bash scripts/check-no-server-actions.sh
+    # ADR-0006 E2: no DB driver / ORM / KMS SDK / OAuth token library in apps/web (HP-034).
+    - node scripts/ci/check-web-deps.ts
 
 rust:
   stage: check
@@ -391,12 +404,19 @@ audit:weekly:
   needs: []
   rules:
     - if: *WEEKLY_AUDIT
-  variables: *cargo_deny_vars
+  variables:
+    <<: [*cargo_deny_vars, *cargo_audit_vars]
   cache: *cargo_cache_ro
   script:
     - *apt_curl
     - *cargo_deny
-    - cargo deny --locked check advisories
+    - *cargo_audit
+    # cargo-deny advisories is the gate; cargo-audit (HP-015) is auxiliary and runs even when the
+    # gate fails, so both reports are in one log. Exception list = deny.toml only
+    # (docs/dev/RUST-ADVISORIES.md).
+    - deny_rc=0; cargo deny --locked check advisories || deny_rc=$?
+    - bash scripts/ci/cargo-audit.sh deny.toml
+    - exit "$deny_rc"
 
 # npm half of the weekly audit. Separate job because the Rust image has no Node and C-2 forbids
 # installing Node into it (deviation from the single-job wording — see the HP-020 MR).

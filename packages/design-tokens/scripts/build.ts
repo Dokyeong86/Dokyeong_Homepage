@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { missingSource } from "./source.ts";
 import { tokensToCss } from "./to-css.ts";
 import { tokensToTs } from "./to-ts.ts";
 
@@ -10,10 +11,9 @@ const target = join(pkgRoot, "dist", "tokens.css");
 const targetTs = join(pkgRoot, "dist", "tokens.ts");
 
 if (!existsSync(source)) {
-  console.log(
-    "[design-tokens] src/tokens.json not found - skipping CSS generation (owned by the Design agent, HP-012).",
-  );
-  process.exit(0);
+  const missing = missingSource(process.env);
+  console[missing.level](missing.message);
+  process.exit(missing.exitCode);
 }
 
 const document = JSON.parse(readFileSync(source, "utf8"));

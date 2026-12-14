@@ -18,6 +18,10 @@
  *     `RUNNER_TAG` of a rule whose `if` is exactly the same-project MR condition, its global default
  *     is the SaaS tag, and every such rule is followed by an MR rule with the SaaS tag (fork MRs).
  * 11. `rollback:production` validates ROLLBACK_VERSION_ID before anything else (REVIEW-HP-020 m2).
+ * 12. `ts` runs the ADR-0006 E2 web dependency gate (`node scripts/ci/check-web-deps.ts`, HP-034).
+ * 13. `audit:weekly` runs cargo-deny advisories and the auxiliary cargo-audit (HP-015): exact
+ *     CARGO_AUDIT_VERSION, 64-hex CARGO_AUDIT_SHA256 checked with `sha256sum -c` before the binary
+ *     is installed, no `cargo install cargo-audit` (unpinned build), audit via cargo-audit.sh.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -107,6 +111,12 @@ const PREVIEW_TOKEN_JOBS = new Set(["deploy:preview"]);
 export const G1_LINE = 'test -z "${DK_CONTENT_MODE:-}" || test "$DK_CONTENT_MODE" = production';
 const G1_JOBS = new Set(["build:web:production", "deploy:production:web"]);
 const PREVIEW_BUILD_JOB = "build:web:preview";
+
+export const WEB_DEPS_LINE = "node scripts/ci/check-web-deps.ts";
+export const CARGO_AUDIT_CHECK_LINE =
+  'echo "${CARGO_AUDIT_SHA256}  /tmp/cargo-audit.tgz" | sha256sum -c -';
+export const CARGO_AUDIT_RUN_LINE = "bash scripts/ci/cargo-audit.sh deny.toml";
+const CARGO_DENY_ADVISORIES = /cargo deny --locked check advisories/;
 
 /** Top-level keys that are GitLab keywords, not jobs. */
 const GLOBAL_KEYWORDS = new Set([
@@ -376,6 +386,33 @@ export function checkCiPolicy(text: string): string[] {
         v.push(`${name}: a Cloudflare token may only be used as a one-command env prefix`);
       if (/\becho\b|\bprintf\b/.test(line)) v.push(`${name}: token line must not print`);
     }
+  }
+
+  // --- 12. ADR-0006 E2 web dependency gate
+  const tsJob = jobMap.get("ts");
+  if (tsJob && !scriptLines(tsJob).includes(WEB_DEPS_LINE))
+    v.push(`ts: must run \`${WEB_DEPS_LINE}\` (ADR-0006 E2)`);
+
+  // --- 13. weekly RustSec audit: cargo-deny gate + pinned, checksum-verified cargo-audit
+  const audit = jobMap.get("audit:weekly");
+  if (audit) {
+    const lines = scriptLines(audit);
+    const vars = isObj(audit.variables) ? audit.variables : {};
+    if (!lines.some((l) => CARGO_DENY_ADVISORIES.test(l)))
+      v.push("audit:weekly: must run `cargo deny --locked check advisories` (the gate)");
+    if (!/^\d+\.\d+\.\d+$/.test(String(vars.CARGO_AUDIT_VERSION ?? "")))
+      v.push("audit:weekly: CARGO_AUDIT_VERSION must be an exact x.y.z version");
+    if (!/^[0-9a-f]{64}$/.test(String(vars.CARGO_AUDIT_SHA256 ?? "")))
+      v.push("audit:weekly: CARGO_AUDIT_SHA256 must be 64 lowercase hex characters");
+    const check = lines.indexOf(CARGO_AUDIT_CHECK_LINE);
+    const install = lines.findIndex((l) => /install .*\/usr\/local\/bin\/cargo-audit\b/.test(l));
+    if (check < 0 || install < 0 || check > install)
+      v.push("audit:weekly: cargo-audit must be checksum-verified (sha256sum -c) before install");
+    if (lines.some((l) => /cargo\s+install\b.*cargo-audit/.test(l)))
+      v.push("audit:weekly: `cargo install cargo-audit` is not allowed (use the pinned binary)");
+    const run = lines.indexOf(CARGO_AUDIT_RUN_LINE);
+    if (run < 0 || run < install)
+      v.push(`audit:weekly: must run \`${CARGO_AUDIT_RUN_LINE}\` after installing cargo-audit`);
   }
 
   // --- 7. preview build markers
