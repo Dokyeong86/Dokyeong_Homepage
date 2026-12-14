@@ -2,7 +2,7 @@
 
 > 2026-12-14 PO 세션 작성. 근거: Owner 결정 D-035 "로컬 Docker PostgreSQL 또는 Owner PC PostgreSQL + Cloudflare Tunnel로 Dev agent가 진행". 유료 DB(PlanetScale·Supabase Pro)는 쓰지 않는다.
 > 실행 위치: 클라우드 Dev 세션(L 단계). T 단계는 Owner 작업(Cloudflare 계정·Tunnel)이 선행돼야 한다.
-> 기술 제약 섹션(§4)은 Architect가 보강한다 — 보강 전에는 L1까지만 진행.
+> 기술 제약(§4)은 Architect 보강 완료 — L0~L2 진행 가능.
 > 먼저 읽을 것: AP-007 §8(PoC 정의), AP-003 + 부록 A, ADR-0011 §2.1(R3 배치), ADR-0003 §3.3·§10, `docs/architecture/briefs/D-034-architect-opinion.md`·`D-035-architect-opinion.md`, `docs/dev/POC-G1A.md`.
 
 ## 1. 결론 — 두 단계
@@ -50,11 +50,16 @@ DEV-LOCAL-01 공통 규칙을 그대로 따른다(기준 브랜치 = PO 브랜�
 - Dev: 측정 Worker·DO(`locationHint: apac-ne`) 코드, 합성 데이터는 Worker가 DB 안에서 `generate_series`로 생성(C4), 결과 JSON
 - 판정: AP-008 G1b 기준(10⁵ 노드 2·3홉 종단 간 p95 ≤ 300 ms, 왕복 수·콜드/웜·동시 1/10) — 통과만 유효
 
-## 4. 기술 제약 (Architect 보강 예정)
+## 4. 기술 제약 (Architect 보강 완료 2026-12-14)
 
-- Hyperdrive 로컬 개발(`wrangler dev`)의 연결 문자열 지정 방식·풀링 미재현 범위 — 확인 필요
-- Tunnel 경유 Hyperdrive의 보안 구성(Access 서비스 토큰, PC 노출 범위, PG TLS) — 확인 필요
-- `workers/*` 테스트 방식(vitest-pool-workers 등 새 의존성 여부)
+**원문: [`docs/architecture/briefs/DEV-POC-LOCAL-02-constraints.md`](../../architecture/briefs/DEV-POC-LOCAL-02-constraints.md)** — Dev는 이 문서를 기준으로 L0~L2 진행. 요지:
+
+| 단계 | 제약 |
+|---|---|
+| L0 | `wasm-bindgen = "=0.2.130"`, 정상 의존성 = `ontology-core`·`wasm-bindgen`·`serde_json`만, 거친 API 3개·panic 경로 금지 / CLI `cargo install --locked`, 빌드 첫 줄에서 `Cargo.lock` 버전과 불일치 시 실패 / `--target web` + `.wasm` import + `initSync` 1순위(bundler는 플러그인 없이 될 때만, dry-run 비교 기록 후 고정) / `workers/*` 테스트는 `node:test` + wrangler 내장 로컬 실행 API(vitest-pool-workers 불허) / `check-web-deps`에 `@dokyeong/worker-*` 추가 |
+| L1 | 로컬 Hyperdrive = `localConnectionString`(또는 환경 변수) 직접 연결 — 쿼리 캐시 없음(문서), 풀링 미재현(추론, 확인 필요) / 보정: PgBouncer 트랜잭션 모드 변형 1회로 `SET LOCAL` 범위 누수 0·미설정 42501 확인 / 판정 가능: 기능 정합·RLS·왕복 수·Wasm 크기, 불가: 지연 SLO·풀링·캐시 |
+| L2 | OIDC 대조 11항목(Discovery RS256, PKCE S256만, redirect 정확 일치, `id_token` nonce·aud·kid, 코드 1회용, JWKS 회전 등) / **①②③⑤⑦ 중 하나라도 불통과 → 중단·보고** / Passkey는 localhost + Playwright 가상 인증기, 실도메인은 T 이후 |
+| T1 | Workers VPC 서비스 우선(Free 제공 확인 필요, 불가 시 Tunnel + Access 서비스 토큰) / 인바운드 포트 0, PG localhost 바인딩, `pg_hba` scram·PoC 전용 역할(trust 금지) / Tunnel은 측정 중에만, 종료 후 전부 삭제 / Owner 체크리스트 7단계(원문) / 통과만 유효 |
 
 ## 5. 순서·인계
 
