@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stringify } from "yaml";
 import {
-  CARGO_AUDIT_CHECK_LINE,
+  CARGO_AUDIT_INSTALL_LINE,
   CARGO_AUDIT_RUN_LINE,
   G1_LINE,
   MR_SAME_IF,
@@ -261,7 +261,7 @@ test("rule 12: ts must run the ADR-0006 E2 web dependency gate", () => {
   );
 });
 
-test("rule 13: audit:weekly — cargo-deny gate + pinned, checksum-verified cargo-audit", () => {
+test("rule 13: audit:weekly — cargo-deny gate + cargo-audit via pinned cargo install --locked", () => {
   const audit = (mutate: (job: Obj, lines: string[]) => void) =>
     violations((c) => {
       const job = c["audit:weekly"] as Obj;
@@ -271,8 +271,9 @@ test("rule 13: audit:weekly — cargo-deny gate + pinned, checksum-verified carg
     });
   const config = parseCi(REAL) as Obj;
   const lines = (config["audit:weekly"].script as unknown[]).flat(9) as string[];
-  assert.ok(lines.includes(CARGO_AUDIT_CHECK_LINE) && lines.includes(CARGO_AUDIT_RUN_LINE));
+  assert.ok(lines.includes(CARGO_AUDIT_INSTALL_LINE) && lines.includes(CARGO_AUDIT_RUN_LINE));
   assert.equal(config["audit:weekly"].variables.CARGO_AUDIT_VERSION, "0.23.0");
+  assert.equal(config["audit:weekly"].variables.CARGO_AUDIT_SHA256, undefined);
   assert.match(config["audit:weekly"].variables.CARGO_DENY_VERSION, /^\d+\.\d+\.\d+$/);
 
   has(
@@ -289,33 +290,32 @@ test("rule 13: audit:weekly — cargo-deny gate + pinned, checksum-verified carg
     /exact x\.y\.z/,
   );
   has(
-    audit((j) => (j.variables.CARGO_AUDIT_SHA256 = "abc")),
-    /64 lowercase hex/,
+    audit((_, l) => l.splice(l.indexOf(CARGO_AUDIT_INSTALL_LINE), 1)),
+    /must be installed with `cargo install --locked/,
+  );
+  // Unlocked install, or a downloaded release binary, next to the pinned line.
+  has(
+    audit((_, l) => l.push("cargo install cargo-audit")),
+    /only the pinned --locked cargo install/,
   );
   has(
-    audit((j) => delete j.variables.CARGO_AUDIT_SHA256),
-    /64 lowercase hex/,
-  );
-  has(
-    audit((_, l) => l.splice(l.indexOf(CARGO_AUDIT_CHECK_LINE), 1)),
-    /checksum-verified \(sha256sum -c\) before install/,
-  );
-  has(
-    audit((_, l) => {
-      // checksum after install
-      const i = l.indexOf(CARGO_AUDIT_CHECK_LINE);
-      const [line] = l.splice(i, 1);
-      l.push(line!);
-    }),
-    /checksum-verified \(sha256sum -c\) before install/,
-  );
-  has(
-    audit((_, l) => l.push("cargo install --locked cargo-audit")),
-    /`cargo install cargo-audit` is not allowed/,
+    audit((_, l) =>
+      l.push(
+        "curl -sSfL -o /tmp/a.tgz https://x/cargo-audit-x86_64-unknown-linux-musl-v0.23.0.tgz",
+      ),
+    ),
+    /only the pinned --locked cargo install/,
   );
   has(
     audit((_, l) => l.splice(l.indexOf(CARGO_AUDIT_RUN_LINE), 1)),
     /must run `bash scripts\/ci\/cargo-audit\.sh deny\.toml`/,
+  );
+  has(
+    audit((_, l) => {
+      const [run] = l.splice(l.indexOf(CARGO_AUDIT_RUN_LINE), 1);
+      l.unshift(run!);
+    }),
+    /after installing cargo-audit/,
   );
 });
 

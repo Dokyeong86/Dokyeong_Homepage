@@ -19,9 +19,9 @@
  *     is the SaaS tag, and every such rule is followed by an MR rule with the SaaS tag (fork MRs).
  * 11. `rollback:production` validates ROLLBACK_VERSION_ID before anything else (REVIEW-HP-020 m2).
  * 12. `ts` runs the ADR-0006 E2 web dependency gate (`node scripts/ci/check-web-deps.ts`, HP-034).
- * 13. `audit:weekly` runs cargo-deny advisories and the auxiliary cargo-audit (HP-015): exact
- *     CARGO_AUDIT_VERSION, 64-hex CARGO_AUDIT_SHA256 checked with `sha256sum -c` before the binary
- *     is installed, no `cargo install cargo-audit` (unpinned build), audit via cargo-audit.sh.
+ * 13. `audit:weekly` runs cargo-deny advisories and the auxiliary cargo-audit (HP-015): installed
+ *     only as `cargo install --locked "cargo-audit@${CARGO_AUDIT_VERSION}"` with an exact
+ *     CARGO_AUDIT_VERSION (REVIEW-HP-034 m2), no downloaded binary, audit via cargo-audit.sh.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -113,8 +113,8 @@ const G1_JOBS = new Set(["build:web:production", "deploy:production:web"]);
 const PREVIEW_BUILD_JOB = "build:web:preview";
 
 export const WEB_DEPS_LINE = "node scripts/ci/check-web-deps.ts";
-export const CARGO_AUDIT_CHECK_LINE =
-  'echo "${CARGO_AUDIT_SHA256}  /tmp/cargo-audit.tgz" | sha256sum -c -';
+export const CARGO_AUDIT_INSTALL_LINE =
+  'cargo install --locked "cargo-audit@${CARGO_AUDIT_VERSION}"';
 export const CARGO_AUDIT_RUN_LINE = "bash scripts/ci/cargo-audit.sh deny.toml";
 const CARGO_DENY_ADVISORIES = /cargo deny --locked check advisories/;
 
@@ -393,7 +393,7 @@ export function checkCiPolicy(text: string): string[] {
   if (tsJob && !scriptLines(tsJob).includes(WEB_DEPS_LINE))
     v.push(`ts: must run \`${WEB_DEPS_LINE}\` (ADR-0006 E2)`);
 
-  // --- 13. weekly RustSec audit: cargo-deny gate + pinned, checksum-verified cargo-audit
+  // --- 13. weekly RustSec audit: cargo-deny gate + cargo-audit built with --locked at a pinned version
   const audit = jobMap.get("audit:weekly");
   if (audit) {
     const lines = scriptLines(audit);
@@ -402,14 +402,18 @@ export function checkCiPolicy(text: string): string[] {
       v.push("audit:weekly: must run `cargo deny --locked check advisories` (the gate)");
     if (!/^\d+\.\d+\.\d+$/.test(String(vars.CARGO_AUDIT_VERSION ?? "")))
       v.push("audit:weekly: CARGO_AUDIT_VERSION must be an exact x.y.z version");
-    if (!/^[0-9a-f]{64}$/.test(String(vars.CARGO_AUDIT_SHA256 ?? "")))
-      v.push("audit:weekly: CARGO_AUDIT_SHA256 must be 64 lowercase hex characters");
-    const check = lines.indexOf(CARGO_AUDIT_CHECK_LINE);
-    const install = lines.findIndex((l) => /install .*\/usr\/local\/bin\/cargo-audit\b/.test(l));
-    if (check < 0 || install < 0 || check > install)
-      v.push("audit:weekly: cargo-audit must be checksum-verified (sha256sum -c) before install");
-    if (lines.some((l) => /cargo\s+install\b.*cargo-audit/.test(l)))
-      v.push("audit:weekly: `cargo install cargo-audit` is not allowed (use the pinned binary)");
+    const install = lines.indexOf(CARGO_AUDIT_INSTALL_LINE);
+    if (install < 0)
+      v.push(`audit:weekly: cargo-audit must be installed with \`${CARGO_AUDIT_INSTALL_LINE}\``);
+    if (
+      lines.some(
+        (l, i) =>
+          i !== install &&
+          (/cargo\s+install\b.*cargo-audit/.test(l) ||
+            /cargo-audit[^\s]*\.(tgz|tar\.gz|zip)\b/.test(l)),
+      )
+    )
+      v.push("audit:weekly: only the pinned --locked cargo install of cargo-audit is allowed");
     const run = lines.indexOf(CARGO_AUDIT_RUN_LINE);
     if (run < 0 || run < install)
       v.push(`audit:weekly: must run \`${CARGO_AUDIT_RUN_LINE}\` after installing cargo-audit`);
