@@ -1,0 +1,147 @@
+{
+ "mobile-390-dpr1.75": {
+  "net": "slow4g",
+  "lcp_med": 5220,
+  "lcp_all": [
+   3824,
+   5272,
+   5220,
+   3604,
+   5320
+  ],
+  "fcp_med": 1824,
+  "cls_max": 0.34131559654270766,
+  "lcpEl": "IMG http://127.0.0.1:4310/assets/quest/keyart-portrait-720.avif",
+  "current": "http://127.0.0.1:4310/assets/quest/keyart-portrait-720.avif",
+  "kb": {
+   "total": 696.9521484375,
+   "img": 143.6279296875,
+   "keyart": 130.138671875,
+   "js": 136.24609375,
+   "css": 23.3203125,
+   "font": 384.9306640625,
+   "doc": 8.8271484375
+  },
+  "reqs": 27,
+  "imgs": [
+   "keyart-portrait-720.avif:130.1",
+   "char-otter-600.avif:13.5"
+  ]
+ },
+ "mobile-390-dpr3": {
+  "net": "slow4g",
+  "lcp_med": 5584,
+  "lcp_all": [
+   5648,
+   5584,
+   5568,
+   5568,
+   5628
+  ],
+  "fcp_med": 1816,
+  "cls_max": 0.34131559654270766,
+  "lcpEl": "IMG http://127.0.0.1:4310/assets/quest/char-otter-600.avif",
+  "current": "http://127.0.0.1:4310/assets/quest/keyart-portrait-1080.avif",
+  "kb": {
+   "total": 789.333984375,
+   "img": 236.009765625,
+   "keyart": 222.5205078125,
+   "js": 136.24609375,
+   "css": 23.3203125,
+   "font": 384.9306640625,
+   "doc": 8.8271484375
+  },
+  "reqs": 27,
+  "imgs": [
+   "keyart-portrait-1080.avif:222.5",
+   "char-otter-600.avif:13.5"
+  ]
+ },
+ "desktop-1440-dpr1": {
+  "net": "slow4g",
+  "lcp_med": 5540,
+  "lcp_all": [
+   5544,
+   5540,
+   5536,
+   5560,
+   5528
+  ],
+  "fcp_med": 1852,
+  "cls_max": 0.03449069773984052,
+  "lcpEl": "IMG http://127.0.0.1:4310/assets/quest/char-otter-600.avif",
+  "current": "http://127.0.0.1:4310/assets/quest/keyart-wide-1440.avif",
+  "kb": {
+   "total": 758.0693359375,
+   "img": 204.7451171875,
+   "keyart": 191.255859375,
+   "js": 136.24609375,
+   "css": 23.3203125,
+   "font": 384.9306640625,
+   "doc": 8.8271484375
+  },
+  "reqs": 27,
+  "imgs": [
+   "keyart-wide-1440.avif:191.3",
+   "char-otter-600.avif:13.5"
+  ]
+ },
+ "desktop-1440-dpr2": {
+  "net": "slow4g",
+  "lcp_med": 5952,
+  "lcp_all": [
+   5948,
+   5940,
+   5976,
+   5952,
+   5956
+  ],
+  "fcp_med": 1808,
+  "cls_max": 0.03546571129483613,
+  "lcpEl": "IMG http://127.0.0.1:4310/assets/quest/char-otter-1200.avif",
+  "current": "http://127.0.0.1:4310/assets/quest/keyart-wide-2560.avif",
+  "kb": {
+   "total": 986.80859375,
+   "img": 433.484375,
+   "keyart": 409.61328125,
+   "js": 136.24609375,
+   "css": 23.3203125,
+   "font": 384.9306640625,
+   "doc": 8.8271484375
+  },
+  "reqs": 27,
+  "imgs": [
+   "keyart-wide-2560.avif:409.6",
+   "char-otter-1200.avif:23.9"
+  ]
+ },
+ "desktop-1440-dpr1-desktopnet": {
+  "net": "desktop",
+  "lcp_med": 784,
+  "lcp_all": [
+   808,
+   784,
+   740,
+   804,
+   744
+  ],
+  "fcp_med": 236,
+  "cls_max": 0.05649155486097714,
+  "lcpEl": "IMG http://127.0.0.1:4310/assets/quest/char-otter-600.avif",
+  "current": "http://127.0.0.1:4310/assets/quest/keyart-wide-1440.avif",
+  "kb": {
+   "total": 758.0693359375,
+   "img": 204.7451171875,
+   "keyart": 191.255859375,
+   "js": 136.24609375,
+   "css": 23.3203125,
+   "font": 384.9306640625,
+   "doc": 8.8271484375
+  },
+  "reqs": 27,
+  "imgs": [
+   "keyart-wide-1440.avif:191.3",
+   "char-otter-600.avif:13.5"
+  ]
+ }
+}

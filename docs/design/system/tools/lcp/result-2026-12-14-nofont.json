@@ -1,0 +1,56 @@
+{
+ "mobile-390-dpr1.75": {
+  "net": "slow4g",
+  "lcp_med": 1816,
+  "lcp_all": [
+   1816,
+   1792,
+   1828
+  ],
+  "fcp_med": 1816,
+  "cls_max": 0.03000025333091514,
+  "lcpEl": "P preview-band",
+  "current": "http://127.0.0.1:4310/assets/quest/keyart-portrait-720.avif",
+  "kb": {
+   "total": 349.26171875,
+   "img": 143.6279296875,
+   "keyart": 130.138671875,
+   "js": 136.24609375,
+   "css": 23.3203125,
+   "font": 37.240234375,
+   "doc": 8.8271484375
+  },
+  "reqs": 14,
+  "imgs": [
+   "keyart-portrait-720.avif:130.1",
+   "char-otter-600.avif:13.5"
+  ]
+ },
+ "desktop-1440-dpr1": {
+  "net": "slow4g",
+  "lcp_med": 3028,
+  "lcp_all": [
+   3028,
+   3024,
+   3108
+  ],
+  "fcp_med": 1836,
+  "cls_max": 0.03437421374327525,
+  "lcpEl": "IMG http://127.0.0.1:4310/assets/quest/char-otter-600.avif",
+  "current": "http://127.0.0.1:4310/assets/quest/keyart-wide-1440.avif",
+  "kb": {
+   "total": 410.37890625,
+   "img": 204.7451171875,
+   "keyart": 191.255859375,
+   "js": 136.24609375,
+   "css": 23.3203125,
+   "font": 37.240234375,
+   "doc": 8.8271484375
+  },
+  "reqs": 14,
+  "imgs": [
+   "keyart-wide-1440.avif:191.3",
+   "char-otter-600.avif:13.5"
+  ]
+ }
+}
