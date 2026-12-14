@@ -28,7 +28,7 @@
 | # | 규칙 | 검사 수단 |
 |---|---|---|
 | E1 | 저장소 전체에서 `"use server"` 지시어 0건(도메인/비도메인 구분은 리뷰 의존적이므로 **전면 금지로 단순화**). 예외는 이 ADR 개정으로만 | CI `grep` 게이트 + ESLint 규칙(가용 시) |
-| E2 | `apps/web`의 의존성에 DB 드라이버·ORM·KMS SDK·OAuth 토큰 라이브러리 금지(`pg`, `postgres`, `@prisma/*`, `drizzle-orm`, `@aws-sdk/client-kms` 등) | CI 의존성 검사 스크립트 |
+| E2 | `apps/web`의 의존성에 DB 드라이버·ORM·KMS SDK·OAuth 토큰 라이브러리 금지(`pg`, `postgres`, `@prisma/*`, `drizzle-orm`, `@aws-sdk/client-kms` 등). **금지 목록의 원천 = `scripts/ci/check-web-deps.ts`의 `FORBIDDEN`**(직접·dev·간접 의존성 모두 차단, 범용 JOSE 라이브러리 `jose`는 제외). 목록 변경은 Architect 리뷰 MR(2026-12-14 개정, REVIEW-HP-034) | CI 의존성 검사 스크립트(`check-web-deps.ts`, `ts` job) |
 | E3 | `apps/web` 런타임 환경 변수에 DB URL·KMS 키·3rd-party client secret 금지. 허용: Gateway 주소, 공개 설정 | 배포 설정 리뷰(SEC-01) |
 | E4 | 서버 측 데이터 조회는 `packages/contracts`(생성된 Connect 클라이언트, Phase 2)를 통해 Gateway로만 | 코드 리뷰 + import 경계 린트 |
 | E5 | Route Handler(`app/**/route.ts`)는 입력 스키마 검증 후 Gateway 호출만. 비즈니스 규칙 금지 | 코드 리뷰 |
@@ -57,3 +57,8 @@ Architect 경향: 보안 우선순위에 따라 **B2 우선 검토**. 단 v3에�
 ## 8. 확인 필요 사항
 - CVE-2025-55182 및 후속 RSC 권고의 정확한 영향 범위·패치 버전(React·Next.js 공식 권고 원문)
 - Next.js 16.x에서 `"use server"` 사용을 금지하는 공식 ESLint 규칙 존재 여부(없으면 CI `grep`만 사용)
+
+## 이력
+| 일자 | 내용 |
+|---|---|
+| 2026-12-14 | REVIEW-HP-034 반영(Architect): E2 금지 목록 원천 = `check-web-deps.ts`, 차단 범위·`jose` 제외 명시. 상태 변경 없음 |
