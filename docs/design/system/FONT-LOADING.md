@@ -60,12 +60,12 @@
 | A5 | 글자 모양 회귀 없음: 한글 굵기 400·600·700, 라틴 제목, HUD 숫자 | Design이 전후 캡처를 비교(390·1440) |
 | A6 | 서브셋 재생성은 단일 명령 + lockfile 고정 도구 | dev 선택. 새 의존성이면 PR에 사유·대안·유지보수 상태 기재(CLAUDE.md §4) |
 
-## 5. 라이선스 (확인 필요)
+## 5. 라이선스 (2026-12-14 PO 확인 반영)
 
-- 세 서체 모두 OFL-1.1이다. OFL은 서브셋 같은 수정을 허용하지만, **Reserved Font Name이 있는 서체를 수정하면 그 이름을 쓸 수 없다.** Pretendard는 저장소 `apps/web/src/fonts/pretendard/LICENSE.txt` 2행에 "Reserved Font Name Pretendard"가 명시되어 있다.
-- 그래서 서브셋 파일의 내부 이름(name 테이블)과 CSS 패밀리 이름을 **"DK Sans Site" 등 다른 이름**으로 바꾸는 것을 기본안으로 한다. 원 저작권 고지와 OFL 전문은 함께 배포한다.
-- 웹 최적화용 서브셋에 이름 변경이 꼭 필요한지는 OFL FAQ와 원저작자 고지를 **확인 필요**로 둔다. 이름을 바꾸면 어느 해석에서도 안전하다.
-- Barlow Condensed·JetBrains Mono의 Reserved Font Name 여부는 각 LICENSE 원문 머리말로 **확인 필요**. 확인 전에는 같은 방식(이름 변경)을 적용한다.
+- 세 서체 모두 OFL-1.1이며, 서브셋은 OFL상 수정본이다.
+- **Pretendard**: 저작권 행에 "with Reserved Font Name Pretendard"가 있다(`apps/web/src/fonts/pretendard/LICENSE.txt` 2행) → 서브셋 파일의 내부 이름(name 테이블)과 CSS 패밀리 이름을 **"DK Sans Site" 등으로 바꾸는 것이 필수**다. 원 저작권 고지와 OFL 전문은 함께 배포한다.
+- **Barlow Condensed·JetBrains Mono**: 저작권 행에 RFN 지정이 없다(RFN 정의 문구는 표준 본문에만 있음) → 이름 변경은 필수가 아니다. 일관성을 위해 `dk-display-*`·`dk-mono`로 바꾸는 것을 권고한다.
+- 근거: 저장소·패키지 LICENSE 원문(PO 확인). Owner 법률 판단은 필요하지 않은 것으로 정리됨(라이선스 조건을 그대로 따름).
 
 ## 6. dev 확인 항목
 
