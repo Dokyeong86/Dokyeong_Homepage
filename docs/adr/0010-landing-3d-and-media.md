@@ -1,6 +1,6 @@
 # ADR-0010 공개 홈 3D·미디어: Phase 1은 사전 렌더 정적 이미지, 라이브 WebGL은 예산 조건부 후속 옵션
 
-- 상태: **Accepted** — §1 결정 1~5(Owner 결정 D-011 "두 세계" + CONCEPT §10.3 Architect 조건 반영 필수, D-012 이미지 원천) / **Proposed** — §3 성능 예산 수치, §4 파이프라인 세부, §5 라이브 WebGL(채택 시 이 ADR 개정 필요)
+- 상태: **Accepted** — §1 결정 1~5(Owner 결정 D-011 "두 세계" + CONCEPT §10.3 Architect 조건 반영 필수, D-012 이미지 원천) / **Proposed** — §3 성능 예산 수치(개정 1: 2026-12-14 HP-108 실측 반영), §4 파이프라인 세부, §5 라이브 WebGL(채택 시 이 ADR 개정 필요)
 - 일자: 2026-12-12
 - 결정자: Owner (Architect 초안, PM·Design 리뷰)
 - 관련 Duet: D-011(시네마틱 비즈니스 RPG 공개 홈 / Instrument 앱), D-012(3D 해달·3D 동물 에이전트·「별이 빛나는 밤」 오마주 자체 생성), D-014(캐릭터 세부 — 가역, 미결이지만 이 ADR을 막지 않음)
@@ -28,18 +28,38 @@
 | 표현력 | 미세 모션은 CSS(호흡·반짝임) | 인터랙티브 회전·조명 | 최상 |
 | 되돌리기 | B로 확장 시 같은 3D 장면 소스 재사용 | — | — |
 
-## 3. 성능·미디어 예산 (Proposed — Phase 1 측정 후 확정)
+## 3. 성능·미디어 예산 (Proposed — **개정 1, 2026-12-14**: HP-108 실측 반영, Design 안 검토 결과)
 
-| 항목 | 초기 목표 | 측정 조건 |
+> 근거: [PERF-HP-108-2026-12-14](../design/reviews/PERF-HP-108-2026-12-14.md)(Design 실측 — preview 빌드, slow4g에서 LCP 5.2~6.0초 실패, 주원인 웹폰트 384.9 KB/15개, 폰트 차단 시 1.8~3.0초). Design 예산안 §6을 아래와 같이 채택·보완했다. **Design과 이견 없음**(보완 항목은 "Architect 보완"으로 표기).
+
+### 3.1 예산
+| 항목 | 목표 | 측정 조건(게이트 정의) | 상태 |
+|---|---|---|---|
+| LCP | **≤ 2.5초**(유지) | **저장소 게이트**: `slow4g` 적용형 스로틀링(RTT 562.5 ms·하향 1,474.56 kbps·상향 675 kbps·CPU 4×), 390×844·DPR 1.75·터치, 캐시 없음, **5회 중앙값**. 데스크톱 1440(DPR 1·2)은 기록만(게이트 아님). 배포 후 실사용자 p75·Lighthouse는 참고 기록 | 채택(Design §6) |
+| CLS | ≤ 0.1(유지) | 위 조건, **production 빌드 기준**. production 빌드가 가능해지기 전(HP-103b 이전)에는 preview 띠 요소를 레이아웃 이동 집계에서 제외한 값으로 판정(Architect 보완 — preview 전용 요소로 게이트가 영구 실패하는 것 방지) | 채택 + 보완 |
+| INP | ≤ 200 ms | 상호작용 시나리오(메뉴 열기·빠른 보기 전환) 정의 후 측정 — HP-103b 완료 전까지 미판정 | 유지 |
+| Lighthouse Performance·Accessibility | ≥ 90 / ≥ 90 | **게이트 아님** — 배포 후 참고 기록(§3.2 결정) | 개정 |
+| **첫 화면 폰트(신설)** | **≤ 150 KB(압축 후), 파일 ≤ 6개** | LCP와 같은 조건에서 첫 화면 렌더까지 요청된 `woff2` 합 | 채택(Design §6) |
+| 폰트 로딩 규칙(신설, Architect 보완) | 자체 호스팅만(CSP `font-src 'self'` 유지), 첫 화면 서브셋만 `preload`, 장식 서체는 `font-display: optional` 또는 메트릭 보정 `@font-face`(`size-adjust` 등)로 교체 시 레이아웃 이동 억제 | 코드 리뷰 + CLS 게이트 | 신설 |
+| 키 아트(LCP 이미지) | **안 A 채택**: 최대 제공 폭 **1920w**(2560w 제거), **AVIF ≤ 300 KB, WebP ≤ 400 KB**(최대 제공 폭 파일 기준) | 산출물 파일 크기 검사(빌드 시) | 채택(Design 권고안) — 조건: Design의 1440·DPR 2 비교 캡처(1920w vs 2560w)에서 화질 저하가 수용 가능할 것. 불가 판정 시 안 B(2560w 유지, DPR별 예산: DPR 1·모바일 ≤ 250, DPR ≥ 2 데스크톱 ≤ 450 KB)로 전환 |
+| 캐릭터 초상 | 각 ≤ 150 KB(WebP), 첫 화면 밖은 지연 로드. 첫 화면 해달은 eager(REVIEW-HP-103a F-10) | 파일 크기 검사 | 유지 |
+| 반응형 폭 | **실제 세트로 갱신**: 키 아트 와이드 640 / 960 / 1440 / 1920, 세로 720 / 1080, 초상 600 / 1200 | HP-018 v1.1 산출물(PROVENANCE §7) | 채택(Design §6) |
+| 초기 JS | **"첫 방문 전송 JS(압축 후)" ≤ 150 KB**(현재 136.2 KB) | LCP와 같은 측정에서 `script` 전송량 합. postbuild 보고(참조 스크립트 gzip 합)는 참고값으로 표기 | 채택(Design §6) |
+| 키 아트 로딩 | `fetchpriority="high"`, 명시적 `width`/`height`, **미디어별 `<link rel="preload" as="image" imagesrcset imagesizes media>` 각 1개** | 빌드 산출물 HTML 검사 | 유지(프리로드 누락 → HP-035 P3) |
+
+판정 원칙: 예산 값은 이 표가 단일 원천이며, 게이트 스크립트는 수치를 **하나의 설정 파일**(`apps/web/perf-budget.json` — Dev가 생성)에서 읽는다. 이 표를 바꾸면 그 파일도 같은 MR에서 바꾼다.
+
+### 3.2 성능 게이트 도구 — **Playwright 기반 측정 유지, Lighthouse 미도입**
+| 기준 | **A. Playwright 측정 스크립트(채택)** | B. Lighthouse(devDependency) |
 |---|---|---|
-| LCP | ≤ 2.5초 | Lighthouse 모바일 기본 스로틀링 + 실사용자 p75(측정 수단 확정 후) |
-| CLS / INP | ≤ 0.1 / ≤ 200 ms | 동일 |
-| Lighthouse Performance·Accessibility | ≥ 90 / ≥ 90 | 모바일 |
-| 키 아트(LCP 이미지) | AVIF ≤ 250 KB, WebP ≤ 400 KB(최대 제공 폭 기준) | HP-107 AC3과 정합 |
-| 캐릭터 초상 | 각 ≤ 150 KB(WebP), 지연 로드 | HP-107 AC3 |
-| 반응형 폭 | 640 / 960 / 1280 / 1920 / 2560 px (키 아트), 256 / 512 / 1024 px (초상) | |
-| 랜딩 초기 JS | ≤ 150 KB(gzip) — Next.js 기본 런타임 포함 실측 후 조정 | |
-| 키 아트 로딩 | `fetchpriority="high"`, 명시적 `width`/`height`, 프리로드 | |
+| 의존성·공급망(SEC-09) | 추가 0 — e2e에 이미 쓰는 Playwright·Chromium 재사용 | 새 패키지와 큰 전이 트리(사유·유지보수 기록, 3일 규칙, 라이선스 검사 대상 증가) |
+| 측정 정의 | 적용형 스로틀링 — 실제 네트워크 대기·대역을 재현, 보수적 | 기본은 시뮬레이션(Lantern) — 빠르지만 추정치, 적용형과 수치 차이(**확인 필요**) |
+| CI 시간(D-022) | 게이트 조건 1개 × 5회 ≈ 수십 초(slow4g에서 회당 약 6초 + 기동) — 기존 `e2e:web` job에 포함 | 회당 수십 초 + 별도 job 기동 — 월 400분 예산에 부담 |
+| 얻는 것 | 예산 항목(LCP·CLS·전송량·폰트·JS)을 직접 측정 | 점수·진단 보고서(편리) |
+
+결정: **A**. 게이트는 `e2e:web` job 안에서 **게이트 조건 1개(390·DPR 1.75·slow4g, 5회)**만 실행한다(웹 경로 변경 MR·main). 데스크톱·DPR 3 등 전체 매트릭스는 로컬·수동 실행(`check-local.sh` 영역 또는 수동 job). Lighthouse 점수는 배포 후 Owner가 PageSpeed Insights 등 외부 도구로 참고 기록(저장소 의존성 없음, `npx` 런타임 해석 금지 — SEC-09). 측정 도구는 Design 도구(`docs/design/system/tools/lcp/`)를 Dev가 `apps/web/perf/`(또는 `scripts/perf/`)로 옮겨 테스트를 붙인다(HP-035).
+
+**재검토 트리거**: (1) 게이트 측정의 회차 편차가 커서(중앙값 ±15% 초과) 판정이 흔들릴 때, (2) 배포 후 Lighthouse·실사용자 지표가 게이트와 반대 판정을 반복할 때.
 
 ## 4. 에셋 파이프라인 (Proposed)
 
@@ -73,3 +93,8 @@
 
 ## 출처 (2026-12-12 조회)
 - three 0.187.0(MIT, 2026-10-30 게시): registry.npmjs.org
+
+## 이력
+| 일자 | 내용 |
+|---|---|
+| 2026-12-14 | §3 개정 1(Architect, HP-108·HP-035): LCP 게이트 조건 = slow4g 적용형·390 DPR 1.75·5회 중앙값, 첫 화면 폰트 예산 신설(≤ 150 KB·≤ 6개) + 로딩 규칙, 키 아트 안 A(1920w·AVIF ≤ 300 KB, Design 화질 확인 조건부), 반응형 폭 실제 세트, 초기 JS = 첫 방문 전송 JS, CLS는 production 기준(그 전에는 preview 띠 제외), Lighthouse는 참고, 게이트 도구 = Playwright(§3.2). 상태 변경 없음(Proposed) |
