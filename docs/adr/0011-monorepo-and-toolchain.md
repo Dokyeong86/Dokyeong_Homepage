@@ -55,7 +55,7 @@
 | 경계 형태 | 거친 단위 API(예: `apply_batch(events_json) -> result_json`) — 호출 횟수를 줄여 직렬화 비용 최소화. 오류는 구조화된 JSON(코드·메시지), panic은 경계에서 오류로 변환(`panic = "unwind"` 유지 시 wasm에서는 abort — 경계 함수는 `Result` 반환으로 panic 경로를 두지 않는다) |
 | 빌드 | `cargo build -p <ctx>-wasm --target wasm32-unknown-unknown --release --locked` → `wasm-bindgen`(CLI 버전 = crate 버전 **정확히 일치**) → (선택) `wasm-opt`. `--target` 값(`web`/`bundler`)은 PoC C1′에서 wrangler 번들링과 함께 확정 |
 | 산출물 | `workers/<name>/generated/`(git 제외), CI에서만 생성. 커밋 금지 |
-| CI | `rust` job에 `rustup target add wasm32-unknown-unknown` + `*-wasm` 및 그것이 의존하는 도메인 crate의 wasm32 빌드(AP-003 AC-O-01, REVIEW-HP-020 n2). `ts` job은 생성물 빌드 후 `workers/*` typecheck·test |
+| CI | `rust` job은 도메인 crate wasm32 빌드(AP-003 AC-O-01)만. **`*-wasm` → 생성물은 별도 job `wasm:<ctx>`(RUST 이미지, artifact), `workers/*` typecheck·test는 별도 job `workers`(NODE 이미지, `needs`는 optional 아님)이며 두 job의 rules를 동일하게 둔다**(2026-12-14 결정 — ts·rust 이미지에 다른 런타임 설치 금지(C-2)와 테스트 누락 방지. 세부: DEV-POC-LOCAL-02 제약 L0-7) |
 | 크기 | Worker 스크립트 크기 한도(**확인 필요**) 대비 wasm 크기를 PoC C1′에서 측정·기록 |
 | PG 드라이버(TS) | Hyperdrive 호환 드라이버 1개로 통일(`pg` 또는 `postgres` — Phase 2 브리프에서 결정, Cloudflare 권장 확인 필요). SQL은 저장소 어댑터 모듈에만, `SET LOCAL app.user_id`는 트랜잭션 헬퍼가 강제(ADR-0003 §10) |
 | pnpm | 루트 `pnpm-workspace.yaml`에 `workers/*` 추가(Dev 작업) |
