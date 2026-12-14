@@ -68,13 +68,13 @@
 | npm 패키지 이름 | `@dokyeong/<디렉터리명>`, 모두 `"private": true` | 각 `package.json` |
 | Rust crate 이름 | `crates/*`: 디렉터리명 = 패키지명(kebab-case). `services/<name>`: 패키지명 `svc-<name>`, 바이너리명 `<name>`. 전부 `publish = false` | 각 `Cargo.toml` |
 | Node | **22.x LTS**, 하한 `>=22.19.0`(wrangler 4.173.1의 `engines` 요구) — `"engines": { "node": ">=22.19.0 <23" }` + `.node-version`(정확한 버전, 예: 22.23.5) | `package.json`, `.node-version`, `.npmrc engine-strict=true` |
-| pnpm | **10.28.0** — `"packageManager": "pnpm@10.28.0"`(가능하면 `+sha512.<hash>` 무결성 접미사), `"engines": { "pnpm": ">=10.28.0 <11" }` | 루트 `package.json` |
-| Rust | **1.97.0** — `rust-toolchain.toml`: `channel = "1.97.0"`, `components = ["rustfmt", "clippy"]`, `profile = "minimal"` | `rust-toolchain.toml` |
-| MSRV | 애플리케이션 저장소이므로 MSRV = 고정 툴체인. `[workspace.package] rust-version = "1.97"`, `edition = "2024"`, 루트 `resolver = "3"` | 루트 `Cargo.toml` |
+| pnpm | **10.34.10** — `"packageManager": "pnpm@10.34.10+sha512.<hex>"`(무결성 접미사 필수 — corepack이 불일치 시 실행 거부), `"engines": { "pnpm": ">=10.34.10 <11" }` (HP-016, 2026-12-14) | 루트 `package.json` |
+| Rust | **1.100.1** — `rust-toolchain.toml`: `channel = "1.100.1"`, `components = ["rustfmt", "clippy"]`, `profile = "minimal"`. CI 이미지 `rust:1.100.1-slim-bookworm@sha256:…`(digest 고정) (HP-016, 2026-12-14) | `rust-toolchain.toml`, `.gitlab-ci.yml` |
+| MSRV | 애플리케이션 저장소이므로 MSRV = 고정 툴체인. `[workspace.package] rust-version = "1.100"`, `edition = "2024"`, 루트 `resolver = "3"` | 루트 `Cargo.toml` |
 | TypeScript | 6.0.x(6.0.3) — `strict: true` 공통(`tsconfig.base.json`) | 각 `package.json` |
 
 툴체인 상향 정책(Proposed):
-- 현재 고정값은 세션 개발 환경 가용 버전(rustc 1.97.0, Node 22.23.5, pnpm 10.28.0)에 맞춘 것이다. 2026-12-12 기준 최신은 Rust 1.100.1(static.rust-lang.org), Node 26.15.0 LTS·22.24.0(nodejs.org), pnpm 10 라인 10.34.10·최신 12.29.0(npm).
+- **2026-12-14 HP-016 상향 완료**: Rust 1.97.0 → 1.100.1(2026-11-25), pnpm 10.28.0 → 10.34.10(2026-12-10, `+sha512`), 둘 다 조회 시점 해당 라인 최신·3일 경과. Node 22.23.5는 유지(22.24.0 존재 — 별도 판단). 이하 원래 기록: 최초 고정값은 세션 개발 환경 가용 버전(rustc 1.97.0, Node 22.23.5, pnpm 10.28.0)에 맞춘 것이다. 2026-12-12 기준 최신은 Rust 1.100.1(static.rust-lang.org), Node 26.15.0 LTS·22.24.0(nodejs.org), pnpm 10 라인 10.34.10·최신 12.29.0(npm).
 - Rust는 최신 stable만 보안 패치 릴리스를 받으므로, **HP-005(첫 prod 배포) 전에 Rust 최신 stable, pnpm 10 라인 최신으로 상향**한다(별도 PR, CI 통과 조건).
 - Node 22 지원 종료 일자 확인 필요(2027년 상반기로 파악) — 종료 6개월 전 다음 LTS로 상향.
 - 의존성 MSRV가 고정 툴체인을 넘으면 의존성을 낮추지 말고 툴체인 상향 PR을 먼저 만든다.
@@ -176,3 +176,4 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 | 2026-12-13 | D-021 반영(Architect): §6 Dependabot → Renovate, §8 CodeQL 항목 종료·`+sha512` 항목 갱신(ADR-0013). 상태 변경 없음 |
 | 2026-12-13 | REVIEW-HP-103a 반영(Architect): §4.1 `yaml`·`@fontsource/*`·`@axe-core/playwright`(dev) 추가, `no-html-link-for-pages` 해제 기록. 상태 변경 없음(Proposed 유지) |
 | 2026-12-13 | D-024 R3 반영(Architect, HP-030): §2 디렉터리(`workers/*`, `crates/*-wasm`)·의존 방향, §2.1 R3 배치 규칙 신설, §4.2 wasm-bindgen·도구 추가, §5 대상 설명. 상태 변경 없음(Proposed) |
+| 2026-12-14 | HP-016 반영(Architect): §3 Rust 1.100.1·MSRV 1.100·pnpm 10.34.10(+sha512 필수)·CI 이미지 digest. 상태 변경 없음 |
