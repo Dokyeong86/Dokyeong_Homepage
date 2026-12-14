@@ -1,7 +1,7 @@
 # DEV-HANDOFF 2026-12-14 — HP-034 CI·의존성 보강 묶음
 
 - 근거: REVIEW-RUN03 m4·n1·n5, ADR-0006 §3 E2, ADR-0011 §6(cargo-audit 보조), HP-015, BACKLOG HP-034(PO 341806f)
-- 브랜치: `dev/hp-034-ci-hardening` (기준: PO 브랜치 341806f). `dev/hp-016-toolchain`과 병합 충돌 없음(`git merge-tree` 확인)
+- 브랜치: `dev/hp-034-ci-hardening` (기준: PO 브랜치 341806f → PO 요청에 따라 HP-016이 반영된 PO 브랜치 b8ddea3를 병합(재작성 없이 merge). 병합 후 Rust 1.100.1·pnpm 10.34.10으로 `check-local.sh all` 재통과, 1분 54초)
 - 실행 위치: 클라우드 Claude Code 세션
 
 ## 결론
