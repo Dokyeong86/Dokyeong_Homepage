@@ -58,4 +58,7 @@ Architect 경향: 보안 우선순위에 따라 **B2 우선 검토**. 단 v3에�
 - CVE-2025-55182 및 후속 RSC 권고의 정확한 영향 범위·패치 버전(React·Next.js 공식 권고 원문)
 - Next.js 16.x에서 `"use server"` 사용을 금지하는 공식 ESLint 규칙 존재 여부(없으면 CI `grep`만 사용)
 
+## 이력
+| 일자 | 내용 |
+|---|---|
 | 2026-12-14 | REVIEW-HP-034 반영(Architect): E2 금지 목록 원천 = `check-web-deps.ts`, 차단 범위·`jose` 제외 명시. 상태 변경 없음 |
