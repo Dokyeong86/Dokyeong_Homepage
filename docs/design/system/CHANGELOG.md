@@ -2,6 +2,17 @@
 
 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/) · 버전: SemVer(규칙은 GOVERNANCE.md §1). 기준선 v0 = CONCEPT.md §5(HP-008) + §10.2.
 
+## [1.3.0] — 2026-12-14 (HP-035 P1 첫 화면 폰트)
+
+### Added
+- `FONT-LOADING.md`: 첫 화면 폰트 4개(사이트 글리프 서브셋 Pretendard 400–700, Barlow 600·700 기본 라틴, JetBrains Mono 400–500 기본 라틴), 시험 합계 106.9 KB, preload 2개, 메트릭 보정 대체 폰트, 수용 기준 A1–A6. 근거: PERF-HP-108(폰트 15개 384.9 KB).
+
+### Changed
+- README §5 폰트 로딩 문구: "Barlow 700만 preload" → FONT-LOADING.md 참조.
+
+### Notes
+- 토큰·타이포 스타일 변경 없음. 서브셋 시 Reserved Font Name 처리(이름 변경 기본안)는 확인 필요.
+
 ## [1.2.1] — 2026-12-13 (HP-017 리뷰)
 
 스펙을 구현 편차에 맞춘 정정(patch). 토큰 변경 없음.

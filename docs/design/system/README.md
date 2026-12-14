@@ -1,6 +1,6 @@
-# Dokyeong Design System v1.2.1
+# Dokyeong Design System v1.3.0
 
-> 소유: Design agent · 상태: v1.2.1 (2026-12-13, HP-017 리뷰 반영) — 최초 v1.0.0 (2026-12-12, HP-012) · 근거 결정: D-011(두 세계), D-012(Quest 이미지), D-014(캐릭터 기본안, 가역)
+> 소유: Design agent · 상태: v1.3.0 (2026-12-14, 첫 화면 폰트 로딩 결정) — 최초 v1.0.0 (2026-12-12, HP-012) · 근거 결정: D-011(두 세계), D-012(Quest 이미지), D-014(캐릭터 기본안, 가역)
 > 한 문장: **하나의 토큰 원천, 두 개의 세계 — 업무툴은 계기처럼 정확하게(Instrument), 공개 홈은 별밤 아래 파티처럼 기억에 남게(Quest).**
 
 ## 1. 결론
@@ -35,8 +35,9 @@
 | [COMPONENTS.md](./COMPONENTS.md) | 컴포넌트 15종: 해부·변형·상태·토큰·키보드/ARIA·Do/Don't |
 | [QUEST.md](./QUEST.md) | 공개 홈 아트 디렉션 v2: 3D 해달·동물 파티, 별밤 오마주 키 아트, 모션 카탈로그 |
 | [GOVERNANCE.md](./GOVERNANCE.md) | SemVer, 기여 흐름, PR 리뷰 체크리스트, 하드코딩 예외 목록 |
+| [FONT-LOADING.md](./FONT-LOADING.md) | 첫 화면 폰트 4개·서브셋·preload 결정(HP-035 P1) |
 | [GALLERY.md](./GALLERY.md) | 컴포넌트 갤러리 레이아웃 스펙(HP-017, HP-013(b)) |
-| [CHANGELOG.md](./CHANGELOG.md) | 변경 이력(v1.0.0 → v1.2.1) |
+| [CHANGELOG.md](./CHANGELOG.md) | 변경 이력(v1.0.0 → v1.3.0) |
 
 ## 4. 토큰 흐름
 
@@ -87,7 +88,7 @@ tokens.json (DTCG 2025.10, 단일 원천)
 | JetBrains Mono Variable | `@fontsource-variable/jetbrains-mono` 5.3.1 (OFL-1.1) | Tick·데이터·코드 |
 | Barlow Condensed | `@fontsource/barlow-condensed` 5.3.1 (OFL-1.1) | Quest 라틴 제목·라벨만. 600·700, latin 서브셋만 |
 
-- `font-display: swap`. Quest 첫 화면은 Barlow 700만 preload.
+- `font-display: swap`. 첫 화면 로딩(서브셋 4개, preload 2개, 메트릭 보정 대체 폰트)은 [FONT-LOADING.md](./FONT-LOADING.md)를 따른다(v1.3.0). 위 패키지는 서브셋의 원본이다.
 - 컨셉 보드(`docs/design/concept-board/*.dc.html`)의 Google Fonts 링크는 시안 도구 전용이다. 제품 코드에서는 금지(SEC-05).
 
 ## 6. 이번 버전에서 하지 않은 것
