@@ -5,12 +5,6 @@
 
 ## Open
 
-### ⚠ D-020-2 (즉시) Vercel Git 연동이 에이전트 push마다 배포 실패 메일 발송 · 근거: GitHub Deployments API(2026-12-13)
-**현황**: Vercel GitHub 연동이 살아 있어 `claude/tender-ramanujan-e9yruj` 등 **모든 브랜치 push마다 Preview 배포**를 시도한다. 2026-12-13 하루 Preview 배포 **105건, 확인한 최신 건 모두 실패**(예: `694f655` → Vercel status `failure`). Vercel 프로젝트 2개(`dokyeong-homepage-pxxf`, `dokyoeong-homepage`)가 같은 저장소에 연결됨. 실패 원인(추정, 로그 미확인 — Vercel 접근 권한 없음): 저장소 루트가 pnpm 모노레포(`apps/web`)로 바뀌었고 `vercel.json`이 제거됨(HP-002). 운영(Production)은 `main`(2025-07 구 코드) 기준이라 영향 없음 — 마지막 Production 배포 2025-07-24.
-**권고**: Vercel 대시보드에서 두 프로젝트 모두 Settings → Git → **Disconnect**(메일·실패 즉시 중단). 구 사이트(`*.vercel.app`)를 더 이상 쓰지 않으면 프로젝트 삭제(D-003-4·D-020-2 원래 권고 "해제"). 저장소에 `vercel.json`을 다시 넣어 막는 방식은 쓰지 않는다(Vercel 미사용 결정과 상충).
-**Owner 답변:**
-
----
 
 ### ⚠ D-020-1 (즉시) GitHub `main` 브랜치 보호 미설정 · 근거: Architect 인계 `docs/architecture/briefs/ARCH-HANDOFF-2026-12-13.md` §2
 **현황**: GitHub API 확인 결과 `main` 보호 없음(`protected=false`, ruleset 0). 클라우드 세션 3개(PO·Architect·Design)가 push 권한을 가진 상태.
@@ -147,6 +141,7 @@
 | D-023 | 에이전트 실행 위치 변경(D-021c의 "PC 전용" 대체): **Dev만 Owner PC**(개발 환경 구성 목적), **Architect·Designer는 각각 별도 클라우드 Claude Code 세션**(Architect: `arch/session-intake` 브랜치 — PO 브랜치 기준, Designer: `design/` 브랜치). 역할 브랜치의 반영은 PO 세션이 결정, main 머지·운영 배포는 Owner만. GitLab CI에서 에이전트 실행 금지는 유지 | 2026-12-13 | ADR-0005 개정 2, CLAUDE.md §2 |
 | D-025 | CODEOWNERS GitLab 사용자명 = `dkyeom`. D-020-1(GitHub main 보호)과 gitlab.com 가져오기는 Owner PC 사용 가능 시 진행 | 2026-12-13 | `.gitlab/CODEOWNERS`, GITLAB-MIGRATION §12 |
 | D-026 | **AWS는 차후 단계로 미룸** — 현재 Phase에서는 AWS 리소스(RDS·KMS·Cognito·ECS 등)를 쓰지 않는다. HP-023(AWS 비용 견적)·HP-025(AWS PoC) 보류. D-006·D-007·D-018·D-024는 **AWS 제외 조건으로 Architect 재제안 필요**(HP-026). D-001c(Cloudflare 우선, 향후 AWS 검토)와 일치 | 2026-12-13 | BACKLOG HP-023·025·026 |
+| D-020-2 | Vercel Git 연동 정지(Owner 2026-12-14 — 에이전트 push마다 Preview 배포 실패·메일 발생, 12-13 하루 105건). Vercel 프로젝트 2개(`dokyeong-homepage-pxxf`, `dokyoeong-homepage`) 삭제 여부는 미정 | 2026-12-14 | DUET(이 행) |
 | D-020-4 | 클라우드 세션(PO·Architect·Design·Dev)의 GitLab push 자격 증명 = **A안: 별도 봇 계정**(이 프로젝트에만 Developer 역할, PAT `read_repository`·`write_repository`, 만료 ≤ 30일). 토큰은 Claude Code 클라우드 환경의 네트워크 시크릿(`gitlab.com`, basic)으로만 저장 — 저장소·채팅·환경 변수 금지. 봇 계정 생성·초대·토큰 발급은 Owner | 2026-12-13 | ADR-0005 §4.1, GITLAB-MIGRATION §13 |
 | D-006-확인 | Owner 원문 "posture 사용" = **PostgreSQL** 확정 | 2026-12-13 | ADR-0003 §10, AP-007 |
 | D-033 | **ADR-0012 Ontology 코어 승인** — 범위: 결론 표(UUIDv7·HLC·집합 기반 접기·사용자 교정 우선·단일 소유자 그래프·의존성 제한·서버에서 전체 그래프 비적재). Proposed 유지: 매칭 가중치·임계값 기본값, schema.org 정렬 3종, 압축 시점 | 2026-12-13 | ADR-0012(Accepted 범위 표기 — Architect), REVIEW-HP-022 §4 Q4 |
