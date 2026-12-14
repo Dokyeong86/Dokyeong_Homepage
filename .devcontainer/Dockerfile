@@ -9,8 +9,10 @@
 # (linux/amd64 + linux/arm64), read from registry-1.docker.io on 2026-12-13.
 FROM node:22.23.5-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6
 
-ARG PNPM_VERSION=10.28.0
-ARG RUST_TOOLCHAIN=1.97.0
+ARG PNPM_VERSION=10.34.10
+# sha512 of the registry tarball (npm dist.integrity, hex) — same suffix as package.json packageManager.
+ARG PNPM_SHA512=d3f54fd81d194586d220d5aeb3989e627aa3cd0ad8a26162bae2a4a6e0a4178d5e99056d8d33f63034b0633da942c7f59f843baba3716a9837a826c9aaa01e4a
+ARG RUST_TOOLCHAIN=1.100.1
 # rustup-init 1.29.3, sha256 from static.rust-lang.org/rustup/archive/1.29.3/<triple>/rustup-init.sha256
 # (re-computed from the downloaded binaries on 2026-12-13).
 ARG RUSTUP_VERSION=1.29.3
@@ -48,7 +50,7 @@ RUN apt-get update \
 ENV COREPACK_HOME=/usr/local/share/corepack \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable \
-  && corepack install --global "pnpm@${PNPM_VERSION}" \
+  && corepack install --global "pnpm@${PNPM_VERSION}+sha512.${PNPM_SHA512}" \
   && chown -R node:node "${COREPACK_HOME}"
 
 # gitleaks (pre-push secret scan, ADR-0005 §3 / scripts/check-local.sh; same version as the
@@ -95,7 +97,7 @@ RUN set -e; \
     want_node="v$(tr -d '[:space:]' < /tmp/pins/.node-version)"; \
     [ "$(node --version)" = "${want_node}" ] || { echo "node $(node --version) != ${want_node} (.node-version)" >&2; exit 1; }; \
     want_pm="$(node -p 'require("/tmp/pins/package.json").packageManager')"; \
-    [ "${want_pm}" = "pnpm@${PNPM_VERSION}" ] || { echo "PNPM_VERSION ${PNPM_VERSION} != ${want_pm} (package.json)" >&2; exit 1; }; \
+    [ "${want_pm}" = "pnpm@${PNPM_VERSION}+sha512.${PNPM_SHA512}" ] || { echo "PNPM_VERSION/PNPM_SHA512 != ${want_pm} (package.json)" >&2; exit 1; }; \
     want_rust="$(sed -n 's/^channel = "\(.*\)"/\1/p' /tmp/pins/rust-toolchain.toml)"; \
     [ "${want_rust}" = "${RUST_TOOLCHAIN}" ] || { echo "RUST_TOOLCHAIN ${RUST_TOOLCHAIN} != ${want_rust} (rust-toolchain.toml)" >&2; exit 1; }; \
     [ "$(pnpm --version)" = "${PNPM_VERSION}" ]; \

@@ -7,7 +7,7 @@ version = "0.0.0"
 edition = "2024"
 # MSRV policy: the pinned toolchain in rust-toolchain.toml is the only supported compiler.
 # rust-version tracks it and is raised deliberately in its own PR (see docs/dev/SCAFFOLD.md).
-rust-version = "1.97"
+rust-version = "1.100"
 publish = false
 license = "UNLICENSED"
 

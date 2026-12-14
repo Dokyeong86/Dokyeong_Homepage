@@ -7,8 +7,8 @@
 | 도구 | 고정값 | 원천 파일 |
 |---|---|---|
 | Node.js | 22.23.5 (허용 범위 `>=22.19.0 <23`) | `.node-version`, `package.json` `engines` |
-| pnpm | 10.28.0 (corepack) | `package.json` `packageManager` |
-| Rust | 1.97.0 + rustfmt, clippy | `rust-toolchain.toml` |
+| pnpm | 10.34.10 (corepack, `+sha512` 검증) | `package.json` `packageManager` |
+| Rust | 1.100.1 + rustfmt, clippy | `rust-toolchain.toml` |
 | Playwright 브라우저 | 시스템 Chrome(`channel: "chrome"`) 또는 `PLAYWRIGHT_CHROME_PATH` | `apps/web/playwright.config.ts` |
 | wrangler | 4.173.1 (`npx`로 정확한 버전 실행, lockfile 미편입) | `docs/dev/SCAFFOLD.md`, `docs/dev/FOLLOWUPS.md` M3 |
 
@@ -58,7 +58,7 @@ git config --global core.autocrlf false   # Windows(Git for Windows)·WSL 모두
 
 ## A. Dev Container (권장 — Windows / macOS / Linux)
 
-저장소의 `.devcontainer/`가 Node 22.23.5, pnpm 10.28.0(corepack), Rust 1.97.0(rustfmt·clippy·rust-src), Chromium(Playwright용), python3, git을 담은 이미지를 만든다. 컨테이너 사용자는 non-root(`node`)다.
+저장소의 `.devcontainer/`가 Node 22.23.5, pnpm 10.34.10(corepack), Rust 1.100.1(rustfmt·clippy·rust-src), Chromium(Playwright용), python3, git을 담은 이미지를 만든다. 컨테이너 사용자는 non-root(`node`)다.
 
 ### A.1 설치
 
@@ -130,8 +130,8 @@ node --version         # v22.23.5
 
 ```bash
 corepack enable           # Node 22에 포함. 권한 오류 시 fnm/Volta 경로의 node인지 확인(시스템 node면 sudo 필요)
-corepack install          # package.json "packageManager"(pnpm@10.28.0) 설치
-pnpm --version            # 10.28.0
+corepack install          # package.json "packageManager"(pnpm@10.34.10, sha512 검증) 설치
+pnpm --version            # 10.34.10
 ```
 
 ### B.4 Rust (rustup — `rust-toolchain.toml` 준수)
@@ -139,9 +139,9 @@ pnpm --version            # 10.28.0
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
 . "$HOME/.cargo/env"
-# 저장소 루트에서: rust-toolchain.toml(1.97.0 + rustfmt, clippy)을 설치
+# 저장소 루트에서: rust-toolchain.toml(1.100.1 + rustfmt, clippy)을 설치
 rustup toolchain install
-rustc --version           # rustc 1.97.0
+rustc --version           # rustc 1.100.1
 rustup component add rust-src   # 선택: rust-analyzer용
 ```
 
@@ -250,7 +250,7 @@ npx --yes wrangler@4.173.1 dev              # http://localhost:8787 (로컬 work
 | 컨테이너 Chromium이 탭 크래시 | `/dev/shm` 부족 — `devcontainer.json`의 `--shm-size=1g` 유지, Rebuild |
 | Linux에서 `next dev` 감시 오류(`ENOSPC`) | `echo fs.inotify.max_user_watches=524288 \| sudo tee /etc/sysctl.d/99-inotify.conf && sudo sysctl --system` |
 | WSL2 시계 틀어짐으로 TLS/서명 오류 | `sudo hwclock -s` 또는 `wsl --shutdown` 후 재시작 |
-| `rustc` 버전이 1.97.0이 아님 | 저장소 밖에서 실행 중이거나 rustup 미설치 → 저장소 루트에서 `rustup toolchain install`, `rustup show` |
+| `rustc` 버전이 1.100.1이 아님 | 저장소 밖에서 실행 중이거나 rustup 미설치 → 저장소 루트에서 `rustup toolchain install`, `rustup show` |
 | `cargo clippy`가 `--locked`에서 실패 | `Cargo.lock` 변경 필요 — 의존성 변경 MR로만 처리 |
 
 ## F. PC runner (선택, ADR-0013 §8.3)

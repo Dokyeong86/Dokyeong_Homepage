@@ -31,7 +31,7 @@ Owner 포트폴리오 + 개인 Ontology 기반 비서형 플랫폼 (Zero-base �
 
 ## 요구 사항
 
-Node 22(`.node-version`, `>=22.19.0 <23`), pnpm 10.28.0(`packageManager`), Rust 1.97.0(`rust-toolchain.toml`).
+Node 22(`.node-version`, `>=22.19.0 <23`), pnpm 10.34.10(`packageManager`, `+sha512` 무결성 접미사), Rust 1.100.1(`rust-toolchain.toml`).
 
 ## 명령
 
