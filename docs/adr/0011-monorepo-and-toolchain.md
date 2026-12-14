@@ -128,6 +128,7 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 | (R3) wasm-bindgen | 0.2.130(2026-10-30) | 1.81 | MIT OR Apache-2.0 | `crates/*-wasm`만 — 조회 2026-12-13 crates.io |
 | (R3 도구) wasm-bindgen-cli | 0.2.130 | — | MIT OR Apache-2.0 | CI·PC 빌드 도구 — **crate 버전과 정확히 일치**, `cargo install --locked --version` |
 | (R3 도구, 선택) binaryen(`wasm-opt`) | 132.0.0(npm, 2026-08-13) | — | Apache-2.0(확인 필요) | 크기 최적화 필요 시에만 |
+| (개발 도구, Python) fonttools / brotli | 4.69.1(2026-11-25) / 1.2.1(2026-10-22) | — | MIT / MIT | **폰트 서브셋 재생성 스크립트 전용**(`apps/web/scripts/fonts/`, HP-035). 규칙: `requirements.txt`에 모든 산출물 sha256 + `pip --require-hashes --only-binary=:all: --no-deps`, 일회용 venv, **CI에서 실행하지 않음**(CI는 커밋된 산출물만 검사), 런타임 의존성 아님. Dev Container에 `python3-venv` 필요(D-034 결정 후 반영). 다른 Python 도구 추가도 같은 규칙 |
 
 ## 5. 도메인 crate 금지 의존성 (Proposed — CI 검사)
 
@@ -177,3 +178,4 @@ Cargo 워크스페이스 기본 설정(Proposed): `[workspace.lints.rust] unsafe
 | 2026-12-13 | REVIEW-HP-103a 반영(Architect): §4.1 `yaml`·`@fontsource/*`·`@axe-core/playwright`(dev) 추가, `no-html-link-for-pages` 해제 기록. 상태 변경 없음(Proposed 유지) |
 | 2026-12-13 | D-024 R3 반영(Architect, HP-030): §2 디렉터리(`workers/*`, `crates/*-wasm`)·의존 방향, §2.1 R3 배치 규칙 신설, §4.2 wasm-bindgen·도구 추가, §5 대상 설명. 상태 변경 없음(Proposed) |
 | 2026-12-14 | HP-016 반영(Architect): §3 Rust 1.100.1·MSRV 1.100·pnpm 10.34.10(+sha512 필수)·CI 이미지 digest. 상태 변경 없음 |
+| 2026-12-14 | HP-035 반영(Architect): §4.2에 Python 개발 도구(fonttools·brotli) 행과 해시 고정·CI 비실행 규칙 추가. 상태 변경 없음 |
