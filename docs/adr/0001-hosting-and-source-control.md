@@ -1,12 +1,22 @@
-# ADR-0001 호스팅 Cloudflare, 형상관리·CI/CD gitlab.com
+# ADR-0001 호스팅 Cloudflare, 형상관리·CI/CD GitHub (개정 3 — D-036)
 
-- 상태: **Accepted** — §1 호스팅 Cloudflare(D-000), §1 형상관리·CI/CD gitlab.com 전면 이전·역할 분리(D-021·D-021a·D-021c·D-021d) / **Proposed** — §3 이전 후 GitHub 저장소 처리, §4 이전 순서 세부
+- 상태: **Accepted** — §0 개정 3(Owner 결정 **D-036**, 2026-12-15): 호스팅 Cloudflare(D-000) 유지, **형상관리·CI/CD = GitHub + GitHub Actions**(gitlab.com 이전 취소). 이하 §1~§4(gitlab.com 전제)는 **D-036으로 대체된 기록**
 - 일자: 2026-12-12 (개정 2: 2026-12-13)
 - 결정자: Owner (Architect 초안)
 - 관련 Duet: D-000, D-003(계정·도메인 — 미결, 배포 활성화만 차단), D-021, D-021a, D-021c, D-021d
 - 관련: ADR-[0005](0005-autonomous-development-loop.md)(개정 1), ADR-[0007](0007-runtime-platform.md), ADR-[0013](0013-cicd-gitlab-cloudflare.md)(신규), BASELINE SEC-01·02·03·04·12·43
 
-## 1. 결론
+## 0. 개정 3 결론 (D-036, 2026-12-15 — 현재 유효)
+
+| 역할 | 위치 | 결정 |
+|---|---|---|
+| 원본 저장소 | **GitHub** `Dokyeong86/Dokyeong_Homepage` | 모든 변경은 PR → Owner 머지. `main` 보호(rulesets: PR 필수·필수 체크 `ci-ok`·force push·삭제 금지) — D-020-1, 공개 범위별 제약은 ADR-0014 §3 |
+| CI/CD | **GitHub Actions** | ADR-0014(ADR-0013 대체) |
+| 운영 서빙 | **Cloudflare** | 배포는 GitHub Actions job의 wrangler로만, Workers Builds 미사용(원칙 유지) |
+| 개발·에이전트 실행 위치 | ADR-0005 §1(D-023·D-034 미결) | 클라우드 세션은 Claude GitHub App으로 역할 브랜치에 push |
+| 저장소 이전 | **없음**(D-021d 취소) | — |
+
+## 1. (기록 — D-036으로 대체) 결론
 
 | 역할 | 위치 | 결정 | 상태 |
 |---|---|---|---|
@@ -62,3 +72,4 @@
 | 2026-12-12 | 최초(Owner 지시, D-000): Cloudflare 호스팅, 소스는 GitHub `dokyeong86/dokyeong_homepage`, Vercel 제거(HP-002). 배포는 PR별 preview + main 머지 시 production, 자격 증명은 GitHub Secrets 계획. GitHub 시기에 GitHub Actions(`ci.yml`, `codeql.yml`, `deploy.yml` — 배포는 비활성 초안), Dependabot, CODEOWNERS, 브랜치 보호 문서(`docs/dev/BRANCH_PROTECTION.md`)를 운영 |
 | 2026-12-12 | 갱신: D-001a(v3) 이후 데이터 계층은 관리형 PostgreSQL 중심([ADR-0003](0003-data-storage.md) 개정 2), 실행 구조는 [ADR-0007](0007-runtime-platform.md). Cloudflare 호스팅·GitHub 결정 자체는 유지 |
 | 2026-12-13 | **개정 2 (Architect, D-021)**: 형상관리·CI/CD를 gitlab.com으로 전면 이전. 역할 분리(PC 개발·gitlab.com 원본·Cloudflare 서빙), Workers Builds 미사용, 운영 배포 수동 승인, GitHub 보관 처리(§3 Proposed). CI/CD 세부는 ADR-0013 신설 |
+| 2026-12-15 | **개정 3(Architect, Owner 결정 D-036)**: 형상관리·CI/CD = GitHub + GitHub Actions(gitlab.com 이전 취소), §0 신설, §1~§4는 대체된 기록 |
