@@ -40,6 +40,8 @@
 
 ### CI (L0-7 결정 A)
 
+> 2026-12-15 HP-036(D-036): 아래 GitLab job 정의는 GitHub Actions `ci.yml`의 `wasm-ontology`·`workers` job으로 이식됐다(같은 `if`, `needs` 필수, CLI 캐시 `wbg-0.2.130`, 정책 A19). GitHub 호스팅 runner에는 CA 인증서가 있어 apt 설치 단계가 필요 없다.
+
 | job | 이미지·태그 | 내용 | 시간 |
 |---|---|---|---|
 | `wasm:ontology` | RUST, SaaS, 15m | wasm32 target 추가 → 캐시된 CLI가 0.2.130일 때만 재사용, 아니면 `cargo install --locked` → `build-ontology.sh` → artifact `workers/ontology/generated/`(1일) | rust:1.100.1-slim, `--cpus 2` 실측: target 추가 9초, **CLI 설치 127초(캐시 미스 때만)**, 빌드 21초 → 캐시 적중 약 1분, 미스 약 3분(이미지·캐시 복원 별도) |

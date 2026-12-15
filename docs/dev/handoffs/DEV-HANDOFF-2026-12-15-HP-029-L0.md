@@ -53,6 +53,10 @@
 
 두 job 모두 Worker·Wasm 경로가 바뀐 파이프라인에서만 돈다. GitLab 실측은 첫 실행 후 기록해야 한다(**확인 필요**).
 
+## D-036 이후 (2026-12-15 추가)
+
+- PO 지시(D-036)로 `.gitlab-ci.yml`의 `wasm:ontology`·`workers` job과 check-ci-policy 규칙 14는 HP-036에서 GitHub Actions(`ci.yml` `wasm-ontology`·`workers`, 정책 A19)로 이식됐다. 빌드·검사 로직은 원래부터 CI 제품과 무관한 한 줄 호출이다(`bash scripts/wasm/build-ontology.sh`, `pnpm workers:check`).
+
 ## 확인 필요 / 다음
 
 - Workers 스크립트 크기 한도 공식 값.

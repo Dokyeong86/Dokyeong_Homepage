@@ -1,50 +1,67 @@
-# main 보호·머지 조건 설정 절차 (gitlab.com) — Owner 수행
+# main 보호·Actions·Environment 설정 절차 (GitHub) — Owner 수행
 
-- 작성: Dev agent, 2026-12-12(GitHub판, HP-007) → 2026-12-13 **GitLab판으로 개정**(HP-020, D-021). 에이전트는 GitLab·Cloudflare 설정을 바꾸지 않는다. 아래는 Owner가 gitlab.com 웹 화면에서 수행할 단계다.
-- 기준: ADR-0013 §7(저장소 보호 설정) 표 그대로, BASELINE SEC-04·SEC-43. 이전 전체 절차(가져오기·변수·Cloudflare)는 [GITLAB-MIGRATION.md](GITLAB-MIGRATION.md).
-- GitHub 시기 설정(Ruleset, 필수 체크 7개, `.github/CODEOWNERS`)은 폐기되었다. 이전 내용은 git 이력에서 볼 수 있다.
-- **화면 이름·메뉴 위치·요금제별 제공 여부는 2026-12-13 기준이며 직접 조회하지 못했다 — 모두 "확인 필요".** 화면에 항목이 없으면 그 사실을 MR 또는 DUET에 남긴다.
+- 작성: Dev agent. 2026-12-12 GitHub판(HP-007) → 2026-12-13 GitLab판(HP-020) → **2026-12-15 GitHub Actions판으로 다시 개정**(D-036, HP-036, ADR-0014).
+- 에이전트는 저장소·Cloudflare 설정을 바꾸지 않는다. 아래는 Owner가 github.com에서 수행하는 단계다. 근거: ADR-0014, HP-036 제약 §0·§5·§6, D-036 분석 §6.2·§6.3, BASELINE SEC-04·SEC-43.
+- 화면 이름·메뉴 위치는 2026-12-15 기준 문서이며, 직접 조회하지 못했다 — **확인 필요**.
+- 저장소 공개 범위(D-037)는 Owner 미결정이다. 아래는 **(P) 공개 유지** 기준이고, (Q) 비공개 + Pro에서 달라지는 부분은 §4에 적었다. 비공개 + Free는 `main` 보호·Environment가 없어 채택 불가(HP-036 §0).
 
-## 0. 사전 조건
+## 1. `main` ruleset (D-020-1)
 
-1. 프로젝트 가져오기 완료(GITLAB-MIGRATION §2), 구성원 = Owner 1인(Owner 역할).
-2. `.gitlab-ci.yml`(HP-020)이 main에 머지되어 MR 파이프라인이 한 번 이상 돈 상태. 파이프라인이 없는 상태에서 "Pipelines must succeed"를 켜면 머지가 막힐 수 있다(확인 필요).
+Settings → Rules → Rulesets → New branch ruleset:
 
-## 1. ADR-0013 §7 설정 표
+| 항목 | 값 |
+|---|---|
+| Target | `main`(Default branch) |
+| Bypass list | 비움 |
+| Restrict deletions | 켬 |
+| Block force pushes | 켬 |
+| Require a pull request before merging | 켬. 필수 승인 수 0(단일 Owner — 본인 PR은 본인이 승인할 수 없음), 대화 해결 필수 |
+| **Require status checks to pass** | 켬. **필수 체크 = `ci-ok` 하나**(`ci.yml`의 집계 job). 다른 job 이름은 넣지 않는다: 영역이 바뀌지 않아 건너뛴 job은 `skipped`로 끝나고 `ci-ok`가 그 결과를 통과로 집계한다(HP-036 §4). "Require branches to be up to date"는 켬 |
+| (선택) Require linear history | squash 머지면 켬 |
 
-| 설정 | 값 | 화면(확인 필요) | 통제 |
-|---|---|---|---|
-| 구성원 | Owner 1인(Owner 역할). 에이전트는 Owner 토큰(`api` 제외: `read_api`·`read_repository`·`write_repository`, ≤ 90일)으로 push만 — ADR-0005 §4 | Manage → Members | SEC-04 |
-| 보호 브랜치 `main` | Allowed to merge = **Maintainers**, Allowed to push and merge = **No one**, Allowed to force push = **끔** | Settings → Repository → Protected branches | SEC-04 |
-| 머지 조건 | **Pipelines must succeed** 켬, **Skipped pipelines are considered successful 끔**, **All threads must be resolved** 켬 | Settings → Merge requests → Merge checks | SEC-04 |
-| 머지 방식 | **Merge commit with semi-linear history**(MR이 main 최신 위에 있어야 머지), squash 권장(Encourage) | Settings → Merge requests → Merge method / Squash commits | ADR-0013 §3.3 |
-| 파이프라인 일반 | Auto-cancel redundant pipelines 켬, **Prevent outdated deployment jobs** 켬, 보호 브랜치 별도 캐시(Use separate caches for protected branches) 켬, Public pipelines 끔, 프로젝트 job 제한시간 30분 | Settings → CI/CD → General pipelines | ADR-0013 §3.4·§5.3 |
-| 공개 범위 | 비공개 권장(공개 여부는 제품 결정 — 확인 필요) | Settings → General → Visibility | — |
-| CODEOWNERS | `.gitlab/CODEOWNERS`(`* @<Owner GitLab 사용자명>`) — Free에서는 리뷰 알림용(승인 강제는 Premium) | 저장소 파일 | SEC-04 |
-| Runner | 인스턴스(호스팅) runner 사용. 프로젝트 runner(PC)는 ADR-0013 §8.3 조건에서만(비배포 MR job, 태그 `dokyeong-pc`, 태그 없는 job 실행 끔) | Settings → CI/CD → Runners | SEC-43 |
+- `ci-ok`는 첫 PR에서 한 번 실행된 뒤에 목록에 나타난다. 그 전에는 체크 없이 위 항목만 켜 두고, 첫 실행 후 추가한다.
+- 역할 브랜치(`claude/*`, `arch/*`, `design/*`, `dev/*`)는 보호하지 않는다(에이전트가 push해야 함). 클라우드 세션은 `main`에 push하지 않는다는 운영 규칙은 그대로이고, ruleset이 서버 측에서 강제한다.
 
-## 2. 승인 규칙이 없는 이유 ("Owner 머지 = Owner 리뷰")
+## 2. Actions 설정 (HP-036 첫 실행 전)
 
-- GitLab Free에는 MR 승인 규칙·Code Owner 승인 강제·보호 환경(배포 승인)이 없다(Premium — 확인 필요). 에이전트 MR은 Owner 계정 토큰으로 push되므로, 승인 강제를 켤 수 있어도 "본인 승인" 문제가 생긴다(GitHub판 A안과 같은 판단).
-- 대체 통제(BASELINE SEC-04):
-  1. main 직접 push 아무도 불가 + force push 금지 → 모든 변경은 MR.
-  2. Pipelines must succeed + 건너뛴 파이프라인 성공 간주 끔 → MR 파이프라인(최소 `secrets-scan` 1개 job)이 통과해야 머지.
-  3. 머지 권한 = Maintainer = Owner 1인 → 머지 행위 자체가 Owner 확인.
-  4. 에이전트 토큰에 `api` scope 없음 → 에이전트는 MR 머지·job 실행(수동 배포 버튼 포함)을 할 수 없다.
-  5. 운영 배포는 main 파이프라인의 수동 job(`deploy:production:web`) — 실행자는 Owner.
+| 위치 | 설정 |
+|---|---|
+| Settings → Actions → General → Workflow permissions | **Read repository contents**만. "Allow GitHub Actions to create and approve pull requests"는 끔. 워크플로마다 `permissions: {}` + job 최소 권한이라 기본값과 무관하게 동작하지만, 기본값도 최소로 둔다 |
+| 같은 화면 → Fork pull request workflows | 외부 기여자의 워크플로 실행은 승인이 필요하도록(공개 저장소) |
+| 같은 화면 → Actions permissions | "Allow select actions": `actions/checkout`·`setup-node`·`cache`·`upload-artifact`·`download-artifact`, `github/codeql-action`만(§ HP-036 A-2). "Require actions to be pinned to a full-length commit SHA"가 제공되면 켬(**확인 필요**). `check-ci-policy` A3·A4가 같은 규칙을 저장소에서 강제한다 |
+| Runner | GitHub 호스팅 `ubuntu-24.04`만. self-hosted runner는 등록하지 않는다(A-6) |
 
-## 3. 배포 관련 설정 (HP-020 `.gitlab-ci.yml`과 맞물림)
+## 3. Environments
 
-- **Prevent outdated deployment jobs** 켬: 오래된 파이프라인의 수동 배포 버튼으로 새 버전을 덮어쓰지 않게 한다. GitLab 환경 화면의 "Rollback(이전 배포 job 재실행)"은 쓰지 않는다 — 롤백은 `rollback:production` 또는 Cloudflare 대시보드(ADR-0013 §9).
-- 보호 브랜치 별도 캐시: main·배포 파이프라인이 MR 브랜치가 쓴 캐시를 읽지 않게 한다(GitLab 기본값 — 꺼져 있지 않은지만 확인).
-- "Run pipelines in the parent project for merge requests from forks"(fork MR을 부모 프로젝트에서 실행)는 켜지 않는다 — fork MR이 이 프로젝트 변수를 받지 않게(ADR-0013 §6).
-- CI/CD 변수(이름·보호·범위)는 [GITLAB-MIGRATION.md §5.3](GITLAB-MIGRATION.md).
+| Environment | 설정 | 시크릿·변수 |
+|---|---|---|
+| `production` | **Required reviewers = Owner**, Deployment branches = `main`만, "Prevent self-review"는 끔(단일 Owner) | 시크릿 `CF_API_TOKEN_PRODUCTION`(D-003 이후). 변수(저장소 또는 환경): `CLOUDFLARE_ACCOUNT_ID`, `CF_WORKERS_SUBDOMAIN`, 선택 `PRODUCTION_URL` |
+| `preview` | **Required reviewers = Owner**(PR의 `deploy-preview` job 승인 = 수동 실행). Deployment branches = 모든 브랜치(PR 브랜치에서 실행되므로 `main`으로 묶을 수 없음 — HP-036 §5 잔여 위험, 영향은 Access 뒤 미리보기 Worker로 제한) | 시크릿 `CF_API_TOKEN_PREVIEW`(미리보기 Worker 전용 토큰, D-003 이후) |
+| `poc` | Required reviewers = Owner, Deployment branches = `main`만 | 시크릿 `CF_API_TOKEN_POC`(D-034, D-003 이후) |
 
-## 4. 확인 방법
+- **저장소 수준 시크릿은 만들지 않는다**(A-4). push 트리거로 어느 브랜치에서든 읽을 수 있기 때문이다. 시크릿이 없는 상태에서 배포·미리보기·PoC 워크플로를 실행하면 토큰 확인 단계에서 바로 실패한다(배포 시도 없음 — V3).
+- 운영 배포 = Actions → `deploy-production` → Run workflow(`main`). `ci-passed` job이 같은 커밋의 `ci` 성공을 확인한 뒤 승인 대기 → 승인 → 배포·검증. 롤백 = `rollback-production`(입력 `version_id`, 비우면 직전 버전).
 
-1. 로컬에서 `git push origin HEAD:main` → protected branch 오류로 거부.
-2. 문서 1줄 변경 MR → 파이프라인에 `secrets-scan`만 생성되고, 통과 전에는 머지 버튼이 비활성.
-3. 리뷰 스레드를 하나 열어 두면 머지 불가, 해결하면 머지 가능.
-4. main이 MR보다 앞서 있으면 rebase 전까지 머지 불가(semi-linear).
-5. `.gitlab/CODEOWNERS`의 자리표시를 실제 사용자명으로 바꾼 뒤, 파일 화면에 문법 오류 표시가 없는지 확인(확인 필요).
-6. 결과(완료 일자·화면에 없던 항목)를 HP-020 MR 또는 DUET에 기록하도록 PM에 알린다.
+## 4. (Q) 비공개 + GitHub Pro로 바꾸는 경우 (D-037)
+
+| 달라지는 점 | 대응 |
+|---|---|
+| Environment Required reviewers 없음 | `deploy-production`·`rollback-production` 첫 step에 actor 검사 추가(`github.actor`·`github.triggering_actor` = 저장소 변수 `OWNER_LOGIN`) — 워크플로 주석에 위치 표시 |
+| 미리보기 승인 수단 없음 | `deploy-preview` job을 `preview.yml`(`workflow_dispatch`, 입력 `pr`)로 옮긴다(HP-036 §5). `check-ci-policy`는 `preview.yml`이 있으면 그 job의 Environment·토큰 범위를 이미 검사한다 |
+| CodeQL·push protection 유료 | `sast` job을 Semgrep CE(버전·체크섬 고정 바이너리) + `sast-gate.ts`로 교체. 비밀 차단은 gitleaks(`secrets-scan`)가 유지 |
+| Actions 분 | 월 3,000분(확인 필요). HP-036 §9 추정 월 약 1,080분 |
+
+## 5. Code security (공개 저장소)
+
+| 항목 | 값 |
+|---|---|
+| Dependabot alerts / security updates | 켬. 버전 업데이트는 `.github/dependabot.yml`(cooldown 3일, major 14일) |
+| Secret scanning + push protection | 켬 |
+| Code scanning | **고급 설정(워크플로)만** — `ci.yml`의 `sast` job이 CodeQL을 실행하고 결과를 올린다. **"Default setup"은 켜지 않는다**(기본 설정과 고급 설정이 동시에 있으면 업로드가 거부된다 — **확인 필요**) |
+
+## 6. Owner 승인 = 머지 (요약)
+
+1. `main` 직접 push·force push·삭제 불가(ruleset) → 모든 변경은 PR.
+2. 필수 체크 `ci-ok`가 성공해야 머지된다. `secrets-scan`은 항상 실행된다.
+3. 머지 권한은 Owner. 에이전트(클라우드 세션의 Claude GitHub App)는 PR을 만들 수 있지만 머지하지 않는다(운영 규칙 + ruleset).
+4. 운영 배포는 `workflow_dispatch` + `production` 승인. Claude GitHub App이 `workflow_dispatch`를 호출할 수 있는지(`actions: write`)는 **확인 필요**지만, (P)에서는 승인 대기에서 멈추고 (Q)에서는 actor 검사가 막는다.

@@ -1,0 +1,5 @@
+# All changes are reviewed by the Owner (SEC-04, ADR-0014). With the `main` ruleset (required
+# approvals 0, single Owner) this file drives review requests only.
+# GitHub login per HP-036 constraints — Owner confirmation pending (HP-036 handoff). Use the login
+# only, never an email address.
+* @Dokyeong86

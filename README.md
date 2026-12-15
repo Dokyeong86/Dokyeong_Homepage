@@ -8,7 +8,7 @@ Owner 포트폴리오 + 개인 Ontology 기반 비서형 플랫폼 (Zero-base �
 - 기술 결정: [`docs/adr/`](docs/adr/) · 아키텍처: [`docs/architecture/`](docs/architecture/)
 - 보안 기준: [`docs/security/BASELINE.md`](docs/security/BASELINE.md)
 - 디자인 시스템: [`docs/design/`](docs/design/)
-- 개발 기록: [`docs/dev/`](docs/dev/) — 스캐폴드·검증([`SCAFFOLD.md`](docs/dev/SCAFFOLD.md)), 레거시 보존([`LEGACY.md`](docs/dev/LEGACY.md)), GitLab 저장소 보호([`BRANCH_PROTECTION.md`](docs/dev/BRANCH_PROTECTION.md)), GitLab 이전·변수([`GITLAB-MIGRATION.md`](docs/dev/GITLAB-MIGRATION.md)), PC 개발 환경([`PC-SETUP.md`](docs/dev/PC-SETUP.md))
+- 개발 기록: [`docs/dev/`](docs/dev/) — 스캐폴드·검증([`SCAFFOLD.md`](docs/dev/SCAFFOLD.md)), 레거시 보존([`LEGACY.md`](docs/dev/LEGACY.md)), `main` 보호·Actions·Environment([`BRANCH_PROTECTION.md`](docs/dev/BRANCH_PROTECTION.md)), Cloudflare 준비([`CLOUDFLARE-SETUP.md`](docs/dev/CLOUDFLARE-SETUP.md)), GitLab 이전 기록(D-036으로 취소, 보관 — [`GITLAB-MIGRATION.md`](docs/dev/GITLAB-MIGRATION.md)), PC 개발 환경([`PC-SETUP.md`](docs/dev/PC-SETUP.md))
 
 ## 구조
 
@@ -23,10 +23,11 @@ Owner 포트폴리오 + 개인 Ontology 기반 비서형 플랫폼 (Zero-base �
 | `crates/domain-core` | 플랫폼 비의존 공유 커널(`UserId`, `UserScope`, `Provenance`) |
 | `crates/ports` | 포트 trait(`Clock`, `KeyProvider`, `Queue`) |
 | `services/identity` | `svc-identity` — Rust(axum) 서비스, Phase 0은 `/healthz`만 |
-| `.gitlab-ci.yml` | GitLab CI/CD(ADR-0013): 검사(ts·rust·supply-chain·secrets-scan·SAST) → 빌드 → e2e → MR 미리보기·수동 운영 배포 — 아래 "CI/CD" |
-| `scripts/ci/` | CI 정책 검사·SAST gate·npm 라이선스·미리보기/배포 가드 스크립트(+테스트) |
-| `.gitlab/` | MR 템플릿, CODEOWNERS |
-| `renovate.json5` | 의존성 자동 갱신 설정(실행 방식은 Owner 결정) |
+| `workers/` | Cloudflare Worker 셸(TS) + `*-wasm` crate(ADR-0011 §2.1 R3) — PoC(DEV-POC-LOCAL-02) |
+| `.github/workflows/` | GitHub Actions(ADR-0014): `ci`(게이트 + 집계 `ci-ok`, PR 미리보기), `deploy-production`, `rollback-production`, `weekly-audit`, `poc` — 아래 "CI/CD" |
+| `.github/actions/` | 로컬 composite 액션(`setup-pnpm`, `setup-rust`) |
+| `scripts/ci/` | CI 제품과 무관한 검사 스크립트: 영역 판정, 정책 검사, SAST gate, npm 라이선스, 도구 설치(체크섬), 미리보기/배포 가드(+테스트) |
+| `.github/` | PR 템플릿, CODEOWNERS, `dependabot.yml` |
 | `.devcontainer/` | PC 개발 환경(Dev Container) |
 
 ## 요구 사항
@@ -48,16 +49,18 @@ cargo test --workspace --locked
 cargo deny check                 # cargo-deny 설치 시
 
 bash scripts/check-local.sh      # push 전 로컬 검사(바뀐 영역만, CI와 같은 명령)
-node scripts/ci/check-ci-policy.ts   # .gitlab-ci.yml 정책 검사
+node scripts/ci/check-ci-policy.ts   # GitHub Actions 정책 검사(A1~A19)
+actionlint                           # 워크플로 lint(scripts/ci/install-tool.sh actionlint)
 ```
 
-## CI/CD (gitlab.com, ADR-0013)
+## CI/CD (GitHub Actions, ADR-0014)
 
-- 파이프라인은 MR·main push·Owner 수동 실행(`web`)·주간 점검 예약에서만 만들어진다. job은 바뀐 영역(`ts`·`web`·`rust`·`npm`·`sast`)만 실행하고 `secrets-scan`(gitleaks)은 항상 실행한다. 문서만 바뀐 MR은 `secrets-scan`만 돈다.
-- 단계: `check`(ts, rust, supply-chain:rust, supply-chain:npm, secrets-scan, semgrep-sast → sast:gate) → `build`(build:web:preview, build:web:production) → `e2e`(e2e:web) → `deploy`(deploy:preview, stop:preview, deploy:production:web, rollback:production) → `verify`(verify:production).
-- MR 미리보기: 별도 Worker `dokyeong-web-preview`에 `mr-<IID>` alias로 업로드, Cloudflare Access 뒤 + noindex(G3·G4). 기본 수동 버튼.
-- 운영 배포: main 파이프라인의 모든 게이트 통과 후 **수동 job**(Owner), G1·G2 재검사, `resource_group: production`. 롤백은 수동 `rollback:production` 또는 CI 없이 Cloudflare 대시보드.
-- 배포 계열 job은 변수(`PREVIEW_DEPLOY_ENABLED`, `WEB_DEPLOY_ENABLED`)가 `true`일 때만 생성된다 — 설정 절차는 [`docs/dev/GITLAB-MIGRATION.md`](docs/dev/GITLAB-MIGRATION.md).
+- `ci.yml`은 PR(대상 `main`)·`main` push·수동 실행에서 돈다. `changes` job이 바뀐 영역(`ts`·`rust`·`web`·`npm`·`sast`·`pgdiff`·`wasm`)을 판정하고(`scripts/ci/changed-areas.ts`), 해당 job만 실행한다. `secrets-scan`(gitleaks)은 항상 실행한다. 문서만 바뀐 PR은 `changes`·`secrets-scan`·`ci-ok`만 돈다.
+- **필수 체크는 `ci-ok` 하나**: 실패·취소가 하나라도 있으면 실패, 건너뛴 job은 통과([`BRANCH_PROTECTION.md`](docs/dev/BRANCH_PROTECTION.md)).
+- 보안 규칙: 최상위 `permissions: {}`, 액션 40자 SHA 고정, `persist-credentials: false`, 이벤트 값은 `env:`로만, `ubuntu-24.04`만, 시크릿은 Environment 시크릿만. `check-ci-policy.ts`가 강제한다.
+- PR 미리보기: 같은 저장소 PR의 `deploy-preview` job → Environment `preview` 승인(Owner) → 별도 Worker `dokyeong-web-preview`에 `pr-<번호>` alias, Cloudflare Access 뒤 + noindex(G3·G4).
+- 운영 배포: `deploy-production`(수동, `main`만) — 같은 커밋의 `ci` 성공 확인 → Environment `production` 승인 → production 재빌드(G1·G2) → 배포 → 검증. 롤백은 `rollback-production`(입력 `version_id`) 또는 CI 없이 Cloudflare 대시보드.
+- 의존성 업데이트: Dependabot(주 1회, cooldown 3일·major 14일).
 
 ## 레거시
 

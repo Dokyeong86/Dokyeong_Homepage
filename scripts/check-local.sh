@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# check-local.sh — run the GitLab CI checks on the PC before `git push` (ADR-0005 §3, ADR-0013 §8.2
-# #3: fewer failed pipelines = fewer compute minutes). Same commands as .gitlab-ci.yml, by area.
+# check-local.sh — run the CI checks before `git push` (ADR-0005 §3, ADR-0014: fewer failed runs).
+# Same commands as .github/workflows/ci.yml, by area (areas = scripts/ci/changed-areas.ts).
 #
 #   bash scripts/check-local.sh                 # areas changed vs. the merge base with origin/main
 #   bash scripts/check-local.sh all             # every area
@@ -12,7 +12,7 @@
 # throw-away Docker container), npm, web (preview build + e2e), workers (ontology-wasm → wasm-bindgen
 # → Worker typecheck + tests; needs the wasm-bindgen CLI pinned in Cargo.lock, $WASM_BINDGEN or PATH),
 # secrets (always in auto mode).
-# Not run locally: the GitLab SAST template (semgrep-sast/sast:gate) and deploy jobs.
+# Not run locally: CodeQL (`sast` job) and the deploy/preview/PoC workflows.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -32,17 +32,17 @@ matches_any() {
 
 TS_PATHS=('apps/*' 'packages/*' 'tools/*' 'scripts/*' package.json pnpm-lock.yaml pnpm-workspace.yaml
   .npmrc .node-version tsconfig.base.json eslint.config.js .prettierrc.json .prettierignore
-  renovate.json5 .gitlab-ci.yml)
+  '.github/*')
 WEB_PATHS=('apps/web/*' 'packages/*' 'scripts/ci/*' package.json pnpm-lock.yaml pnpm-workspace.yaml
-  .npmrc .node-version tsconfig.base.json .gitlab-ci.yml)
+  .npmrc .node-version tsconfig.base.json '.github/*')
 RUST_PATHS=('crates/*' 'services/*' Cargo.toml Cargo.lock rust-toolchain.toml rustfmt.toml clippy.toml
-  deny.toml scripts/check-domain-deps.sh .gitlab-ci.yml)
-PGDIFF_PATHS=('crates/ontology-core/*' 'crates/ontology-pgdiff/*' 'crates/domain-core/*' Cargo.lock .gitlab-ci.yml)
+  deny.toml scripts/check-domain-deps.sh '.github/*')
+PGDIFF_PATHS=('crates/ontology-core/*' 'crates/ontology-pgdiff/*' 'crates/domain-core/*' Cargo.lock '.github/*')
 WORKERS_PATHS=('workers/*' 'crates/ontology-core/*' 'crates/ontology-wasm/*' 'crates/domain-core/*'
   'scripts/wasm/*' Cargo.toml Cargo.lock rust-toolchain.toml pnpm-lock.yaml package.json pnpm-workspace.yaml
-  tsconfig.base.json 'packages/*' .gitlab-ci.yml)
+  tsconfig.base.json 'packages/*' '.github/*')
 NPM_PATHS=(package.json 'apps/*/package.json' 'packages/*/package.json' 'tools/*package.json'
-  pnpm-lock.yaml pnpm-workspace.yaml .npmrc scripts/ci/check-npm-licenses.ts .gitlab-ci.yml)
+  pnpm-lock.yaml pnpm-workspace.yaml .npmrc scripts/ci/check-npm-licenses.ts '.github/*')
 
 detect_areas() {
   local base="${CHECK_BASE:-origin/main}" mb files f
@@ -94,6 +94,13 @@ check_ts() {
   run node scripts/ci/check-ci-policy.ts
   run bash scripts/check-no-server-actions.sh
   run node scripts/ci/check-web-deps.ts
+  # Workflow lint (HP-036 §7): checksum-verified binary, installed once into a user cache.
+  if ! command -v actionlint >/dev/null; then
+    local tools="${XDG_CACHE_HOME:-$HOME/.cache}/dokyeong-tools/bin"
+    [ -x "$tools/actionlint" ] || run bash scripts/ci/install-tool.sh actionlint "$tools"
+    PATH="$tools:$PATH"
+  fi
+  run actionlint
 }
 
 check_rust() {
@@ -106,11 +113,11 @@ check_rust() {
   if command -v cargo-deny >/dev/null; then
     run cargo deny --locked --all-features check
   else
-    echo "check-local: cargo-deny not installed — supply-chain:rust runs in CI only" >&2
+    echo "check-local: cargo-deny not installed — supply-chain-rust runs in CI only" >&2
   fi
 }
 
-# Same image digest as the rust:pgdiff service in .gitlab-ci.yml.
+# Same image digest as the rust-pgdiff service in .github/workflows/ci.yml.
 PGDIFF_IMAGE="postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
 
 check_pgdiff() {
@@ -151,7 +158,7 @@ check_web() {
   run pnpm --filter @dokyeong/ui test:e2e
 }
 
-# CI: wasm:ontology + workers (DEV-POC-LOCAL-02 L0-7).
+# CI: ci.yml wasm-ontology + workers (DEV-POC-LOCAL-02 L0-7).
 check_workers() {
   run bash scripts/wasm/build-ontology.sh
   run pnpm workers:check

@@ -1,7 +1,10 @@
 /**
- * `node scripts/ci/sast-gate.ts <gl-sast-report.json>` — SAST gate (HP-020 C-9, BASELINE SEC-03).
+ * `node scripts/ci/sast-gate.ts <report>` — SAST gate (HP-020 C-9, BASELINE SEC-03, HP-036 §3).
  *
- * GitLab Free runs the Semgrep analyzer but never fails the pipeline on findings, so this job does:
+ * `<report>` is a GitLab SAST JSON report, a SARIF file, or a directory of `*.sarif` files (CodeQL
+ * `analyze` output on GitHub Actions). SARIF results are mapped to severities through the rule's
+ * `security-severity` (CVSS-like: ≥ 9 Critical, ≥ 7 High, ≥ 4 Medium, > 0 Low, else Info).
+ * Analyzers do not fail the run on findings by themselves, so this gate does:
  * - no report, invalid JSON or no `vulnerabilities` array → fail (a silent analyzer is not a pass);
  * - any Critical/High finding not covered by a valid entry of scripts/ci/sast-allowlist.json → fail.
  *
@@ -10,7 +13,7 @@
  * Expired or malformed entries are ignored (= the finding blocks again).
  * Output is a per-severity summary only; details stay in the job artifact.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isMain, isoDate } from "./lib.ts";
@@ -72,6 +75,63 @@ const idsOf = (v: Vulnerability): string[] => [
   ...(v.identifiers ?? []).flatMap((i) => (typeof i?.value === "string" ? [i.value] : [])),
 ];
 
+/** Severity bucket of a SARIF `security-severity` score. */
+export function sarifSeverity(score: unknown): string {
+  const n = typeof score === "string" ? Number.parseFloat(score) : NaN;
+  if (!Number.isFinite(n)) return "Unknown";
+  if (n >= 9) return "Critical";
+  if (n >= 7) return "High";
+  if (n >= 4) return "Medium";
+  if (n > 0) return "Low";
+  return "Info";
+}
+
+/**
+ * SARIF (one or more documents) → the `{ vulnerabilities: [{ id, severity }] }` shape of the GitLab
+ * report. Returns undefined when the text is not SARIF (no `runs` array).
+ */
+export function sarifToReport(texts: readonly string[]): string | undefined {
+  const vulnerabilities: { id: string; severity: string }[] = [];
+  for (const text of texts) {
+    let doc: unknown;
+    try {
+      doc = JSON.parse(text);
+    } catch {
+      return undefined;
+    }
+    const runs = (doc as { runs?: unknown })?.runs;
+    if (!Array.isArray(runs)) return undefined;
+    for (const run of runs as {
+      tool?: { driver?: { rules?: { id?: string; properties?: Record<string, unknown> }[] } };
+      results?: { ruleId?: string; rule?: { id?: string } }[];
+    }[]) {
+      const rules = new Map(
+        (run.tool?.driver?.rules ?? []).map((r) => [r.id ?? "", r.properties ?? {}]),
+      );
+      for (const r of run.results ?? []) {
+        const id = r.ruleId ?? r.rule?.id ?? "unknown";
+        vulnerabilities.push({
+          id,
+          severity: sarifSeverity(rules.get(id)?.["security-severity"]),
+        });
+      }
+    }
+  }
+  return JSON.stringify({ vulnerabilities });
+}
+
+/** Report text from a GitLab JSON file, a SARIF file or a directory of SARIF files. */
+export function readReport(path: string): string | undefined {
+  if (!existsSync(path)) return undefined;
+  if (statSync(path).isDirectory()) {
+    const files = readdirSync(path).filter((f) => f.endsWith(".sarif"));
+    if (files.length === 0) return undefined;
+    return sarifToReport(files.map((f) => readFileSync(join(path, f), "utf8")));
+  }
+  const text = readFileSync(path, "utf8");
+  return path.endsWith(".sarif") ? sarifToReport([text]) : text;
+}
+
 export function evaluateReport(
   reportText: string | undefined,
   allowlist: unknown,
@@ -113,7 +173,10 @@ export function evaluateReport(
     `Critical/High: ${blocking} blocking, ${suppressed} allowlisted`,
   ];
   return blocking > 0
-    ? { ok: false, lines: [...lines, "FAIL: Critical/High findings — see gl-sast-report.json"] }
+    ? {
+        ok: false,
+        lines: [...lines, "FAIL: Critical/High findings — see the SAST report artifact"],
+      }
     : { ok: true, lines: [...lines, "ok"] };
 }
 
@@ -121,7 +184,7 @@ function main(argv: string[]): number {
   const reportPath = argv[0] ?? "gl-sast-report.json";
   const allowlistPath =
     argv[1] ?? join(dirname(fileURLToPath(import.meta.url)), "sast-allowlist.json");
-  const report = existsSync(reportPath) ? readFileSync(reportPath, "utf8") : undefined;
+  const report = readReport(reportPath);
   let allowlist: unknown;
   try {
     allowlist = JSON.parse(readFileSync(allowlistPath, "utf8"));

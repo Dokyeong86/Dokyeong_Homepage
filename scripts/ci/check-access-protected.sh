@@ -8,9 +8,9 @@
 # Access, so it fails (REVIEW-HP-020 m1). Everything else fails too: 2xx (publicly served), 404, 5xx,
 # other redirects, DNS/TLS/connection errors.
 #
-# `post-upload` (deploy:preview, after `wrangler versions upload`): on failure also prints the Owner
+# `post-upload` (ci.yml deploy-preview, after `wrangler versions upload`): on failure also prints the Owner
 # action, because the version is already uploaded and may be reachable (REVIEW-HP-020 m4,
-# docs/dev/GITLAB-MIGRATION.md §7.1).
+# docs/dev/CLOUDFLARE-SETUP.md §preview).
 #
 # Prints the URL, status, redirect host and the cf-mitigated value only — never cookies or full
 # headers.
@@ -27,13 +27,13 @@ owner_action() {
   [ "$mode" = "post-upload" ] || return 0
   cat >&2 <<'MSG'
 access-check: OWNER ACTION REQUIRED — the preview version is already uploaded and its alias may be
-publicly reachable. Do this before re-running the job (docs/dev/GITLAB-MIGRATION.md §7.1):
+publicly reachable. Do this before re-running the job (docs/dev/CLOUDFLARE-SETUP.md §preview):
   1. Cloudflare dashboard → Workers → dokyeong-web-preview → Settings: turn OFF Preview URLs.
   2. Zero Trust → Access → Applications → dokyeong-preview: check that the application domain
      covers the alias host (*-dokyeong-web-preview.<subdomain>.workers.dev) and the policy is Allow
      for the Owner only.
   3. Open the alias URL in a private window: it must show the Access login.
-  4. Turn Preview URLs back on, then re-run deploy:preview.
+  4. Turn Preview URLs back on, then re-run the deploy-preview job.
 MSG
 }
 

@@ -1,0 +1,51 @@
+# Weekly audit (ADR-0014 §2, HP-015): RustSec (cargo-deny advisories = gate, cargo-audit =
+# auxiliary, docs/dev/RUST-ADVISORIES.md) and npm advisories. Non-LLM checks only (A-8). The only
+# workflow with a schedule (A9). Monday 04:37 Asia/Seoul (Sunday 19:37 UTC).
+name: weekly-audit
+
+on:
+  schedule:
+    - cron: "37 19 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      CARGO_AUDIT_VERSION: "0.23.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust
+      - run: bash scripts/ci/install-tool.sh cargo-deny
+      # cargo-audit built from crates.io with its own Cargo.lock (REVIEW-HP-034 m2, ~4 min).
+      - run: cargo install --locked "cargo-audit@${CARGO_AUDIT_VERSION}"
+      # cargo-deny advisories is the gate; cargo-audit still runs when it fails, so both reports
+      # are in one log; the job then fails with the gate's code.
+      - run: |
+          deny_rc=0
+          cargo deny --locked check advisories || deny_rc=$?
+          bash scripts/ci/cargo-audit.sh deny.toml
+          exit "$deny_rc"
+
+  npm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pnpm
+      - run: pnpm audit --audit-level high

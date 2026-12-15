@@ -1,7 +1,8 @@
 # Cloudflare 계정·도메인 설정 체크리스트 (D-003)
 
 - 작성: PO 세션(PM), 2026-12-14. 대상: Owner(모든 단계는 Owner 계정으로 직접 — 계정·결제·DNS·토큰은 에이전트 금지).
-- 관련: ADR-0001(호스팅), ADR-0007(보안 헤더·미리보기), ADR-0013(CI/CD·토큰), AP-007·D-031(PlanetScale), D-034 Architect 의견 C1~C5(PoC), [GITLAB-MIGRATION.md](GITLAB-MIGRATION.md) §5~§7.
+- 관련: ADR-0001(호스팅), ADR-0007(보안 헤더·미리보기), **ADR-0014(CI/CD: GitHub Actions — ADR-0013 대체, D-036)**, AP-007·D-031(PlanetScale), D-034 Architect 의견 C1~C5(PoC), GitHub 쪽 설정은 [BRANCH_PROTECTION.md](BRANCH_PROTECTION.md).
+- 2026-12-15 HP-036(Dev): GitLab CI 변수 → **GitHub Environment 시크릿**으로 바꿨다. GitLab 이전은 D-036으로 취소됐다.
 - 값(이메일·토큰·계정 ID)은 저장소·채팅에 쓰지 않는다. 도메인 이름 자체는 공개 정보라 기록해도 된다.
 - Cloudflare 화면 이름·요금·무료 범위는 자주 바뀐다 — 각 항목의 **확인 필요**는 진행 시점 대시보드·공식 문서로 확인한다.
 
@@ -11,7 +12,7 @@
 |---|---|---|
 | A. 계정 보안 | 지금 | 0 |
 | B. 도메인 구매·DNS 기본 보안 | 지금 | 도메인 연 1회(Registrar는 원가 판매 — TLD별 금액 확인 필요) |
-| C. 공개 홈 배포 준비(Workers·Access·CI 토큰) | GitLab 가져오기 후 | 0(Workers Free·Zero Trust Free 범위 — 확인 필요) |
+| C. 공개 홈 배포 준비(Workers·Access·CI 토큰) | A·B 이후 | 0(Workers Free·Zero Trust Free 범위 — 확인 필요) |
 | D. Phase 2 데이터 PoC(PlanetScale·Hyperdrive) | D-034 결정 + HP-029 브리프 후 | 약 US$10/월 + 사용량(D-031) — **유료 리소스라 생성 전에 PO에 알림** |
 | E. 나중(필요 시) | Phase 2 이후 | Workers Paid(US$5/월 — Containers 등 필요 시, 확인 필요) |
 
@@ -47,16 +48,30 @@
 
 > 위 기능 이름·위치는 대시보드 개편으로 다를 수 있다(확인 필요). "HTML·스크립트를 바꾸거나 주입하는 기능은 모두 끈다"가 원칙(해시 기반 CSP, ADR-0007 §3.2).
 
-## C. 공개 홈 배포 준비 (GitLab 가져오기 후)
+## C. 공개 홈 배포 준비 (A·B 이후)
 
-순서: [GITLAB-MIGRATION.md](GITLAB-MIGRATION.md) §6 → §7 → §5.3 → §12-3·4. 요지:
+GitHub 쪽(Environment·Actions 설정)은 [BRANCH_PROTECTION.md](BRANCH_PROTECTION.md) §2·§3. 요지:
 
 - [ ] Workers & Pages에서 workers.dev 서브도메인 확정(계정당 1개).
 - [ ] Worker 2개를 1회 생성: 미리보기 `dokyeong-web-preview`, 운영 `dokyeong-web`(per-Worker 토큰은 이미 있는 Worker에만 줄 수 있음 — 확인 필요).
 - [ ] Zero Trust(Free) 가입 → Access 애플리케이션 `dokyeong-preview`, 허용 = Owner 이메일만(값은 Access 정책에만). 가입 시 결제 수단 요구 여부 확인 필요.
-- [ ] API 토큰 2개(`gitlab-ci-production`, `gitlab-ci-preview`): Workers Editor + **해당 Worker만**, DNS·Zero Trust·계정 설정 권한 없음, 만료 90일 → GitLab CI/CD 변수(masked·protected·환경 범위)에만 입력.
+- [ ] API 토큰 2개(`gh-actions-production`, `gh-actions-preview`): Workers Editor + **해당 Worker만**, DNS·Zero Trust·계정 설정 권한 없음, 만료 90일 → **GitHub Environment 시크릿**에만 입력: `production` → `CF_API_TOKEN_PRODUCTION`, `preview` → `CF_API_TOKEN_PREVIEW`. 저장소 수준 시크릿에는 넣지 않는다(HP-036 A-4).
+- [ ] GitHub 변수(값은 비밀 아님, 저장소 또는 Environment 변수): `CLOUDFLARE_ACCOUNT_ID`, `CF_WORKERS_SUBDOMAIN`(workers.dev 서브도메인), 선택 `PRODUCTION_URL`(커스텀 도메인 연결 후).
 - [ ] 운영 Worker `dokyeong-web` → Settings → Domains & Routes → **Custom Domain**에 구매한 도메인(apex 또는 `www`) 연결 — Owner가 대시보드에서(CI 토큰에 Zone 권한을 주지 않음). apex·www 중 정규 주소 하나 + 나머지는 리다이렉트 규칙.
 - [ ] 연결 후 PO에 도메인 이름을 알림 → Dev가 `DK_SITE_URL`(canonical·OG URL, 현재 `https://dokyeong.invalid`)·`wrangler.toml`·문서를 갱신(HP-005).
+
+### C-1. 미리보기 보호 점검 실패 시 Owner 조치 (§preview)
+
+`ci.yml`의 `deploy-preview`는 `wrangler versions upload` **후에** alias URL(`pr-<번호>-dokyeong-web-preview.<subdomain>.workers.dev`)을 다시 검사한다(G4, `scripts/ci/check-access-protected.sh … post-upload`). 이 검사가 실패하면 버전은 이미 올라가 있어 alias가 Access 없이 열릴 수 있다. job 로그에 `OWNER ACTION REQUIRED`가 나오면 다음 순서로 처리한다. 화면 이름은 **확인 필요**.
+
+1. **노출 차단**: Workers → `dokyeong-web-preview` → Settings에서 **Preview URLs를 끈다**. 시크릿 창에서 alias가 응답하지 않는지 확인한다.
+2. **원인 확인**: Zero Trust → Access → Applications → `dokyeong-preview`의 도메인이 `*-dokyeong-web-preview.<subdomain>.workers.dev`를 포함하는지, 정책이 Owner만 Allow인지 본다. 로그의 상태에 따라 판단한다.
+   - `HTTP 200` = Access 미적용
+   - `403 with cf-mitigated` = 봇 챌린지·WAF(§B-1 Bot Fight Mode)
+   - `request failed` = DNS·전파(2~3분 뒤 재실행)
+3. **복구 확인**: 고친 뒤 Preview URLs를 다시 켜고 alias가 Access 로그인 화면을 보이는지 확인한다.
+4. **재실행**: PR의 `ci` 실행에서 `deploy-preview` job을 다시 실행한다(승인 필요).
+5. **기록**: 노출 가능 시간(업로드 시각 ~ 1단계 완료)을 PO에 알린다. 산출물은 noindex + PREVIEW 띠 preview 빌드이고 시크릿이 없다(ADR-0007 G3).
 
 ## D. Phase 2 데이터 PoC (D-034 결정·HP-029 브리프 후)
 
@@ -66,7 +81,7 @@ D-034 Architect 의견 C1: **1회 생성은 Owner, CI는 배포만.**
 - [ ] Hyperdrive 구성 생성: 캐시 **끔**, TLS `verify-full`(D1 게이트).
 - [ ] Secrets Store: KEK 저장소 생성(D-018, ADR-0004 rev 3) — Phase 3 토큰 금고 시점. PoC 단계에서는 불필요.
 - [ ] PoC Worker 이름 예약 `dokyeong-poc-db`, `dokyeong-poc-graph` + 관리 경로 Access.
-- [ ] PoC 전용 per-Worker 토큰(GitLab 변수: Protected·Masked·Hidden, 환경 범위 `poc`).
+- [ ] PoC 전용 per-Worker 토큰 → GitHub Environment `poc`의 시크릿 `CF_API_TOKEN_POC`(배포 브랜치 `main`만). `poc.yml`은 토큰이 없으면 아무것도 하지 않고 실패한다.
 
 ## E. 나중에 결정 (지금 하지 않음)
 

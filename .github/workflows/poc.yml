@@ -1,0 +1,36 @@
+# Phase 2 PoC measurement (D-034 C1-C5, DEV-POC-LOCAL-02 T1). Manual only, main only, Environment
+# `poc` (deployment branch policy = main, PoC-only token `CF_API_TOKEN_POC`). Inactive until D-003
+# (Cloudflare account): without the token it fails before doing anything (V3). The measurement
+# Worker (Durable Object, locationHint apac-ne) is added with T1.
+name: poc
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: poc
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    environment:
+      name: poc
+    steps:
+      - name: token present
+        env:
+          TOKEN: ${{ secrets.CF_API_TOKEN_POC }}
+        run: '[ -n "$TOKEN" ] || { echo "CF_API_TOKEN_POC is not set in Environment poc (D-003 pending)" >&2; exit 1; }'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: T1 not implemented yet
+        run: |
+          echo "PoC measurement Worker arrives with DEV-POC-LOCAL-02 T1 (after D-003)." >&2
+          exit 1

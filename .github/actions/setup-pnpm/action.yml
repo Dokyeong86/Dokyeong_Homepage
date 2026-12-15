@@ -1,0 +1,35 @@
+# Node (.node-version) + pnpm (package.json packageManager, sha512-verified by corepack) + pnpm
+# store cache + frozen install (HP-036). Local composite action: pinned by the repository commit.
+name: setup-pnpm
+description: Node, pnpm and a frozen-lockfile install
+inputs:
+  filter:
+    description: Optional pnpm --filter for the install (e.g. "@dokyeong/web...")
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .node-version
+    - name: pnpm via corepack
+      shell: bash
+      run: |
+        corepack enable
+        pnpm --version
+        pnpm config set store-dir "$HOME/.pnpm-store"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.pnpm-store
+        key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+    - name: pnpm install --frozen-lockfile
+      shell: bash
+      env:
+        FILTER: ${{ inputs.filter }}
+      run: |
+        if [ -n "$FILTER" ]; then
+          pnpm install --frozen-lockfile --filter "$FILTER"
+        else
+          pnpm install --frozen-lockfile
+        fi

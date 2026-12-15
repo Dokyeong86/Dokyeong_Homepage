@@ -13,7 +13,7 @@ import { gateReport, runnerInfo } from "../perf/report.ts";
 import { measureOnce } from "../perf/measure.ts";
 
 const config = loadBudget();
-/** CI artifact (apps/web/test-results/ is kept by e2e:web): per-run values + runner, pass or fail. */
+/** CI artifact (apps/web/test-results/ is uploaded by the web-e2e job): per-run values + runner, pass or fail. */
 const REPORT = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",

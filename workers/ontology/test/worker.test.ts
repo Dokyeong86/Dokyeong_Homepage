@@ -1,7 +1,7 @@
 /**
  * Worker integration test (DEV-POC-LOCAL-02 L0-6): node:test + wrangler's local API
  * (`unstable_startWorker`, workerd) — no new test framework. Needs `pnpm build:wasm` first
- * (generated/ is git-ignored; CI's `workers` job gets it from `wasm:ontology`).
+ * (generated/ is git-ignored; CI's `workers` job gets it from `wasm-ontology`).
  */
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";

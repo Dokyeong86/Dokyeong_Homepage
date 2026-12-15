@@ -1,0 +1,39 @@
+# Dependabot version updates (HP-036 §8, ADR-0014 §2, BASELINE SEC-02). Replaces Renovate.
+# - Weekly, Monday 05:00 Asia/Seoul; at most 2 open PRs per ecosystem.
+# - cooldown 3 days (= pnpm minimumReleaseAge, the 3-day rule), 14 days for majors.
+# - minor + patch grouped into one PR per ecosystem; majors one PR each.
+# - Security updates ignore cooldown and schedule (Dependabot default).
+# - GitHub Actions stay pinned by commit SHA; Dependabot updates the SHA and the version comment.
+version: 2
+updates:
+  - package-ecosystem: npm # pnpm workspace (pnpm-lock.yaml) — workspace coverage: 확인 필요
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Asia/Seoul }
+    open-pull-requests-limit: 2
+    cooldown: { default-days: 3, semver-major-days: 14 }
+    groups:
+      npm-minor-patch: { update-types: [minor, patch] }
+  - package-ecosystem: cargo
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Asia/Seoul }
+    open-pull-requests-limit: 2
+    cooldown: { default-days: 3, semver-major-days: 14 }
+    groups:
+      cargo-minor-patch: { update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Asia/Seoul }
+    open-pull-requests-limit: 2
+    cooldown: { default-days: 3, semver-major-days: 14 }
+    groups:
+      actions-minor-patch: { update-types: [minor, patch] }
+  # Hash-pinned dev tool for the font subsets (apps/web/scripts/fonts/requirements.txt, not run in
+  # CI). Dependabot's support for `--hash` requirements files: 확인 필요 — remove this entry if the
+  # first run cannot update the hashes, and update by hand (ADR-0011 Python dev-tool rule).
+  - package-ecosystem: pip
+    directory: /apps/web/scripts/fonts
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Asia/Seoul }
+    open-pull-requests-limit: 2
+    cooldown: { default-days: 3, semver-major-days: 14 }
+    groups:
+      pip-minor-patch: { update-types: [minor, patch] }

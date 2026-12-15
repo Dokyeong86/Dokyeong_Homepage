@@ -1,0 +1,58 @@
+# Production rollback (ADR-0014 §1 #3, HP-036 §6). Manual only, main only, Environment
+# `production`, same `production` concurrency group as the deploy. Without `version_id` wrangler
+# rolls back to the previous version. Emergency path without CI: Cloudflare dashboard or the
+# Owner's own `wrangler rollback`. (Q) private + Pro: add the actor check after the input check.
+name: rollback-production
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_id:
+        description: Cloudflare version id (UUID) to roll back to; empty = previous version
+        required: false
+        default: ""
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  rollback:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    environment:
+      name: production
+    steps:
+      # A11 / REVIEW-HP-020 m2: validate the input before any checkout, install or token use, so
+      # `--flag` style input never reaches wrangler (SEC-06).
+      - name: validate version_id
+        env:
+          VERSION_ID: ${{ inputs.version_id }}
+        run: '[ -z "$VERSION_ID" ] || [[ "$VERSION_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "version_id must be empty or a UUID" >&2; exit 1; }'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: token present
+        env:
+          TOKEN: ${{ secrets.CF_API_TOKEN_PRODUCTION }}
+        run: '[ -n "$TOKEN" ] || { echo "CF_API_TOKEN_PRODUCTION is not set in Environment production" >&2; exit 1; }'
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          filter: "@dokyeong/web..."
+      - name: wrangler rollback
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN_PRODUCTION }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          VERSION_ID: ${{ inputs.version_id }}
+          RUN_ID: ${{ github.run_id }}
+        run: pnpm --filter @dokyeong/web exec wrangler rollback ${VERSION_ID:+"$VERSION_ID"} --env="" --message "rollback run ${RUN_ID}" --yes

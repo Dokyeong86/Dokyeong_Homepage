@@ -145,7 +145,7 @@ test("m4: post-upload failure prints the Owner action, success and pre-upload do
   const post = run("check-access-protected.sh", [URL_OK, "post-upload"], "200 ");
   assert.equal(post.status, 1);
   assert.match(post.output, /OWNER ACTION REQUIRED/);
-  assert.match(post.output, /GITLAB-MIGRATION\.md §7\.1/);
+  assert.match(post.output, /CLOUDFLARE-SETUP\.md §preview/);
   assert.match(post.output, /Preview URLs/);
   const pre = run("check-access-protected.sh", URL_OK, "200 ");
   assert.equal(pre.status, 1);

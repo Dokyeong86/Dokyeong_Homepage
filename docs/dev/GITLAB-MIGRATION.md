@@ -1,3 +1,5 @@
+> **보관 문서 — D-036(2026-12-15)으로 GitLab 이전이 취소됐다.** 원본·CI/CD는 GitHub + GitHub Actions에 남는다(ADR-0014, HP-036). 아래 내용은 기록으로만 남기며 실행하지 않는다. 현행 절차: [BRANCH_PROTECTION.md](BRANCH_PROTECTION.md)(GitHub 설정), [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md)(Cloudflare·토큰).
+
 # GitHub → gitlab.com 이전 체크리스트 (HP-020 Part 1, D-021) — Owner 수행
 
 - 작성: Dev agent, 2026-12-13. 에이전트는 GitLab·GitHub·Cloudflare 설정을 바꾸지 않는다. 아래는 Owner가 웹 화면에서 수행할 단계다(D-021d).

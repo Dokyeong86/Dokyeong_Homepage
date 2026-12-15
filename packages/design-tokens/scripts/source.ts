@@ -4,7 +4,7 @@
  * warns (so a fresh checkout of an unrelated package still builds).
  */
 
-/** True when running under CI (GitLab sets `CI=true`). Empty, `0` and `false` mean "not CI". */
+/** True when running under CI (GitHub Actions sets `CI=true`). Empty, `0` and `false` mean "not CI". */
 export function isCi(env: Readonly<Record<string, string | undefined>>): boolean {
   const v = env.CI?.trim().toLowerCase();
   return v !== undefined && v !== "" && v !== "0" && v !== "false";

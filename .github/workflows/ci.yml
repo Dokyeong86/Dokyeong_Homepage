@@ -1,0 +1,422 @@
+# CI gates (HP-036, ADR-0014, constraints docs/architecture/briefs/HP-036-constraints.md).
+#
+# - One workflow, no `paths:` filter: `changes` decides the areas (scripts/ci/changed-areas.ts),
+#   every gate job runs only for its area, and `ci-ok` aggregates (skipped = pass). The only
+#   required status check of the `main` ruleset is `ci-ok` (docs/dev/BRANCH_PROTECTION.md).
+# - Security rules A-1..A-9: `permissions: {}` at the top and per job; actions pinned by commit SHA;
+#   checkout without persisted credentials; event values only through `env:`; ubuntu-24.04 runners
+#   only; timeouts on every job. `node scripts/ci/check-ci-policy.ts` (ts job) enforces them.
+# - No secrets here except the preview token in `deploy-preview` (Environment `preview`, Required
+#   reviewers = Owner under (P) public repository — D-037). No LLM runs in Actions (A-8).
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  CARGO_TERM_COLOR: always
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      ts: ${{ steps.areas.outputs.ts }}
+      rust: ${{ steps.areas.outputs.rust }}
+      web: ${{ steps.areas.outputs.web }}
+      npm: ${{ steps.areas.outputs.npm }}
+      sast: ${{ steps.areas.outputs.sast }}
+      pgdiff: ${{ steps.areas.outputs.pgdiff }}
+      wasm: ${{ steps.areas.outputs.wasm }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - id: areas
+        name: changed areas
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: node scripts/ci/changed-areas.ts
+
+  ts:
+    needs: changes
+    if: needs.changes.outputs.ts == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pnpm
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm test
+      - run: node scripts/ci/check-ci-policy.ts
+      - run: bash scripts/check-no-server-actions.sh
+      # ADR-0006 E2: no DB driver / ORM / KMS SDK / OAuth token library in apps/web (HP-034).
+      - run: node scripts/ci/check-web-deps.ts
+      # HP-036 §7: workflow lint (checksum-verified binary).
+      - run: bash scripts/ci/install-tool.sh actionlint
+      - run: actionlint
+
+  rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      # AP-003 §8: fixed proptest case count in CI.
+      PROPTEST_CASES: "256"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust
+        with:
+          targets: wasm32-unknown-unknown
+          cache-target: "true"
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # ontology-pgdiff needs PostgreSQL: it runs in rust-pgdiff (service container).
+      - run: cargo test --workspace --locked --exclude ontology-pgdiff
+      # ontology-core must build for wasm32 (AP-003 AC-O-01); ontology-wasm is built by wasm-ontology.
+      - run: cargo build -p ontology-core --target wasm32-unknown-unknown --locked
+      - run: ./scripts/check-domain-deps.sh
+
+  # AP-003 appendix A §6: ontology-core fold vs the PostgreSQL register projection.
+  rust-pgdiff:
+    needs: changes
+    if: needs.changes.outputs.pgdiff == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      # postgres:17 (17.12), multi-arch index digest read from registry-1.docker.io 2026-12-13.
+      postgres:
+        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          # Throw-away test database on the job's own network; no credentials exist.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s
+          --health-retries 30
+    env:
+      PGDIFF_DATABASE_URL: postgres://postgres@localhost:5432/postgres
+      PROPTEST_CASES: "64"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust
+      - run: cargo test -p ontology-pgdiff --locked
+
+  supply-chain-rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust
+      - run: bash scripts/ci/install-tool.sh cargo-deny
+      # --all-features is a global cargo-deny option (before `check`).
+      - run: cargo deny --locked --all-features check
+
+  supply-chain-npm:
+    needs: changes
+    if: needs.changes.outputs.npm == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pnpm
+      - run: pnpm audit --audit-level high
+      - run: node scripts/ci/check-npm-licenses.ts
+
+  # Always runs (no area): full history for gitleaks git mode (A-3 exception).
+  secrets-scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: bash scripts/ci/install-tool.sh gitleaks
+      - run: gitleaks git . --redact --no-banner --exit-code 1
+
+  # (P) public repository: CodeQL (free). Findings never fail CodeQL itself; the gate does
+  # (scripts/ci/sast-gate.ts on the SARIF output, same allowlist as before). The only job with a
+  # write permission (A-1 exception): security-events to upload the results.
+  # (Q) private + Pro: CodeQL is unavailable → Semgrep CE binary + the same gate (HP-036 §3).
+  sast:
+    needs: changes
+    if: needs.changes.outputs.sast == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          output: sarif-results
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: node scripts/ci/sast-gate.ts sarif-results
+
+  # G3: preview export (noindex + PREVIEW band) for e2e and PR previews.
+  web-build-preview:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pnpm
+      - run: pnpm --filter @dokyeong/design-tokens build
+      - run: pnpm --filter @dokyeong/web build:preview
+      - run: node scripts/ci/check-preview-artifact.ts apps/web/out
+      - run: pnpm --filter @dokyeong/web content:check || echo "WARN production content not ready (HP-103b)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-preview-out
+          path: apps/web/out/
+          retention-days: 1
+          include-hidden-files: true
+
+  web-e2e:
+    needs: [changes, web-build-preview]
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      PLAYWRIGHT_CHROME_CHANNEL: chromium
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-preview-out
+          path: apps/web/out/
+      - uses: ./.github/actions/setup-pnpm
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-pw-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm --filter @dokyeong/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @dokyeong/web test:e2e
+      # Performance gate (HP-035 P6, ADR-0010 §3.2): runs alone after the functional e2e.
+      - run: pnpm --filter @dokyeong/web test:perf
+      # Component gallery (HP-017, GALLERY.md §6).
+      - run: pnpm --filter @dokyeong/ui build:gallery
+      - run: pnpm --filter @dokyeong/ui test:e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-results
+          path: |
+            apps/web/test-results/
+            packages/ui/test-results/
+          retention-days: 7
+
+  # DEV-POC-LOCAL-02 L0 (ADR-0011 §2.1 R3): ontology-wasm → wasm-bindgen --target web.
+  wasm-ontology:
+    needs: changes
+    if: needs.changes.outputs.wasm == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      WASM_BINDGEN_VERSION: "0.2.130"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: ${{ runner.os }}-wbg-0.2.130
+      # Cached CLI only if it is exactly the pinned version; otherwise build it (L0-3).
+      - run: |
+          wasm-bindgen --version 2>/dev/null | grep -qx "wasm-bindgen $WASM_BINDGEN_VERSION" ||
+            cargo install --locked --version "$WASM_BINDGEN_VERSION" wasm-bindgen-cli
+      - run: bash scripts/wasm/build-ontology.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ontology-wasm-generated
+          path: workers/ontology/generated/
+          retention-days: 1
+
+  # Worker shells: typecheck + node:test with wrangler's local runtime (L0-6). Same `if` as
+  # wasm-ontology; the generated Wasm is its artifact (A19).
+  workers:
+    needs: [changes, wasm-ontology]
+    if: needs.changes.outputs.wasm == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ontology-wasm-generated
+          path: workers/ontology/generated/
+      - uses: ./.github/actions/setup-pnpm
+      - run: pnpm workers:check
+
+  # PR preview on the separate preview Worker (ADR-0014 §2, HP-036 §5). Same-repository PRs only
+  # (fork PRs have no secrets and never deploy). (P): Environment `preview` has Required reviewers =
+  # Owner, so the approval is the manual trigger. (Q) private + Pro: this job moves to
+  # preview.yml (`workflow_dispatch`, input `pr`) — docs/dev/CLOUDFLARE-SETUP.md.
+  # Not part of `ci-ok`: an unapproved preview never blocks a merge.
+  deploy-preview:
+    needs: [changes, web-build-preview]
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    environment:
+      name: preview
+      url: ${{ steps.urls.outputs.alias }}
+    concurrency:
+      group: preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-preview-out
+          path: apps/web/out/
+      - id: urls
+        name: preview URLs
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SUBDOMAIN: ${{ vars.CF_WORKERS_SUBDOMAIN }}
+        run: |
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ ]] || { echo "invalid PR number" >&2; exit 1; }
+          [[ "$SUBDOMAIN" =~ ^[a-z0-9-]+$ ]] || { echo "vars.CF_WORKERS_SUBDOMAIN is not set" >&2; exit 1; }
+          echo "base=https://dokyeong-web-preview.${SUBDOMAIN}.workers.dev/" >> "$GITHUB_OUTPUT"
+          echo "alias=https://pr-${PR_NUMBER}-dokyeong-web-preview.${SUBDOMAIN}.workers.dev/" >> "$GITHUB_OUTPUT"
+          echo "name=pr-${PR_NUMBER}" >> "$GITHUB_OUTPUT"
+      # G3: the artifact must be a preview export (noindex + PREVIEW band).
+      - run: node scripts/ci/check-preview-artifact.ts apps/web/out
+      # G4 (before upload): the preview Worker must already be behind Cloudflare Access.
+      - env:
+          URL: ${{ steps.urls.outputs.base }}
+        run: bash scripts/ci/check-access-protected.sh "$URL"
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          filter: "@dokyeong/web..."
+      # V3: no token configured → fail before any upload attempt.
+      - name: token present
+        env:
+          TOKEN: ${{ secrets.CF_API_TOKEN_PREVIEW }}
+        run: '[ -n "$TOKEN" ] || { echo "CF_API_TOKEN_PREVIEW is not set in Environment preview" >&2; exit 1; }'
+      - name: wrangler versions upload (preview)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN_PREVIEW }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          ALIAS: ${{ steps.urls.outputs.name }}
+          SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: pnpm --filter @dokyeong/web exec wrangler versions upload --env preview --preview-alias "$ALIAS" --tag "${SHA:0:12}" --message "PR ${ALIAS} run ${RUN_ID}"
+      # G4 (after upload): the alias URL must be behind Access too (post-upload prints the Owner action).
+      - env:
+          URL: ${{ steps.urls.outputs.alias }}
+        run: bash scripts/ci/check-access-protected.sh "$URL" post-upload
+
+  # The single required status check (A18). Fails if any gate failed or was cancelled; skipped
+  # gates (area not touched) pass.
+  ci-ok:
+    if: always()
+    needs:
+      - changes
+      - ts
+      - rust
+      - rust-pgdiff
+      - supply-chain-rust
+      - supply-chain-npm
+      - secrets-scan
+      - sast
+      - web-build-preview
+      - web-e2e
+      - wasm-ontology
+      - workers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: all gates passed or skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key)=\(.value.result)"'
+          echo "$NEEDS" | jq -e '[.[] | .result] | all(. == "success" or . == "skipped")' >/dev/null

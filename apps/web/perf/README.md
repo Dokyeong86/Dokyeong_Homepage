@@ -10,10 +10,10 @@
 
 | Command | What |
 |---|---|
-| `pnpm --filter @dokyeong/web test:perf` | Gate (CI `e2e:web`): gate condition × 5, median LCP / worst CLS / font / JS vs budget + A1/A2 at 390 and 1440. Needs a build in `out/`. |
+| `pnpm --filter @dokyeong/web test:perf` | Gate (CI `ci.yml` `web-e2e`): gate condition × 5, median LCP / worst CLS / font / JS vs budget + A1/A2 at 390 and 1440. Needs a build in `out/`. |
 | `pnpm --filter @dokyeong/web perf:matrix [--runs 5] [--only 1440]` | Matrix report (JSON on stdout). |
 
-Gate report: `test-results/perf-gate.json` (CI artifact of `e2e:web`, written pass or fail) —
+Gate report: `test-results/perf-gate.json` (CI artifact `e2e-results` of `web-e2e`, written pass or fail) —
 per-run LCP/FCP/CLS/font/JS/key art values, the summary, violations and the runner (CPU model,
 cores, OS, Node, Chromium, measurement time, GitLab job/pipeline ids). Used to judge run-to-run
 spread over the first GitLab runs; the gate is never re-run automatically (Architect, HP-035).

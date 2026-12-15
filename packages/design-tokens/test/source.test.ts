@@ -9,7 +9,7 @@ import { isCi, missingSource } from "../scripts/source.ts";
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("isCi: GitLab CI=true is CI; unset, empty, 0 and false are not", () => {
+test("isCi: CI=true (GitHub Actions) is CI; unset, empty, 0 and false are not", () => {
   assert.equal(isCi({ CI: "true" }), true);
   assert.equal(isCi({ CI: "1" }), true);
   assert.equal(isCi({}), false);

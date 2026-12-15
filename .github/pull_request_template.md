@@ -15,11 +15,11 @@
 
 <!-- 실행한 명령과 결과 요약. push 전 로컬 검사: `bash scripts/check-local.sh` (ADR-0005 §3) -->
 
-- [ ] `pnpm typecheck` / `pnpm lint` / `pnpm format:check` / `pnpm test` / `node scripts/ci/check-ci-policy.ts`
+- [ ] `pnpm typecheck` / `pnpm lint` / `pnpm format:check` / `pnpm test` / `node scripts/ci/check-ci-policy.ts` / `actionlint`
 - [ ] `pnpm --filter @dokyeong/web build:preview` / `pnpm test:e2e`
 - [ ] `cargo fmt --all -- --check` / `cargo clippy --workspace --all-targets --locked -- -D warnings` / `cargo test --workspace --locked` / `./scripts/check-domain-deps.sh`
 - [ ] `gitleaks git . --redact --no-banner --exit-code 1`
-- [ ] MR 파이프라인 통과 (job 목록·소요 시간)
+- [ ] PR의 `ci-ok` 통과 (실행된 job·소요 시간)
 
 ## 보안 영향
 
@@ -30,7 +30,7 @@
 - [ ] 시크릿 하드코딩 없음, 로그에 토큰·PII 없음 (SEC-01, SEC-13)
 - [ ] 신규 의존성: 사유·대안·유지보수 상태 기재, 알려진 취약점·라이선스 문제 없음 (SEC-02, SEC-08, SEC-09)
 - [ ] 보안 헤더 영향 (SEC-05)
-- [ ] CI/CD·배포 경로 영향 (SEC-43): `.gitlab-ci.yml`·토큰·runner 변경 여부
+- [ ] CI/CD·배포 경로 영향 (SEC-43): `.github/workflows`·Environment·토큰 변경 여부
 
 ## 아키텍처 영향
 
@@ -41,7 +41,7 @@
 
 ## compute 영향
 
-<!-- GitLab compute minutes(ADR-0013 §8): 새 job·실행 조건 변경, 예상 분 증감. 없으면 "없음" -->
+<!-- GitHub Actions 분(ADR-0014 §4): 새 job·실행 조건 변경, 예상 분 증감. 없으면 "없음" -->
 
 ## Owner 확인 필요
 
