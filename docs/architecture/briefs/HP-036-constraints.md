@@ -40,7 +40,7 @@
 | A-4 | **저장소 수준 시크릿 금지**(push 트리거로 어느 브랜치에서든 읽을 수 있음). 모든 시크릿은 **Environment 시크릿** + 배포 브랜치 정책 — `production`·`poc` = `main`만, `preview` = §5 |
 | A-5 | 시크릿은 해당 명령 한 줄의 `env:`로만 전달(job 수준 `env`에 두지 않음). `set -x`·`env`·`printenv` 출력 금지, `ACTIONS_STEP_DEBUG` 시크릿을 두지 않음 |
 | A-6 | runner = GitHub 호스팅 `ubuntu-24.04`(라벨 고정, `ubuntu-latest` 금지). self-hosted runner 사용 금지(공개 저장소에서 fork PR 코드 실행 위험) |
-| A-7 | 컨테이너 job의 이미지는 digest 고정(`container: node:22.23.5-bookworm-slim@sha256:…`) 또는 setup 액션 + 버전 고정 — 둘 중 하나로 통일(권고: **setup 액션 + 고정 버전**, 이미지 pull 시간 절약). 바이너리 도구(gitleaks·cargo-deny·actionlint)는 체크섬 검증(현행과 같음) |
+| A-7 | **결정(2026-12-15): `container:` 미사용 — 호스트 runner(`ubuntu-24.04`) + setup 액션 + 고정 버전**(Node = `.node-version`, Rust = `rust-toolchain.toml`). 이유: 이미지 pull 시간 절약, 그리고 slim 이미지의 CA 인증서 부재 문제 제거(HP-029 L0: `node:*-slim`에 `ca-certificates`가 없어 workerd가 시작되지 않아 apt 설치가 필요했음 — ubuntu-24.04 runner에는 시스템 CA가 있음). 예외는 서비스 컨테이너(`rust-pgdiff`의 PostgreSQL 17, digest 고정)뿐. 컨테이너가 꼭 필요해지면 digest 고정 + `ca-certificates`를 이미지 빌드 단계에서 포함(job 안 apt 설치 금지). 바이너리 도구(gitleaks·cargo-deny·actionlint)는 체크섬 검증(현행과 같음) |
 | A-8 | GitHub Actions에서 LLM 에이전트 실행 금지, LLM API 키 미보관(D-021c 원칙 승계) |
 | A-9 | 모든 job `timeout-minutes` 명시(HP-020 C-2 값 승계) |
 
@@ -151,3 +151,9 @@
 | V2 | 첫 PR에서 `ci-ok` 성공, 영역 선택 동작(문서만 바뀐 PR = `changes`·`secrets-scan`·`ci-ok`만 실행) |
 | V3 | 운영·미리보기·PoC 워크플로는 시크릿 미등록 상태에서 안전하게 실패(배포 시도 없음) |
 | V4 | 첫 10회 실행의 job별 시간 기록 → §9 갱신(Architect) |
+
+## 13. 변경 이력
+| 일자 | 내용 |
+|---|---|
+| 2026-12-15 | 신규 |
+| 2026-12-15 | A-7 결정: `container:` 미사용(호스트 runner + setup 액션) — HP-029 L0 CA 인증서 문제 반영 |
