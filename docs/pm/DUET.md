@@ -100,7 +100,7 @@
 | ID | 주제 | 필요 시점 | 권고 |
 |---|---|---|---|
 | D-015 | 공개 홈 SPEC-001 결정 O-1~O-9 (`docs/specs/SPEC-001-public-home.md` §8) | HP-103b 착수 전 | O-3 빠른 보기 경로 `/cv`, O-7 canonical `/quests/[slug]`은 가역 항목이라 권고안으로 진행. 나머지(콘텐츠 원천·언어·분석 도구·Contact 폼·연차/지역 공개 등)는 D-004·D-005와 함께 결정 |
-| D-022 | GitLab compute 예산: 추정 약 410분/월로 Free 400분 초과 → 기본안: MR 미리보기 배포는 수동 실행, 필요 시 PC runner(배포 외 무거운 job만) 등록. 분 추가 구매(유료)는 Owner 결정 | 첫 GitLab 파이프라인 실측 후 | ADR-0013 §예산 |
+| D-022 | CI 예산(D-036으로 GitHub Actions 기준 재정의): 저장소 공개 범위에 따라 달라짐 — 공개 저장소는 표준 runner 무료로 알려짐, 비공개는 계정 플랜별 월 한도(확인 필요). 기본안: PR 미리보기 배포는 수동 실행, 무거운 job은 변경 경로 조건. 유료 분 구매는 Owner 결정 | 첫 GitHub Actions 실행 실측 후 + 공개 범위 결정 후 | ADR-0013(GitHub Actions판) |
 | D-016 | Phase 1 웹 실행 방식: 정적 export (ADR-0007) | HP-003 | 가역 항목 — 답이 없으면 권고안(정적 export)으로 진행 |
 | D-017 | Phase 2 BFF 위치: Gateway Worker가 BFF 담당(B2) — v3의 "Next.js = UI + BFF" 정의 변경 (ADR-0006) | Phase 2 착수 전 | Architect 권고 B2, Owner 확인 필요 |
 | D-018 | token-vault·키 관리 — 근거 **AP-006 §5** · ⚠ **ADR-0004 §1 Accepted 원칙(HSM 기반 KMS) 개정 → Owner 명시 승인 필요** — ✅ **2026-12-13 Owner 결정 → Resolved 참조** | Phase 3 착수 전 | **Architect 재제안 3**: vault Worker + D1 `vault` + KEK = Secrets Store(+분할 키), WebCrypto 봉투 암호화. HSM 아님. Gmail 등 restricted scope·기업 고객 요구 시 외부 KMS로 전환(트리거 명시) |
@@ -112,7 +112,6 @@
 | D-030 | 관리형 PostgreSQL 허용 범위 — 근거 AP-007 §6 — ✅ **2026-12-13 Owner 결정 → Resolved** | D-006 후속 | Hyperdrive 연동 관리형 PostgreSQL 후보는 하부가 GCP(PlanetScale 서울) 또는 AWS(Supabase 서울). D-026·D-028을 "우리 AWS/GCP 계정을 직접 운영하지 않음"으로 해석해 **관리형 SaaS는 허용**할지. Architect 권고: 허용. 답변 예: "허용" / "국내 CSP만" |
 | D-031 | D-006 후속 — PostgreSQL 제공자 — 근거 AP-007 §2 — ✅ **2026-12-13 Owner 결정 → Resolved** | Phase 2 착수 전 | **Architect 권고**: PlanetScale Postgres 서울(Cloudflare 계정에서 생성·청구), 클러스터 2개(main·vault), 약 US$10/월 + 사용량. PoC D1 게이트(서울 beta·저장 암호화·verify-full·PITR·pgvector) 실패 시 Supabase 서울. 답변 예: "PlanetScale PoC" / "Supabase로" |
 | D-034 | **Dev 실행 위치 — 클라우드 세션 운영 확정 여부**(D-023 개정) — 장단점: [`analysis/D-034-dev-cloud.md`](analysis/D-034-dev-cloud.md) | Cloudflare 실환경 PoC(HP-029) 착수 전 | **PM·PO 권고: 하이브리드 — Architect 동의**(D-034-architect-opinion: CI PoC 조건 C1~C5) — 코드·테스트·로컬 PoC는 클라우드 Dev 세션(현행), Cloudflare 실환경 배포는 GitLab CI 경유(토큰은 CI 변수에만, 클라우드 세션에 두지 않음 — ADR-0005 §4.1), Owner PC는 Dev Container·데스크톱(L1) 확인만. 답변 예: "하이브리드" / "Dev 클라우드 전용" / "PC 복귀" |
-| D-036 | **"GitLab 이야기는 모두 GitHub으로"(Owner 2026-12-15) — 뜻 확정과 GitLab 이전 결정(D-021 계열) 처리** — 영향: [`analysis/D-036-gitlab-to-github.md`](analysis/D-036-gitlab-to-github.md) | 즉시(CI·배포 작업 방향) | 선택: (1) GitLab 이전 취소, GitHub + GitHub Actions 유지 → ADR-0001·0005·0013 개정, `.gitlab-ci.yml` → `.github/workflows` 재이식, D-020-4·D-021d 불필요, D-020-1 즉시 필수 / (2) 이전 유지, 점검 요청만 GitHub 기준. 함께 확인: **저장소가 현재 public**(공개 유지 여부), Renovate vs Dependabot. 답변 예: "(1), 비공개 전환" / "(2)" |
 
 ### Queued 추가 (2026-12-13, PM — Run #3 검수)
 | ID | 주제 | 필요 시점 | PM 권고 |
@@ -134,17 +133,18 @@
 | D-001d | 사용자 PC 연산 L1 하이브리드 | 2026-12-12 | AP-001 §3 |
 | D-001e | 장기 지향 + 단계적 균형을 설계 원칙으로 | 2026-12-12 | AP-002 §3 |
 | D-011 | 디자인 컨셉 A(Instrument) 채택. 단, 공개 홈(랜딩·포트폴리오)은 그래픽·애니메이션·캐릭터 중심의 RPG 월드 → 2차 지시로 **실사 기반 시네마틱 비즈니스 RPG**(픽셀 v1 보관), 로그인 후 업무툴은 Instrument. 디자인 시스템은 Design agent가 소유·발전 | 2026-12-12 | `docs/design/CONCEPT.md` §10, 컨셉 보드 |
-| D-021 | 형상관리·CI/CD를 **gitlab.com**으로 전면 이전(A안). PC = 개발 환경(에이전트는 PC의 Claude Code로 운영), gitlab.com = 원본·CI/CD, Cloudflare = 운영 서빙 | 2026-12-13 | ADR-0001 개정, CI/CD ADR 신규(HP-020) |
-| D-021a | 배포는 GitLab CI에서 wrangler로(Workers Builds 미사용), 운영 배포는 main 파이프라인 성공 후 **수동 승인 버튼** | 2026-12-13 | HP-020 |
-| D-021b | MR 미리보기 URL은 Cloudflare Access 뒤(허용: Owner 계정 — 이메일은 Cloudflare Access 정책에만 설정, 저장소 미기록), noindex | 2026-12-13 | HP-020, HP-005 |
-| D-021c | GitLab 예약 파이프라인으로 Claude 자율 실행 **하지 않음** — 에이전트는 PC Claude Code에서만 실행 | 2026-12-13 | ADR-0005 개정 |
-| D-021d | GitHub → gitlab.com 저장소 이전은 Owner가 직접 진행("GitHub에서 가져오기") | 2026-12-13 | 이전 가이드(HP-020) |
+| D-021 | ~~형상관리·CI/CD를 **gitlab.com**으로 전면 이전(A안). PC = 개발 환경(에이전트는 PC의 Claude Code로 운영), gitlab.com = 원본·CI/CD, Cloudflare = 운영 서빙~~ **→ D-036으로 취소/대체(2026-12-15)**: GitHub 저장소 + GitHub Actions 유지 | 2026-12-13 | ADR-0001 개정, CI/CD ADR 신규(HP-020) |
+| D-021a | ~~배포는 GitLab CI에서 wrangler로(Workers Builds 미사용), 운영 배포는 main 파이프라인 성공 후 **수동 승인 버튼**~~ **→ D-036으로 취소/대체(2026-12-15)**: 배포는 GitHub Actions + wrangler, 운영 배포는 Environment `production` Required reviewers = Owner | 2026-12-13 | HP-020 |
+| D-021b | ~~MR 미리보기 URL은 Cloudflare Access 뒤(허용: Owner 계정 — 이메일은 Cloudflare Access 정책에만 설정, 저장소 미기록), noindex~~ **→ D-036으로 취소/대체(2026-12-15)**: PR 미리보기로 명칭만 변경, Access·noindex 유지 | 2026-12-13 | HP-020, HP-005 |
+| D-021c | ~~GitLab 예약 파이프라인으로 Claude 자율 실행 **하지 않음** — 에이전트는 PC Claude Code에서만 실행~~ **→ D-036으로 취소/대체(2026-12-15)**: 원칙 유지 — GitHub Actions에서 에이전트 실행 금지 | 2026-12-13 | ADR-0005 개정 |
+| D-021d | ~~GitHub → gitlab.com 저장소 이전은 Owner가 직접 진행("GitHub에서 가져오기")~~ **→ D-036으로 취소/대체(2026-12-15)**: 불필요(가져오기 없음) | 2026-12-13 | 이전 가이드(HP-020) |
 | D-023 | 에이전트 실행 위치 변경(D-021c의 "PC 전용" 대체): **Dev만 Owner PC**(개발 환경 구성 목적), **Architect·Designer는 각각 별도 클라우드 Claude Code 세션**(Architect: `arch/session-intake` 브랜치 — PO 브랜치 기준, Designer: `design/` 브랜치). 역할 브랜치의 반영은 PO 세션이 결정, main 머지·운영 배포는 Owner만. GitLab CI에서 에이전트 실행 금지는 유지 | 2026-12-13 | ADR-0005 개정 2, CLAUDE.md §2 |
-| D-025 | CODEOWNERS GitLab 사용자명 = `dkyeom`. D-020-1(GitHub main 보호)과 gitlab.com 가져오기는 Owner PC 사용 가능 시 진행 | 2026-12-13 | `.gitlab/CODEOWNERS`, GITLAB-MIGRATION §12 |
+| D-025 | ~~CODEOWNERS GitLab 사용자명 = `dkyeom`. D-020-1(GitHub main 보호)과 gitlab.com 가져오기는 Owner PC 사용 가능 시 진행~~ **→ D-036으로 취소/대체(2026-12-15)**: CODEOWNERS는 `.github/CODEOWNERS`, GitHub 사용자명 기준(저장소 소유 계정 `Dokyeong86` — Owner 확인 필요) | 2026-12-13 | `.gitlab/CODEOWNERS`, GITLAB-MIGRATION §12 |
 | D-026 | **AWS는 차후 단계로 미룸** — 현재 Phase에서는 AWS 리소스(RDS·KMS·Cognito·ECS 등)를 쓰지 않는다. HP-023(AWS 비용 견적)·HP-025(AWS PoC) 보류. D-006·D-007·D-018·D-024는 **AWS 제외 조건으로 Architect 재제안 필요**(HP-026). D-001c(Cloudflare 우선, 향후 AWS 검토)와 일치 | 2026-12-13 | BACKLOG HP-023·025·026 |
 | D-020-2 | Vercel Git 연동 정지(Owner 2026-12-14 — 에이전트 push마다 Preview 배포 실패·메일 발생, 12-13 하루 105건). Vercel 프로젝트 2개(`dokyeong-homepage-pxxf`, `dokyoeong-homepage`) 삭제 여부는 미정 | 2026-12-14 | DUET(이 행) |
 | D-035 | Phase 2 데이터 PoC는 **무료 경로**: 로컬 Docker PostgreSQL(Dev 클라우드 세션) 또는 Owner PC PostgreSQL + Cloudflare Tunnel(Hyperdrive 사설 DB)로 Dev agent가 진행. 유료 DB(PlanetScale·Supabase Pro)·Supabase Free 미사용. 유료 전환은 결과를 보고 D-031 재평가 | 2026-12-14 | `docs/pm/briefs/DEV-POC-LOCAL-02.md`, HP-029 |
-| D-020-4 | 클라우드 세션(PO·Architect·Design·Dev)의 GitLab push 자격 증명 = **A안: 별도 봇 계정**(이 프로젝트에만 Developer 역할, PAT `read_repository`·`write_repository`, 만료 ≤ 30일). 토큰은 Claude Code 클라우드 환경의 네트워크 시크릿(`gitlab.com`, basic)으로만 저장 — 저장소·채팅·환경 변수 금지. 봇 계정 생성·초대·토큰 발급은 Owner | 2026-12-13 | ADR-0005 §4.1, GITLAB-MIGRATION §13 |
+| D-036 | **GitLab 이전 취소, GitHub 유지**(Owner 2026-12-15, 선택지 1). D-021·D-021a~d·D-020-4 취소/대체, D-020-1(GitHub `main` 보호) 즉시 필요, D-022·D-025 재정의. 후속: ADR-0001·0005·0013 개정(Architect), `.gitlab-ci.yml` → `.github/workflows` 재이식·check-ci-policy 재작성·CODEOWNERS·PR 템플릿(Dev, HP-036), CLAUDE.md §2·§4 갱신. 저장소 공개 범위·브랜치 보호는 Owner가 설정(조치 목록: `analysis/D-036-gitlab-to-github.md` §6) | 2026-12-15 | `analysis/D-036-gitlab-to-github.md`, BACKLOG HP-036 |
+| D-020-4 | ~~클라우드 세션(PO·Architect·Design·Dev)의 GitLab push 자격 증명 = **A안: 별도 봇 계정**(이 프로젝트에만 Developer 역할, PAT `read_repository`·`write_repository`, 만료 ≤ 30일). 토큰은 Claude Code 클라우드 환경의 네트워크 시크릿(`gitlab.com`, basic)으로만 저장 — 저장소·채팅·환경 변수 금지. 봇 계정 생성·초대·토큰 발급은 Owner~~ **→ D-036으로 취소/대체(2026-12-15)**: 불필요 — 클라우드 세션은 Claude GitHub App으로 역할 브랜치에 push(main 보호 필수, D-020-1) | 2026-12-13 | ADR-0005 §4.1, GITLAB-MIGRATION §13 |
 | D-006-확인 | Owner 원문 "posture 사용" = **PostgreSQL** 확정 | 2026-12-13 | ADR-0003 §10, AP-007 |
 | D-033 | **ADR-0012 Ontology 코어 승인** — 범위: 결론 표(UUIDv7·HLC·집합 기반 접기·사용자 교정 우선·단일 소유자 그래프·의존성 제한·서버에서 전체 그래프 비적재). Proposed 유지: 매칭 가중치·임계값 기본값, schema.org 정렬 3종, 압축 시점 | 2026-12-13 | ADR-0012(Accepted 범위 표기 — Architect), REVIEW-HP-022 §4 Q4 |
 | D-028 | **GCP도 차후로 미룸 — Phase 2 데이터·인증은 Cloudflare 연동 DB 우선**(D1, Durable Objects SQLite, KV, R2, Vectorize, Secrets Store, 외부 PostgreSQL은 필요 시 Hyperdrive 경유). AWS·GCP는 이전 경로로만 유지. D-006·007·018·024·027의 AP-004/AP-005 권고는 보류, **Cloudflare 네이티브 기준 Architect 재제안(HP-027)** | 2026-12-13 | BACKLOG HP-023·025·027, ADR-0003 재검토 |

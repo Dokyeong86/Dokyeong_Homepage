@@ -1,7 +1,7 @@
 # D-036 "GitLab 이야기는 모두 GitHub으로" — 영향 정리
 
 - 작성: PO 세션(PM), 2026-12-15. 근거: Owner 지시(다른 세션 경유, Owner Allow) "여태껏 얘기했던 모든 gitlab 얘기는 github라고 생각하고 다시 정리시켜."
-- 이 문서는 **정리·분류만** 한다. Owner 결정이 필요한 변경(GitLab 이전 결정 D-021 계열, ADR)은 반영하지 않았다.
+- 2026-12-15 Owner 결정: (1) 이전 취소, GitHub 유지 → §6. 아래 §1~§5는 결정 전 분석 기록.
 
 ## 1. 결론
 
@@ -59,3 +59,50 @@
 
 1. 지시의 뜻: **(1) GitLab 이전 취소, GitHub + GitHub Actions로 계속** / (2) 이전은 유지, 점검 요청만 GitHub 기준이었음
 2. (1)이면 함께: 저장소 공개(public) 유지 여부, `main` 보호 즉시 설정(D-020-1), Renovate vs Dependabot
+
+## 6. 결정 결과와 Owner 조치 목록 (2026-12-15)
+
+**Owner 결정: 선택지 (1) — GitLab 이전 취소, GitHub 유지.** 저장소 설정은 에이전트가 바꾸지 않는다(Owner가 직접). 아래는 필요한 조치만 정리한 것이다. 화면 이름·무료 범위는 GitHub 개편에 따라 다를 수 있다(확인 필요).
+
+### 6.1 저장소 공개 범위 (결정 필요)
+
+| 항목 | 공개(public) 유지 | 비공개(private) 전환 |
+|---|---|---|
+| 노출 | 소스·ADR·보안 기준(BASELINE)·DUET 결정 기록 전부 공개 | Owner만 |
+| GitHub Actions | 표준 runner 무료로 알려짐 | 계정 플랜별 월 분 한도(GitHub Free 개인 = 월 2,000분으로 알려짐 — 확인 필요). 기존 추정 약 410분/월 + 이번 추가분이면 한도 안으로 추정 |
+| 보안 기능 | secret scanning·push protection 무료로 알려짐 | 일부는 유료(GitHub Advanced Security) — 확인 필요 |
+| PM 권고 | — | **비공개 전환**: 보안 우선 원칙(위협 모델·보안 통제 문서가 공개될 이유 없음). 포트폴리오는 사이트로 공개되므로 소스 공개 불필요 |
+
+설정 위치: Settings → General → Danger Zone → Change repository visibility.
+
+### 6.2 `main` 보호 (D-020-1, 즉시)
+
+Settings → Rules → Rulesets → New branch ruleset:
+
+| 항목 | 값 |
+|---|---|
+| Target | `main`(Default branch) |
+| Bypass list | 비움 |
+| Restrict deletions | 켬 |
+| Block force pushes | 켬 |
+| Require a pull request before merging | 켬, 필수 승인 수 0(단일 Owner — 본인 PR은 본인이 승인할 수 없음), 대화 해결 필수 |
+| Require status checks to pass | 켬 — 체크 이름은 HP-036 첫 실행 후 확정(그 전에는 비워 두고 위 항목만) |
+| (선택) Require linear history | 취향 — squash 머지면 켬 |
+
+역할 브랜치(`claude/*`, `arch/*`, `design/*`, `dev/*`)는 보호하지 않는다(에이전트가 push해야 함). 클라우드 세션은 `main`에 push하지 않는다는 운영 규칙은 그대로이고, 위 규칙이 서버 측에서 강제한다.
+
+### 6.3 GitHub Actions·환경 설정 (HP-036 첫 실행 전)
+
+| 위치 | 설정 |
+|---|---|
+| Settings → Actions → General → Workflow permissions | **Read repository contents** 만, "Allow GitHub Actions to create and approve pull requests" 끔 |
+| 같은 화면 → Fork pull request workflows | 외부 기여자 워크플로는 승인 필요(공개 유지 시 특히) |
+| 같은 화면 → Actions permissions | 허용 액션 제한 + 전체 커밋 SHA 고정 요구(제공되는 경우 — 확인 필요) |
+| Settings → Environments → `production` | Required reviewers = Owner, Deployment branches = `main`만, 시크릿 `CF_API_TOKEN_PRODUCTION`(D-003 이후) |
+| Settings → Environments → `preview` | 시크릿 `CF_API_TOKEN_PREVIEW`(D-003 이후) — 분기 규칙은 HP-036 설계 따름 |
+| Settings → Code security | Dependabot alerts·security updates 켬, secret scanning + push protection 켬(제공 범위 확인 필요) |
+
+### 6.4 그 밖
+- 병합 끝난 `dev/*` 브랜치 정리는 Owner 머지 후 선택.
+- Vercel 프로젝트 2개 삭제 여부(D-020-2 후속)는 그대로 미정.
+- GitLab 쪽: 가져오기를 하지 않으므로 할 일 없음. 이미 만든 gitlab.com 계정·프로젝트가 있으면 삭제 또는 보관.
