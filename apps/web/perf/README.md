@@ -13,6 +13,11 @@
 | `pnpm --filter @dokyeong/web test:perf` | Gate (CI `e2e:web`): gate condition × 5, median LCP / worst CLS / font / JS vs budget + A1/A2 at 390 and 1440. Needs a build in `out/`. |
 | `pnpm --filter @dokyeong/web perf:matrix [--runs 5] [--only 1440]` | Matrix report (JSON on stdout). |
 
+Gate report: `test-results/perf-gate.json` (CI artifact of `e2e:web`, written pass or fail) —
+per-run LCP/FCP/CLS/font/JS/key art values, the summary, violations and the runner (CPU model,
+cores, OS, Node, Chromium, measurement time, GitLab job/pipeline ids). Used to judge run-to-run
+spread over the first GitLab runs; the gate is never re-run automatically (Architect, HP-035).
+
 CLS: shifts with a source inside `gate.excludeFromCls` (the preview band) are reported as
 `clsExcluded` and not judged until production builds exist (ADR-0010 §3.1). CLS is the sum of all
 non-input shifts (conservative compared with the session-window definition).

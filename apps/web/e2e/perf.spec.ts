@@ -4,11 +4,22 @@
  * FONT-LOADING A1/A2 font request rules at 390 and 1440. Runs in its own Playwright project
  * (`pnpm test:perf`) after the functional e2e, alone, so CPU contention does not skew timings.
  */
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { judge, judgeFonts, loadBudget, summarize } from "../perf/budget.ts";
+import { gateReport, runnerInfo } from "../perf/report.ts";
 import { measureOnce } from "../perf/measure.ts";
 
 const config = loadBudget();
+/** CI artifact (apps/web/test-results/ is kept by e2e:web): per-run values + runner, pass or fail. */
+const REPORT = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "test-results",
+  "perf-gate.json",
+);
 
 test.describe.configure({ mode: "serial" });
 
@@ -21,12 +32,15 @@ test(`gate: ${config.gate.network.name} · ${config.gate.viewport.width} · DPR 
   for (let i = 0; i < config.gate.runs; i++)
     runs.push(await measureOnce(browser, baseURL!, config.gate));
   const summary = summarize(runs);
-  await info.attach("perf-gate.json", {
-    body: JSON.stringify({ summary, budget: config.budget, runs }, null, 2),
-    contentType: "application/json",
-  });
-  console.log(`[perf] ${JSON.stringify(summary)}`);
-  expect(judge(summary, config.budget), JSON.stringify(summary)).toEqual([]);
+  const violations = judge(summary, config.budget);
+  const report = gateReport(runnerInfo(browser.version()), config, summary, runs, violations);
+  const body = JSON.stringify(report, null, 2);
+  mkdirSync(dirname(REPORT), { recursive: true });
+  writeFileSync(REPORT, `${body}\n`);
+  await info.attach("perf-gate.json", { body, contentType: "application/json" });
+  console.log(`[perf] ${JSON.stringify({ ...summary, runner: report.runner })}`);
+  // No automatic re-run (Architect, HP-035 review): one gate run decides.
+  expect(violations, JSON.stringify(summary)).toEqual([]);
   for (const r of runs) expect(judgeFonts(r.fonts, config.fonts)).toEqual([]);
 });
 

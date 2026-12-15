@@ -14,6 +14,7 @@ import {
 } from "../perf/budget.ts";
 import { matrix } from "../perf/cli.ts";
 import { kbpsToBytes } from "../perf/measure.ts";
+import { gateReport, runnerInfo } from "../perf/report.ts";
 import { checkAssetSizes, checkFirstScreenHead } from "../perf/static-checks.ts";
 
 const config = loadBudget();
@@ -167,4 +168,19 @@ test("checkFirstScreenHead: two media-specific AVIF preloads + /fonts/ crossorig
     checkFirstScreenHead(head(IMG("(a)") + IMG("(b)")))[0]!.message,
     /expected 1-2 font preloads/,
   );
+});
+
+test("gate report: per-run values in run order, runner CPU/cores/time, violations kept", () => {
+  const runs = [run({ lcpMs: 2400.04 }), run({ lcpMs: 2600 }), run({ lcpMs: 2300 })];
+  const summary = summarize(runs);
+  const runner = runnerInfo("140.0.0.0", { CI_JOB_ID: "7" }, new Date("2026-12-15T00:00:00Z"));
+  assert.equal(runner.measuredAt, "2026-12-15T00:00:00.000Z");
+  assert.ok(runner.cpuCores >= 1 && runner.cpuModel.length > 0);
+  assert.equal(runner.ci.job, "7");
+  const r = gateReport(runner, config, summary, runs, judge(summary, config.budget));
+  assert.deepEqual(r.perRun.lcpMs, [2400, 2600, 2300]);
+  assert.equal(r.perRun.fontKiB.length, 3);
+  assert.equal(r.summary.lcpMs, 2400.04);
+  assert.deepEqual(r.violations, []);
+  assert.equal(r.condition.runs, 5);
 });
