@@ -1,6 +1,6 @@
 # ADR-0013 CI/CD: gitlab.com 파이프라인 + Cloudflare 배포(wrangler)
 
-- 상태: **Accepted** — §1 결정 1~5(Owner 결정 D-021·D-021a·D-021b·D-021c) / **Proposed** — §1 결정 6, §3 파이프라인 구성, §4 SAST 선택, §5 환경·배포 가드 매핑, §6 자격 증명 배치, §7 저장소 보호 설정, §8 compute 예산·완화, §9 롤백, §10 컨테이너 배포(Phase 2)
+- 상태: **Superseded by [ADR-0014](0014-cicd-github-actions-cloudflare.md)** (Owner 결정 D-036, 2026-12-15 — GitLab 이전 취소). 원칙(게이트 구성, G1~G5, 토큰 분리, 수동 운영 배포, 롤백, CI에서 LLM 미실행)은 ADR-0014가 승계. 아래 본문은 기록용
 - 일자: 2026-12-13
 - 결정자: Owner (Architect 초안, PM 리뷰)
 - 관련 Duet: D-021, D-021a, D-021b, D-021c, D-021d, D-003(Cloudflare 계정·도메인 — 미결, 배포 **활성화**만 차단)
@@ -315,3 +315,4 @@ MR ≈ 6×1×1.5 + 10×13×1.5 + 2×5×1.5 + 2×18.5×1.5 ≈ 275분, main ≈ 1
 |---|---|
 | 2026-12-13 | 신규(Architect, D-021·D-021a·D-021b·D-021c). GitHub 시기 CI(`ci.yml`·`codeql.yml`·`deploy.yml`, RUN-03 C3-1~C3-14)를 GitLab으로 이식하는 기준 |
 | 2026-12-13 | 확인 필요 재조사(Architect): GitLab 문서 원본으로 Free 등급 6건 확정(compute 400분·네임스페이스 합산, Pipelines must succeed, Prevent outdated deployment jobs, Masked and hidden, 프로젝트 변수 환경 범위 Free, Dependency Scanning·Secret push protection Ultimate). §9 롤백 제약(100개 버전·바인딩·version skew), §10 사전 빌드 이미지 레지스트리 참조 지원(digest 미확인). 확인 필요 16 → 8. 상태 변경 없음 |
+| 2026-12-15 | **Superseded by ADR-0014**(D-036 GitLab 이전 취소) |

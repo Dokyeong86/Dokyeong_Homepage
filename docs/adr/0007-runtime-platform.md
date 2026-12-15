@@ -109,9 +109,9 @@ Cloudflare Workers 정적 자산 `_headers` 한도: 규칙 100개, 한 줄 2,000
 | G2 | 배포 직전 **모드와 무관한** 산출물 검사: `out/`에 `data-preview-band`·`{{TBD`·색인 대상 경로의 `noindex` 0건, `robots.txt`에 `Disallow: /` 없음. 하나라도 있으면 배포 중단 |
 | G3 | preview 빌드의 `_headers` `/*`에 `X-Robots-Tag: noindex, nofollow`(심층 방어) |
 | G4 | preview 배포를 만들 경우 Cloudflare Access 뒤에만 둔다(§2.4, SEC-12) |
-| G5 | CI의 preview 빌드(GitHub 시기 `ci.yml` build env → GitLab `build:web:preview`)는 실콘텐츠 반영(HP-103b)에서 검사 경로에서 제거한다. CI가 production 빌드로 통과하기 전에는 웹 배포를 활성화하지 않는다 |
+| G5 | CI의 preview 빌드(GitHub Actions `ci.yml`의 `web-build-preview` job — D-036, ADR-0014)는 실콘텐츠 반영(HP-103b)에서 검사 경로에서 제거한다. CI가 production 빌드로 통과하기 전에는 웹 배포를 활성화하지 않는다 |
 
-GitLab CI job 매핑(2026-12-13): [ADR-0013](0013-cicd-gitlab-cloudflare.md) §5.2.
+CI job 매핑: [ADR-0014](0014-cicd-github-actions-cloudflare.md)·[HP-036 제약](../architecture/briefs/HP-036-constraints.md) §3·§5·§6(2026-12-15, D-036). 이전 GitLab판 매핑(ADR-0013 §5.2)은 대체된 기록.
 
 ### 3.3 Phase 2 이후
 로그인 후 화면의 BFF 실행 방식은 ADR-0006 §5(B1 OpenNext vs B2 Gateway BFF)에서 PoC로 결정한다.
@@ -160,3 +160,4 @@ GitLab CI job 매핑(2026-12-13): [ADR-0013](0013-cicd-gitlab-cloudflare.md) §5
 | 2026-12-13 | REVIEW-HP-103a 반영(Architect): §3.1 콘텐츠 형식 YAML(MDX는 개정으로만), §3.2 단일 `/*` 합집합 → 경로별 규칙 R1~R7(기본 거부 R2·R3는 HP-005 웹 배포 전 필수), §3.4 빌드 모드 가드 신설, §5 `_headers` 실환경 확인 항목. 상태 변경 없음(§3.2·§3.4 Proposed — Owner 승인 필요) |
 | 2026-12-13 | AP-004 반영(Architect): §5 Containers egress·사설 DB 연결 조사 결과(미확인) 기록, D-024·PoC P1 연결. 상태 변경 없음 |
 | 2026-12-13 | **개정(Architect, Owner 결정 D-024 R3)**: 제목·§1 도식·계층 표(Rust 서비스 = Workers/DO TS 껍데기 + Rust Wasm 1순위, Containers 2순위, 데이터 접근 = Hyperdrive), §2.2 vault 배포 단위, §4 이전 대응표(서비스 실행·DB·키). §2.1 Containers 제약은 2순위 실행 형태에 계속 적용 |
+| 2026-12-15 | D-036 반영(Architect): §3.4 G5·CI job 매핑을 GitHub Actions(ADR-0014)로. 상태 변경 없음 |
