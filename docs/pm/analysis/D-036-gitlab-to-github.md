@@ -64,16 +64,20 @@
 
 **Owner 결정: 선택지 (1) — GitLab 이전 취소, GitHub 유지.** 저장소 설정은 에이전트가 바꾸지 않는다(Owner가 직접). 아래는 필요한 조치만 정리한 것이다. 화면 이름·무료 범위는 GitHub 개편에 따라 다를 수 있다(확인 필요).
 
-### 6.1 저장소 공개 범위 (결정 필요)
+### 6.1 저장소 공개 범위 (결정 필요 — D-037)
 
-| 항목 | 공개(public) 유지 | 비공개(private) 전환 |
-|---|---|---|
-| 노출 | 소스·ADR·보안 기준(BASELINE)·DUET 결정 기록 전부 공개 | Owner만 |
-| GitHub Actions | 표준 runner 무료로 알려짐 | 계정 플랜별 월 분 한도(GitHub Free 개인 = 월 2,000분으로 알려짐 — 확인 필요). 기존 추정 약 410분/월 + 이번 추가분이면 한도 안으로 추정 |
-| 보안 기능 | secret scanning·push protection 무료로 알려짐 | 일부는 유료(GitHub Advanced Security) — 확인 필요 |
-| PM 권고 | — | **비공개 전환**: 보안 우선 원칙(위협 모델·보안 통제 문서가 공개될 이유 없음). 포트폴리오는 사이트로 공개되므로 소스 공개 불필요 |
+> **정정(2026-12-15)**: 처음 PM 권고("비공개 전환")는 철회한다. Architect 확인(GitHub 공식 문서, `docs/architecture/briefs/HP-036-constraints.md` §0·§9, ADR-0014 §3): **비공개 + GitHub Free는 보호 브랜치·rulesets와 Environment(시크릿·브랜치 정책)를 쓸 수 없고, Environment Required reviewers는 비공개면 Enterprise에서만 가능.** 비공개 + Free로 바꾸면 `main` 보호(D-020-1)와 운영 토큰 격리가 모두 사라진다 → 채택 불가(BASELINE v0.5 SEC-04).
 
-설정 위치: Settings → General → Danger Zone → Change repository visibility.
+| 선택지 | 내용 | 비용 | 통제 |
+|---|---|---|---|
+| **(P) 공개 유지 + 공개 내용 점검** — Architect 권고, PM 동의 | 지금 상태 유지 | 0 | `main` ruleset, Environment `production` Required reviewers(사람 승인), push protection, CodeQL 무료 — 강제력 가장 강함 |
+| (Q) 비공개 + GitHub Pro | 유료 플랜 | 월 구독(금액 확인 필요) | ruleset·Environment 시크릿 가능, Required reviewers는 불가 → actor 검사, gitleaks, Semgrep CE로 대체 통제 |
+| ~~비공개 + Free~~ | — | — | **불가** — 보호·격리 상실 |
+
+**공개 유지 시 점검 결과(2026-12-15, PO)**
+- 저장소 파일: 시크릿 0, Owner 이메일 0(병합마다 검사). 테스트의 이메일은 합성값(`ada@corp.io` 등).
+- **커밋 작성자 정보: Owner 개인 Gmail 주소가 20개 커밋의 작성자 이메일로 공개 이력에 있다.** 이력 재작성은 권하지 않음(모든 브랜치·SHA 변경). 앞으로를 위해 Owner 조치: GitHub Settings → Emails → "Keep my email addresses private" + "Block command line pushes that expose my email", 로컬 git `user.email`을 GitHub noreply 주소로.
+- 설계·보안 문서(ADR·BASELINE·DUET)는 공개된다 — 통제는 문서 은닉이 아니라 ruleset·Environment·시크릿 비보관으로 강제(Architect 근거).
 
 ### 6.2 `main` 보호 (D-020-1, 즉시)
 
@@ -100,7 +104,7 @@ Settings → Rules → Rulesets → New branch ruleset:
 | 같은 화면 → Actions permissions | 허용 액션 제한 + 전체 커밋 SHA 고정 요구(제공되는 경우 — 확인 필요) |
 | Settings → Environments → `production` | Required reviewers = Owner, Deployment branches = `main`만, 시크릿 `CF_API_TOKEN_PRODUCTION`(D-003 이후) |
 | Settings → Environments → `preview` | 시크릿 `CF_API_TOKEN_PREVIEW`(D-003 이후) — 분기 규칙은 HP-036 설계 따름 |
-| Settings → Code security | Dependabot alerts·security updates 켬, secret scanning + push protection 켬(제공 범위 확인 필요) |
+| Settings → Code security | Dependabot alerts·security updates 켬, secret scanning + push protection 켬, CodeQL default setup(공개 저장소 무료) |
 
 ### 6.4 그 밖
 - 병합 끝난 `dev/*` 브랜치 정리는 Owner 머지 후 선택.
