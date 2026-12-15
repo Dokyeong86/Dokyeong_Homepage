@@ -9,13 +9,15 @@
 #   CHECK_BASE=origin/feature bash scripts/check-local.sh
 #
 # Areas (C-4 paths): ts, rust, pgdiff (PostgreSQL 17 differential test — PGDIFF_DATABASE_URL, or a
-# throw-away Docker container), npm, web (preview build + e2e), secrets (always in auto mode).
+# throw-away Docker container), npm, web (preview build + e2e), workers (ontology-wasm → wasm-bindgen
+# → Worker typecheck + tests; needs the wasm-bindgen CLI pinned in Cargo.lock, $WASM_BINDGEN or PATH),
+# secrets (always in auto mode).
 # Not run locally: the GitLab SAST template (semgrep-sast/sast:gate) and deploy jobs.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-ALL_AREAS=(secrets ts rust pgdiff npm web)
+ALL_AREAS=(secrets ts rust pgdiff npm web workers)
 
 matches_any() {
   local f="$1"
@@ -36,6 +38,9 @@ WEB_PATHS=('apps/web/*' 'packages/*' 'scripts/ci/*' package.json pnpm-lock.yaml 
 RUST_PATHS=('crates/*' 'services/*' Cargo.toml Cargo.lock rust-toolchain.toml rustfmt.toml clippy.toml
   deny.toml scripts/check-domain-deps.sh .gitlab-ci.yml)
 PGDIFF_PATHS=('crates/ontology-core/*' 'crates/ontology-pgdiff/*' 'crates/domain-core/*' Cargo.lock .gitlab-ci.yml)
+WORKERS_PATHS=('workers/*' 'crates/ontology-core/*' 'crates/ontology-wasm/*' 'crates/domain-core/*'
+  'scripts/wasm/*' Cargo.toml Cargo.lock rust-toolchain.toml pnpm-lock.yaml package.json pnpm-workspace.yaml
+  tsconfig.base.json 'packages/*' .gitlab-ci.yml)
 NPM_PATHS=(package.json 'apps/*/package.json' 'packages/*/package.json' 'tools/*package.json'
   pnpm-lock.yaml pnpm-workspace.yaml .npmrc scripts/ci/check-npm-licenses.ts .gitlab-ci.yml)
 
@@ -48,7 +53,7 @@ detect_areas() {
   fi
   files="$( (git diff --name-only "$mb"...HEAD; git diff --name-only; git diff --name-only --cached;
     git ls-files --others --exclude-standard) | sort -u)"
-  local ts=0 web=0 rust=0 npm=0 pgdiff=0
+  local ts=0 web=0 rust=0 npm=0 pgdiff=0 workers=0
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     matches_any "$f" "${TS_PATHS[@]}" && ts=1
@@ -56,6 +61,7 @@ detect_areas() {
     matches_any "$f" "${RUST_PATHS[@]}" && rust=1
     matches_any "$f" "${NPM_PATHS[@]}" && npm=1
     matches_any "$f" "${PGDIFF_PATHS[@]}" && pgdiff=1
+    matches_any "$f" "${WORKERS_PATHS[@]}" && workers=1
   done <<<"$files"
   echo secrets
   [ "$ts" = 1 ] && echo ts
@@ -63,6 +69,7 @@ detect_areas() {
   [ "$pgdiff" = 1 ] && echo pgdiff
   [ "$npm" = 1 ] && echo npm
   [ "$web" = 1 ] && echo web
+  [ "$workers" = 1 ] && echo workers
   return 0
 }
 
@@ -144,6 +151,12 @@ check_web() {
   run pnpm --filter @dokyeong/ui test:e2e
 }
 
+# CI: wasm:ontology + workers (DEV-POC-LOCAL-02 L0-7).
+check_workers() {
+  run bash scripts/wasm/build-ontology.sh
+  run pnpm workers:check
+}
+
 areas=()
 if [ "${1:-}" = "--list" ]; then
   detect_areas
@@ -159,7 +172,7 @@ fi
 echo "check-local: areas = ${areas[*]}"
 for area in "${areas[@]}"; do
   case "$area" in
-    secrets | ts | rust | pgdiff | npm | web) ;;
+    secrets | ts | rust | pgdiff | npm | web | workers) ;;
     *)
       echo "check-local: unknown area '$area' (use: ${ALL_AREAS[*]} | all)" >&2
       exit 2

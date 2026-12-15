@@ -501,6 +501,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ontology-wasm"
+version = "0.0.0"
+dependencies = [
+ "ontology-core",
+ "proptest",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "parking_lot"
 version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"

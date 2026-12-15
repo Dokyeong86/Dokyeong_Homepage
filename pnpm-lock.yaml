@@ -136,6 +136,18 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
+  workers/ontology:
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.7
+        version: 22.20.7
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      wrangler:
+        specifier: 4.172.1
+        version: 4.172.1(@types/node@22.20.7)
+
 packages:
 
   '@axe-core/playwright@4.14.1':
