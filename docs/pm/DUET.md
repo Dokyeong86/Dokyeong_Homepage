@@ -112,6 +112,7 @@
 | D-030 | 관리형 PostgreSQL 허용 범위 — 근거 AP-007 §6 — ✅ **2026-12-13 Owner 결정 → Resolved** | D-006 후속 | Hyperdrive 연동 관리형 PostgreSQL 후보는 하부가 GCP(PlanetScale 서울) 또는 AWS(Supabase 서울). D-026·D-028을 "우리 AWS/GCP 계정을 직접 운영하지 않음"으로 해석해 **관리형 SaaS는 허용**할지. Architect 권고: 허용. 답변 예: "허용" / "국내 CSP만" |
 | D-031 | D-006 후속 — PostgreSQL 제공자 — 근거 AP-007 §2 — ✅ **2026-12-13 Owner 결정 → Resolved** | Phase 2 착수 전 | **Architect 권고**: PlanetScale Postgres 서울(Cloudflare 계정에서 생성·청구), 클러스터 2개(main·vault), 약 US$10/월 + 사용량. PoC D1 게이트(서울 beta·저장 암호화·verify-full·PITR·pgvector) 실패 시 Supabase 서울. 답변 예: "PlanetScale PoC" / "Supabase로" |
 | D-034 | **Dev 실행 위치 — 클라우드 세션 운영 확정 여부**(D-023 개정) — 장단점: [`analysis/D-034-dev-cloud.md`](analysis/D-034-dev-cloud.md) | Cloudflare 실환경 PoC(HP-029) 착수 전 | **PM·PO 권고: 하이브리드 — Architect 동의**(D-034-architect-opinion: CI PoC 조건 C1~C5) — 코드·테스트·로컬 PoC는 클라우드 Dev 세션(현행), Cloudflare 실환경 배포는 GitLab CI 경유(토큰은 CI 변수에만, 클라우드 세션에 두지 않음 — ADR-0005 §4.1), Owner PC는 Dev Container·데스크톱(L1) 확인만. 답변 예: "하이브리드" / "Dev 클라우드 전용" / "PC 복귀" |
+| D-036 | **"GitLab 이야기는 모두 GitHub으로"(Owner 2026-12-15) — 뜻 확정과 GitLab 이전 결정(D-021 계열) 처리** — 영향: [`analysis/D-036-gitlab-to-github.md`](analysis/D-036-gitlab-to-github.md) | 즉시(CI·배포 작업 방향) | 선택: (1) GitLab 이전 취소, GitHub + GitHub Actions 유지 → ADR-0001·0005·0013 개정, `.gitlab-ci.yml` → `.github/workflows` 재이식, D-020-4·D-021d 불필요, D-020-1 즉시 필수 / (2) 이전 유지, 점검 요청만 GitHub 기준. 함께 확인: **저장소가 현재 public**(공개 유지 여부), Renovate vs Dependabot. 답변 예: "(1), 비공개 전환" / "(2)" |
 
 ### Queued 추가 (2026-12-13, PM — Run #3 검수)
 | ID | 주제 | 필요 시점 | PM 권고 |
