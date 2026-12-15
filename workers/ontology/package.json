@@ -1,0 +1,19 @@
+{
+  "name": "@dokyeong/worker-ontology",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ontology Worker (TS shell + ontology-wasm), DEV-POC-LOCAL-02 PoC. Not deployed.",
+  "scripts": {
+    "build:wasm": "bash ../../scripts/wasm/build-ontology.sh",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "node --test --test-force-exit \"test/**/*.test.ts\"",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "6.0.3",
+    "wrangler": "4.172.1"
+  }
+}

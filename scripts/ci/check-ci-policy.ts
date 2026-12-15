@@ -22,6 +22,9 @@
  * 13. `audit:weekly` runs cargo-deny advisories and the auxiliary cargo-audit (HP-015): installed
  *     only as `cargo install --locked "cargo-audit@${CARGO_AUDIT_VERSION}"` with an exact
  *     CARGO_AUDIT_VERSION (REVIEW-HP-034 m2), no downloaded binary, audit via cargo-audit.sh.
+ * 14. `wasm:ontology` and `workers` (DEV-POC-LOCAL-02 L0-7, decision A) have identical rules whose
+ *     `changes` cover the Worker and Wasm inputs; `workers` needs `wasm:ontology` with artifacts
+ *     (not optional); `wasm:ontology` checks the CLI version and keeps `generated/` as an artifact.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -84,7 +87,26 @@ export const REQUIRED_JOBS: Readonly<Record<string, JobSpec>> = {
     tags: [SAAS_TAG],
   },
   "audit:weekly": { stage: "check", timeout: "10m", interruptible: true, tags: [SAAS_TAG] },
+  "wasm:ontology": { stage: "check", timeout: "15m", interruptible: true, tags: [SAAS_TAG] },
+  workers: { stage: "check", timeout: "10m", interruptible: true, tags: [SAAS_TAG] },
 };
+
+/** Rule 14: inputs that must trigger both wasm:ontology and workers. */
+export const WORKERS_REQUIRED_CHANGES = [
+  "workers/**/*",
+  "crates/ontology-core/**/*",
+  "crates/ontology-wasm/**/*",
+  "crates/domain-core/**/*",
+  "Cargo.lock",
+  "rust-toolchain.toml",
+  "pnpm-lock.yaml",
+  "package.json",
+  "pnpm-workspace.yaml",
+  "tsconfig.base.json",
+  "packages/**/*",
+  ".gitlab-ci.yml",
+];
+export const WASM_BUILD_LINE = "bash scripts/wasm/build-ontology.sh";
 
 /** C-7: needs of the production deploy (job → [optional, artifacts]). */
 export const PRODUCTION_NEEDS: Readonly<Record<string, [boolean, boolean]>> = {
@@ -417,6 +439,33 @@ export function checkCiPolicy(text: string): string[] {
     const run = lines.indexOf(CARGO_AUDIT_RUN_LINE);
     if (run < 0 || run < install)
       v.push(`audit:weekly: must run \`${CARGO_AUDIT_RUN_LINE}\` after installing cargo-audit`);
+  }
+
+  // --- 14. wasm:ontology → workers: same rules, required artifact (no skipped Worker tests)
+  const wasmJob = jobMap.get("wasm:ontology");
+  const workersJob = jobMap.get("workers");
+  if (wasmJob && workersJob) {
+    if (JSON.stringify(wasmJob.rules) !== JSON.stringify(workersJob.rules))
+      v.push("wasm:ontology and workers must have identical rules (L0-7)");
+    const changes = new Set(
+      (Array.isArray(wasmJob.rules) ? wasmJob.rules : [])
+        .flatMap((r) => (isObj(r) && Array.isArray(r.changes) ? r.changes : []))
+        .map(String),
+    );
+    for (const path of WORKERS_REQUIRED_CHANGES)
+      if (!changes.has(path)) v.push(`wasm:ontology/workers: rules.changes must include ${path}`);
+    const needs = Array.isArray(workersJob.needs) ? workersJob.needs : [];
+    const need = needs.find((n) => isObj(n) && n.job === "wasm:ontology");
+    if (!isObj(need) || need.artifacts !== true || need.optional === true)
+      v.push("workers: must need wasm:ontology with artifacts: true and not optional");
+    if (!scriptLines(wasmJob).includes(WASM_BUILD_LINE))
+      v.push(`wasm:ontology: must run \`${WASM_BUILD_LINE}\` (CLI version check + build)`);
+    const paths =
+      isObj(wasmJob.artifacts) && Array.isArray(wasmJob.artifacts.paths)
+        ? wasmJob.artifacts.paths
+        : [];
+    if (!paths.includes("workers/ontology/generated/"))
+      v.push("wasm:ontology: artifacts.paths must include workers/ontology/generated/");
   }
 
   // --- 7. preview build markers

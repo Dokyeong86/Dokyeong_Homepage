@@ -11,7 +11,9 @@ import {
   MR_SAME_IF,
   ROLLBACK_ID_CHECK_LINE,
   SAAS_TAG,
+  WASM_BUILD_LINE,
   WEB_DEPS_LINE,
+  WORKERS_REQUIRED_CHANGES,
   checkCiPolicy,
   parseCi,
 } from "../check-ci-policy.ts";
@@ -438,5 +440,63 @@ test("rust:pgdiff is required, on the SaaS runner, with a digest-pinned PG servi
     (config.rust.script as string[]).includes(
       "cargo test --workspace --locked --exclude ontology-pgdiff",
     ),
+  );
+});
+
+test("rule 14: wasm:ontology and workers share rules; workers needs the Wasm artifact", () => {
+  const config = parseCi(REAL) as Obj;
+  assert.deepEqual(config["wasm:ontology"].rules, config.workers.rules);
+  assert.ok((config["wasm:ontology"].script as unknown[]).flat(9).includes(WASM_BUILD_LINE));
+  for (const p of WORKERS_REQUIRED_CHANGES)
+    assert.ok(config.workers.rules[1].changes.includes(p), p);
+
+  has(
+    violations((c) => {
+      c.workers.rules = [c.workers.rules[0]];
+    }),
+    /identical rules/,
+  );
+  has(
+    violations((c) => {
+      for (const job of ["wasm:ontology", "workers"])
+        c[job].rules = (c[job].rules as Obj[]).map((r) =>
+          r.changes
+            ? { ...r, changes: (r.changes as string[]).filter((x) => x !== "workers/**/*") }
+            : r,
+        );
+    }),
+    /must include workers\/\*\*\/\*/,
+  );
+  has(
+    violations((c) => {
+      c.workers.needs = [{ job: "wasm:ontology", artifacts: true, optional: true }];
+    }),
+    /not optional/,
+  );
+  has(
+    violations((c) => {
+      c.workers.needs = [];
+    }),
+    /must need wasm:ontology/,
+  );
+  has(
+    violations((c) => {
+      c["wasm:ontology"].script = (c["wasm:ontology"].script as unknown[])
+        .flat(9)
+        .filter((l) => l !== WASM_BUILD_LINE);
+    }),
+    /CLI version check \+ build/,
+  );
+  has(
+    violations((c) => {
+      c["wasm:ontology"].artifacts = { paths: [] };
+    }),
+    /artifacts\.paths/,
+  );
+  has(
+    violations((c) => {
+      delete c.workers;
+    }),
+    /workers/,
   );
 });

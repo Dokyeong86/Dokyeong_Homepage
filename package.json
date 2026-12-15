@@ -10,8 +10,10 @@
   "scripts": {
     "build": "pnpm -r --workspace-concurrency=1 run build",
     "lint": "pnpm -r run lint && eslint scripts",
-    "typecheck": "pnpm -r run typecheck && tsc -p scripts/tsconfig.json",
-    "test": "pnpm -r run test && node --test \"scripts/ci/test/*.test.ts\"",
+    "typecheck": "pnpm -r --filter \"!./workers/**\" run typecheck && tsc -p scripts/tsconfig.json",
+    "test": "pnpm -r --filter \"!./workers/**\" run test && node --test \"scripts/ci/test/*.test.ts\"",
+    "workers:build": "pnpm -r --filter \"./workers/**\" run build:wasm",
+    "workers:check": "pnpm -r --filter \"./workers/**\" run typecheck && pnpm -r --filter \"./workers/**\" run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:e2e": "pnpm --filter @dokyeong/web test:e2e",

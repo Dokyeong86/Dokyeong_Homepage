@@ -24,6 +24,9 @@ serde = { version = "1.0.230", features = ["derive"] }
 thiserror = { version = "2.0.21", default-features = false }
 uuid = { version = "1.29.3", default-features = false, features = ["std"] }
 tower = { version = "0.5.3", default-features = false, features = ["util"] }
+# R3 Wasm boundary (crates/*-wasm only, ADR-0011 §2.1, DEV-POC-LOCAL-02 L0-1). Exact version: the
+# wasm-bindgen CLI must match it (scripts/wasm/check-cli.sh).
+wasm-bindgen = { version = "=0.2.130", default-features = false, features = ["std"] }
 
 # Test-only crates (dev-dependencies). serde_json: ADR-0011 §4.2 (dev use in domain crates per
 # AP-003 §1). proptest: AP-003 §1/§8 property tests — default features off (no fork/timeout/
@@ -53,3 +56,9 @@ codegen-units = 1
 strip = "symbols"
 # panic stays "unwind" (default): a panic in one request is isolated to its connection task
 # instead of aborting the whole service (REVIEW-RUN03 m1). Changing it requires an ADR-0011 revision.
+
+# R3 Wasm crates (scripts/wasm/build-*.sh). Like release, but keeps the `target_features` custom
+# section that wasm-bindgen reads (`strip = "symbols"` removes it); debug info is still stripped.
+[profile.wasm-release]
+inherits = "release"
+strip = "debuginfo"

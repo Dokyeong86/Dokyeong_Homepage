@@ -2,6 +2,8 @@ packages:
   - apps/*
   - packages/*
   - tools/*
+  # Cloudflare Worker shells around *-wasm crates (ADR-0011 §2.1, DEV-POC-LOCAL-02 L0-8).
+  - workers/*
 
 # --- Supply-chain hardening (SEC-02) ---
 # pnpm 10 blocks dependency lifecycle scripts by default. We keep the allowlist

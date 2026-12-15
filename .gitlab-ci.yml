@@ -97,6 +97,23 @@ variables:
     - crates/domain-core/**/*
     - Cargo.lock
     - .gitlab-ci.yml
+  # Ontology Worker + its Wasm (DEV-POC-LOCAL-02 L0-7, decision A): wasm:ontology and workers
+  # share these rules, so `workers` never runs without its generated Wasm (no skipped tests).
+  workers: &workers_paths
+    - workers/**/*
+    - crates/ontology-core/**/*
+    - crates/ontology-wasm/**/*
+    - crates/domain-core/**/*
+    - scripts/wasm/**/*
+    - Cargo.toml
+    - Cargo.lock
+    - rust-toolchain.toml
+    - pnpm-lock.yaml
+    - package.json
+    - pnpm-workspace.yaml
+    - tsconfig.base.json
+    - packages/**/*
+    - .gitlab-ci.yml
   npm: &npm_paths
     - package.json
     - apps/*/package.json
@@ -152,6 +169,11 @@ variables:
       prefix: cargo
     paths: [.cargo-home/registry/, .cargo-home/git/]
     policy: pull
+  # wasm-bindgen CLI (L0-7): reused only after scripts/wasm/check-cli.sh confirms its version.
+  wasm_bindgen_cli: &wasm_bindgen_cli_cache
+    key: wasm-bindgen-cli-0.2.130
+    paths: [.cargo-home/bin/wasm-bindgen]
+    policy: pull-push
   playwright_rw: &playwright_cache_rw
     key:
       files: [pnpm-lock.yaml]
@@ -261,6 +283,61 @@ rust:
     - cargo test --workspace --locked --exclude ontology-pgdiff
     - cargo build -p ontology-core --target wasm32-unknown-unknown --locked
     - ./scripts/check-domain-deps.sh
+
+# DEV-POC-LOCAL-02 L0 (ADR-0011 §2.1 R3): ontology-wasm → wasm-bindgen --target web →
+# workers/ontology/generated/ (git-ignored) as an artifact for the `workers` job.
+wasm:ontology:
+  stage: check
+  image: *RUST
+  tags: [saas-linux-small-amd64]
+  timeout: 15m
+  interruptible: true
+  needs: []
+  rules:
+    - if: *WEB
+    - if: *MR
+      changes: *workers_paths
+    - if: *MAIN
+      changes: *workers_paths
+  cache:
+    - *cargo_cache_ro
+    - *wasm_bindgen_cli_cache
+  variables:
+    WASM_BINDGEN_VERSION: "0.2.130"
+    WASM_BINDGEN: $CI_PROJECT_DIR/.cargo-home/bin/wasm-bindgen
+  script:
+    - rustup target add wasm32-unknown-unknown
+    # Cached CLI only if it is exactly the pinned version; otherwise build it (L0-3).
+    - '"$WASM_BINDGEN" --version 2>/dev/null | grep -qx "wasm-bindgen $WASM_BINDGEN_VERSION" || cargo install --locked --version "$WASM_BINDGEN_VERSION" --root "$CARGO_HOME" wasm-bindgen-cli'
+    - bash scripts/wasm/build-ontology.sh
+  artifacts:
+    paths: [workers/ontology/generated/]
+    expire_in: 1 day
+
+# Worker shells: typecheck + node:test with wrangler's local runtime (L0-6). Same rules as
+# wasm:ontology; the generated Wasm comes from its artifact (never optional).
+workers:
+  stage: check
+  image: *NODE
+  tags: [saas-linux-small-amd64]
+  timeout: 10m
+  interruptible: true
+  needs:
+    - job: wasm:ontology
+      artifacts: true
+  rules:
+    - if: *WEB
+    - if: *MR
+      changes: *workers_paths
+    - if: *MAIN
+      changes: *workers_paths
+  cache: *pnpm_cache_ro
+  script:
+    # workerd (wrangler's local runtime) refuses to start without system CA certificates, which
+    # the slim Node image does not ship.
+    - *apt_curl
+    - *pnpm_install
+    - pnpm workers:check
 
 # HP-033 ③: ontology-core fold vs the PostgreSQL register projection (AP-003 appendix A §6,
 # decision (a)). Separate job so only ontology changes pay for the service container (D-022).
