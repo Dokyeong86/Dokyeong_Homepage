@@ -1,0 +1,25 @@
+[package]
+name = "ontology-wasm"
+description = "wasm-bindgen boundary of ontology-core for the TS Worker shells (ADR-0011 §2.1 R3). Strings in, JSON strings out; no I/O, clock or randomness."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+# cdylib: the .wasm for wasm-bindgen; rlib: native tests of the same functions.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# DEV-POC-LOCAL-02 L0-1: ontology-core + wasm-bindgen (exact) + serde_json only. No
+# serde-wasm-bindgen / js-sys / web-sys: the boundary is strings.
+ontology-core.workspace = true
+serde_json.workspace = true
+wasm-bindgen.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

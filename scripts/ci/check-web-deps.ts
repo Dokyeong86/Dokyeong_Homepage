@@ -20,7 +20,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isMain } from "./lib.ts";
 
-export type Category = "db-driver" | "orm" | "kms-sdk" | "oauth-token";
+export type Category = "db-driver" | "orm" | "kms-sdk" | "oauth-token" | "worker-package";
 
 export interface Rule {
   /** Exact package name, or `@scope/*` for a whole scope. */
@@ -79,6 +79,9 @@ export const FORBIDDEN: readonly Rule[] = [
     "@azure/keyvault-secrets",
     "node-vault",
   ]),
+  // DEV-POC-LOCAL-02 L0-8: Worker shells (DB/IdP access) are a separate boundary; apps/web must not
+  // depend on them.
+  ...rules("worker-package", "extension", ["@dokyeong/worker-*"]),
   ...rules("oauth-token", "extension", [
     "simple-oauth2",
     "openid-client",
@@ -103,7 +106,9 @@ export const FORBIDDEN: readonly Rule[] = [
 
 export function matchRule(name: string, rulesList: readonly Rule[] = FORBIDDEN): Rule | undefined {
   return rulesList.find((r) =>
-    r.pattern.endsWith("/*") ? name.startsWith(r.pattern.slice(0, -1)) : name === r.pattern,
+    r.pattern.endsWith("/*") || r.pattern.endsWith("-*")
+      ? name.startsWith(r.pattern.slice(0, -1))
+      : name === r.pattern,
   );
 }
 

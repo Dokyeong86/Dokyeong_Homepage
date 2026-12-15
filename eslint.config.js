@@ -12,6 +12,10 @@ export default tseslint.config(
       "**/.next/**",
       "**/next-env.d.ts",
       "target/**",
+      // wasm-bindgen output (scripts/wasm/build-*.sh, git-ignored).
+      "**/generated/**",
+      // wrangler dev/test scratch bundles (git-ignored).
+      "**/.wrangler/**",
     ],
   },
   js.configs.recommended,

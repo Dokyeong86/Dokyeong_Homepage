@@ -1,0 +1,7 @@
+# Ontology Worker PoC (DEV-POC-LOCAL-02 L0/L1). Local only (`wrangler dev`, tests via the wrangler
+# local API). No account_id, routes or secrets; never deployed from this file in the L stage.
+name = "dokyeong-worker-ontology-poc"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+# `.wasm` imports are compiled modules (wrangler default rule CompiledWasm) → initSync({ module }).

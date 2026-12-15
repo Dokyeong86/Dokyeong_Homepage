@@ -12,12 +12,13 @@ const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "..", "check-web-de
 test("ADR-0006 E2 examples are all rules of source adr", () => {
   for (const name of ["pg", "postgres", "@prisma/*", "drizzle-orm", "@aws-sdk/client-kms"])
     assert.equal(FORBIDDEN.find((r) => r.pattern === name)?.source, "adr", name);
-  // All four E2 categories are covered.
+  // All four E2 categories are covered, plus the Worker shells (DEV-POC-LOCAL-02 L0-8).
   assert.deepEqual([...new Set(FORBIDDEN.map((r) => r.category))].sort(), [
     "db-driver",
     "kms-sdk",
     "oauth-token",
     "orm",
+    "worker-package",
   ]);
 });
 
@@ -55,6 +56,15 @@ test("REVIEW-HP-034 m1: whole @supabase scope, better-auth and the Workers OAuth
   // Neighbours stay allowed.
   for (const ok of ["better-sqlite", "@cloudflare/workers-types", "supabase-like"])
     assert.equal(matchRule(ok), undefined, ok);
+});
+
+test("L0-8: apps/web must not depend on a Worker shell package (@dokyeong/worker-*)", () => {
+  assert.equal(matchRule("@dokyeong/worker-ontology")?.category, "worker-package");
+  assert.equal(matchRule("@dokyeong/worker-idp")?.category, "worker-package");
+  for (const ok of ["@dokyeong/design-tokens", "@dokyeong/ui", "@dokyeong/workers"])
+    assert.equal(matchRule(ok), undefined, ok);
+  const f = checkManifest({ dependencies: { "@dokyeong/worker-ontology": "workspace:*" } });
+  assert.equal(f[0]?.rule.category, "worker-package");
 });
 
 test("checkManifest: every dependency field is checked", () => {
