@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:transparent}canvas{display:block}</style></head><body>
+<script type="module">
+import * as THREE from 'three';
+import * as chars from './chars.js';
+const q = new URLSearchParams(location.search);
+const W = +(q.get('w') || 1024), H = +(q.get('h') || 1280), name = q.get('c') || 'otter', yaw = +(q.get('yaw') || -0.35);
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.setClearColor(0x000000, 0);
+document.body.appendChild(r.domElement);
+const s = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 100); cam.position.set(0, 1.5, 7.6); cam.lookAt(0, 1.32, 0);
+s.add(new THREE.HemisphereLight(0xA9BCFF, 0x3A2A20, 1.1));
+const key = new THREE.DirectionalLight(0xFFE2A0, 2.6); key.position.set(-3.5, 4.5, 4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6;
+Object.assign(key.shadow.camera, { left: -3, right: 3, top: 4, bottom: -1 }); s.add(key);
+const rim = new THREE.DirectionalLight(0x7088FF, 3.2); rim.position.set(3.5, 2.5, -4); s.add(rim);
+const fill = new THREE.DirectionalLight(0xFFFFFF, 0.5); fill.position.set(2, 1, 5); s.add(fill);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShadowMaterial({ opacity: 0.16 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; s.add(ground);
+const ch = chars[name](); ch.rotation.y = yaw; s.add(ch);
+r.render(s, cam);
+window.__done = true;
+</script></body></html>

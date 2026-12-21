@@ -1,0 +1,48 @@
+# Skill tree (SPEC-001 §5.3). There is no state field: a skill is UNLOCKED only when a published
+# quest references it (computed at build, AC-040).
+branches:
+  - id: strategy
+    label: Strategy
+    order: 1
+  - id: technology
+    label: Technology
+    order: 2
+  - id: business
+    label: Business
+    order: 3
+skills:
+  - id: product-strategy
+    branch: strategy
+    label: "{{TBD: 전략 스킬 1}}"
+    description: "{{TBD: 스킬 설명 120자 이내}}"
+    order: 1
+  - id: roadmap
+    branch: strategy
+    label: "{{TBD: 전략 스킬 2}}"
+    description: "{{TBD: 스킬 설명}}"
+    order: 2
+  - id: architecture-review
+    branch: technology
+    label: "{{TBD: 기술 스킬 1}}"
+    description: "{{TBD: 스킬 설명}}"
+    order: 1
+  - id: ai-domain
+    branch: technology
+    label: "{{TBD: 기술 스킬 2}}"
+    description: "{{TBD: 스킬 설명}}"
+    order: 2
+  - id: technical-sales
+    branch: business
+    label: "{{TBD: 비즈니스 스킬 1}}"
+    description: "{{TBD: 스킬 설명}}"
+    order: 1
+  - id: proposal-writing
+    branch: business
+    label: "{{TBD: 비즈니스 스킬 2}}"
+    description: "{{TBD: 스킬 설명}}"
+    order: 2
+  - id: customer-research
+    branch: strategy
+    label: "{{TBD: 전략 스킬 3 — 근거 대기 예시}}"
+    description: "{{TBD: draft 퀘스트만 참조 → LOCKED로 표시된다(AC-042)}}"
+    order: 3

@@ -1,0 +1,11 @@
+# Cloudflare gateway Worker (Phase 2 per AP-002; scaffold only in Phase 0).
+# No account_id, routes, or secrets are stored here. account_id comes from the
+# CLOUDFLARE_ACCOUNT_ID GitLab CI/CD variable (ADR-0013 §6), and runtime
+# secrets are set with `wrangler secret put` by the Owner.
+name = "dokyeong-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[observability]
+enabled = true

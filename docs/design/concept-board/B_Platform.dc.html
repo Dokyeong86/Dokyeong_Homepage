@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>B · Warm Editorial — platform memo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Pretendard Variable";src:url(/_blob/5d47f19f2df93cc0f8cdb16192ef32a9) format("woff2");font-weight:45 920;font-display:swap}
+body{margin:0;background:#F5F0E6}
+a{color:#8C2F1E}a:hover{color:#5E1D12}
+.serif{font-family:"Noto Serif KR",Georgia,serif}
+.cap{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#6F6558}
+</style>
+</helmet>
+<div style="background: #F5F0E6; color: #1E1A15; font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; min-height: 100%">
+<header style="padding: 20px 40px; border-bottom: 1px solid #D9D0C1; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px">
+<span class="serif" style="font-size: 22px; font-weight: 700">Dokyeong <span style="font-weight: 400; font-style: italic; color: #6F6558">· 오늘의 메모</span></span>
+<span class="cap">예시 데이터 · 데이터 위치: 클라우드(서울)</span>
+</header>
+<div style="display: flex; flex-wrap: wrap">
+<aside style="flex: 1 1 220px; max-width: 260px; padding: 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; border-right: 1px solid #D9D0C1">
+<span class="cap">연결된 소스</span>
+<sc-for list="{{sources}}" as="s" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span class="serif" style="font-size: 17px">{{s.name}}</span>
+<span style="font-size: 13px; color: #6F6558">{{s.meta}}</span>
+</div>
+</sc-for>
+<a href="#" style="font-size: 14px; text-underline-offset: 4px">새 소스 연결 →</a>
+</aside>
+<main style="flex: 999 1 640px; min-width: 0; padding: 56px 64px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 260px; column-gap: 48px; row-gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<span class="cap">12월 15일 월요일 · 질문</span>
+<h1 class="serif" style="margin: 0; font-size: 36px; line-height: 1.4; font-weight: 600">이번 주 고객 미팅 전에 확인할 것을 정리해줘.</h1>
+</div>
+<div></div>
+<div class="serif" style="display: flex; flex-direction: column; gap: 22px; font-size: 19px; line-height: 1.85">
+<p style="margin: 0">목요일 오전 10시에 [고객사 A]와의 데모 미팅이 잡혀 있습니다. 참석자는 세 명입니다.<sup style="color: #8C2F1E; font-size: 13px">1</sup></p>
+<p style="margin: 0">이 고객과 관련된 이슈 두 건, 내보내기 오류와 권한 요청이 아직 열려 있습니다.<sup style="color: #8C2F1E; font-size: 13px">2</sup> 미팅 전에 진행 상황을 한 줄로 정리해 두는 편이 좋겠습니다.</p>
+<p style="margin: 0">지난 미팅 메모에는 설치 환경 요건에 대한 질문이 답변 없이 남아 있습니다.<sup style="color: #8C2F1E; font-size: 13px">3</sup></p>
+<p style="margin: 0; color: #6F6558; font-style: italic">고객 측 참석자가 바뀔 수 있다는 이야기는 연결된 소스에서 찾지 못했습니다. 확인이 필요합니다.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 28px; border-left: 1px solid #D9D0C1; padding-left: 20px">
+<sc-for list="{{notes}}" as="n" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.6; color: #554D42">
+<span class="serif" style="font-size: 15px; color: #8C2F1E">{{n.no}}</span>
+<span style="color: #1E1A15">{{n.title}}</span>
+<span>{{n.src}}</span>
+</div>
+</sc-for>
+</div>
+<label style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #554D42; margin-top: 16px">다음 질문
+<input placeholder="무엇이든 물어보세요 — 답에는 출처가 함께 적힙니다" style="height: 48px; border: 0; border-bottom: 1px solid #8F8576; padding: 0 2px; font: inherit; font-size: 17px; background: transparent; color: #1E1A15">
+</label>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+sources: [
+{ name: 'Google Calendar', meta: '읽기 전용 · 09:12 동기화' },
+{ name: 'GitHub', meta: '읽기 전용 · 09:10 동기화' },
+{ name: 'Notion', meta: '연결 안 됨' },
+{ name: 'Gmail', meta: '연결 안 됨 · 앱 심사 요건 확인 중' }
+],
+notes: [
+{ no: '1', title: '[고객사 A] 제품 데모', src: 'Calendar · 12월 17일 10:00' },
+{ no: '2', title: '내보내기 오류 / 권한 요청', src: 'GitHub Issues · 12월 14일 갱신' },
+{ no: '3', title: '설치 환경 요건 문의', src: 'Calendar 메모 · 12월 10일' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

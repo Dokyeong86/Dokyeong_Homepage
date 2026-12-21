@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Portfolio home — editorial instrument</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Pretendard Variable";src:url(/_blob/5d47f19f2df93cc0f8cdb16192ef32a9) format("woff2");font-weight:45 920;font-display:swap}
+body{margin:0;background:#FAFAF8}
+a{color:#111214}a:hover{color:#2440E6}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.tick{border-left:1px solid #111214;padding-left:10px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.04em;color:#686B72;line-height:1.2}
+</style>
+</helmet>
+<div style="background: #FAFAF8; color: #111214; font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; min-height: 100%">
+
+<nav style="border-bottom: 1px solid #E3E3DE">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 48px; box-sizing: border-box; min-height: 72px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px">
+<a href="#" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: #111214">
+<span style="width: 8px; height: 8px; border-radius: 50%; background: {{accent}}"></span>
+<span style="width: 14px; height: 1px; background: #111214"></span>
+<span style="font-size: 20px; font-weight: 620; letter-spacing: -0.03em">dokyeong</span>
+</a>
+<div style="display: flex; align-items: center; gap: 28px; flex-wrap: wrap; font-size: 15px">
+<a href="#" style="text-decoration: none">About</a>
+<a href="#" style="text-decoration: none">Work</a>
+<a href="#" style="text-decoration: none">Writing</a>
+<a href="#" style="text-decoration: none">Platform</a>
+<a href="#" style="text-decoration: none">Contact</a>
+<span class="mono" style="font-size: 12px; color: #686B72">KO / EN</span>
+</div>
+</div>
+</nav>
+
+<main style="max-width: 1200px; margin: 0 auto; padding: 0 48px 96px; box-sizing: border-box; display: flex; flex-direction: column">
+
+<section style="padding: 120px 0 96px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 40px; border-bottom: 1px solid #E3E3DE">
+<div class="tick" style="grid-column: 1 / -1">01 · INTRODUCTION</div>
+<h1 style="grid-column: 1 / span 10; margin: 0; font-size: 61px; line-height: 1.15; font-weight: 640; letter-spacing: -0.03em">제품은 근거로 설계하고,<br>결정은 측정으로 증명합니다.</h1>
+<p style="grid-column: 1 / span 7; margin: 0; font-size: 20px; line-height: 1.65; color: #45474D">Dental AI 소프트웨어 분야에서 제안, 영업, PM과 PO를 오가며 기술과 사업을 연결합니다. 이 사이트는 포트폴리오이자, 지금 만들고 있는 제품 그 자체입니다.</p>
+<div style="grid-column: 1 / -1; display: flex; gap: 24px; align-items: center; flex-wrap: wrap">
+<a href="#" style="height: 44px; padding: 0 20px; display: inline-flex; align-items: center; border-radius: 4px; background: {{accent}}; color: #FFFFFF; text-decoration: none; font-size: 15px; font-weight: 600">케이스 스터디 보기</a>
+<a href="#" style="height: 44px; padding: 0 20px; display: inline-flex; align-items: center; border-radius: 4px; border: 1px solid #8C8E95; text-decoration: none; font-size: 15px">연락하기</a>
+</div>
+</section>
+
+<section style="padding: 72px 0; display: flex; flex-direction: column; gap: 32px; border-bottom: 1px solid #E3E3DE">
+<div class="tick">02 · CAREER — RULER</div>
+<div style="position: relative; padding-top: 8px">
+<div style="height: 1px; background: #111214"></div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px">
+<sc-for list="{{career}}" as="c" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="width: 1px; height: 16px; background: #111214"></div>
+<span class="mono" style="font-size: 13px; color: #686B72">{{c.year}}</span>
+<span style="font-size: 16px; font-weight: 600">{{c.role}}</span>
+<span style="font-size: 14px; line-height: 1.6; color: #45474D">{{c.org}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section style="padding: 72px 0; display: flex; flex-direction: column; gap: 40px; border-bottom: 1px solid #E3E3DE">
+<div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 16px">
+<div class="tick">03 · SELECTED WORK — SPECIMEN</div>
+<a href="#" style="font-size: 15px; color: #2440E6; text-underline-offset: 4px">전체 보기 →</a>
+</div>
+<sc-for list="{{work}}" as="w" hint-placeholder-count="2">
+<article style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 24px; padding-top: 32px; border-top: 1px solid #E3E3DE">
+<div style="grid-column: 1 / span 4; display: flex; flex-direction: column; gap: 10px">
+<span class="mono" style="font-size: 12px; color: #686B72">{{w.meta}}</span>
+<h3 style="margin: 0; font-size: 25px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em">{{w.title}}</h3>
+</div>
+<div style="grid-column: 5 / span 8; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="tick">PROBLEM</span><span style="font-size: 15px; line-height: 1.65; color: #45474D">{{w.problem}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="tick">DECISION</span><span style="font-size: 15px; line-height: 1.65; color: #45474D">{{w.decision}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="tick">MEASURE</span><span class="mono" style="font-size: 14px; line-height: 1.65; color: #111214">{{w.measure}}</span></div>
+</div>
+</article>
+</sc-for>
+</section>
+
+<section style="padding: 72px 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 24px">
+<div class="tick" style="grid-column: 1 / -1">04 · NOW BUILDING — IN PUBLIC</div>
+<h2 style="grid-column: 1 / span 7; margin: 0; font-size: 39px; line-height: 1.25; font-weight: 620; letter-spacing: -0.02em">흩어진 업무 도구를 하나의 개인 Ontology로 잇는 비서 플랫폼</h2>
+<div style="grid-column: 8 / span 5; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 16px; line-height: 1.65; color: #45474D">설계 결정은 ADR로, 진행은 실행 기록으로 공개합니다. 사람 한 명과 PM·Architect·Dev·Design 에이전트가 함께 만듭니다.</p>
+<div style="display: flex; flex-direction: column; border-top: 1px solid #E3E3DE">
+<sc-for list="{{stack}}" as="s" hint-placeholder-count="4">
+<div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #E3E3DE; font-size: 14px">
+<span style="color: #45474D">{{s.k}}</span><span class="mono" style="font-size: 13px">{{s.v}}</span>
+</div>
+</sc-for>
+</div>
+<a href="#" style="font-size: 15px; color: #2440E6; text-underline-offset: 4px">결정 기록 읽기 →</a>
+</div>
+</section>
+
+</main>
+
+<footer style="border-top: 1px solid #E3E3DE">
+<div style="max-width: 1200px; margin: 0 auto; padding: 32px 48px; box-sizing: border-box; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px">
+<span class="tick">© 2026 DOKYEONG</span>
+<span class="mono" style="font-size: 12px; color: #686B72">LAST DEPLOY · [YYYY-MM-DD HH:MM KST]</span>
+</div>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#2440E6","options":["#2440E6","#111214","#1C6E8C"]},"$preview":{"width":1440,"height":2120}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+accent: this.props.accent ?? '#2440E6',
+career: [
+{ year: '[YYYY]', role: '[역할]', org: '[회사 · 팀]' },
+{ year: '[YYYY]', role: '[역할]', org: '[회사 · 팀]' },
+{ year: '[YYYY]', role: '[역할]', org: '[회사 · 팀]' },
+{ year: '[YYYY]', role: '[역할]', org: '[회사 · 팀]' },
+{ year: 'NOW', role: 'PM · PO · 기술영업', org: 'Dental AI 소프트웨어' }
+],
+work: [
+{ meta: '[YYYY] · [역할] · [기간]', title: '[프로젝트명 — 한 줄 요약]', problem: '[해결하려던 문제와 이해관계자]', decision: '[내린 판단과 그 근거, 검토한 대안]', measure: '[측정 결과 — 수치 · 기간 · 출처]' },
+{ meta: '[YYYY] · [역할] · [기간]', title: '[프로젝트명 — 한 줄 요약]', problem: '[해결하려던 문제와 이해관계자]', decision: '[내린 판단과 그 근거, 검토한 대안]', measure: '[측정 결과 — 수치 · 기간 · 출처]' }
+],
+stack: [
+{ k: 'Backend', v: 'Rust' },
+{ k: 'Web', v: 'TypeScript · Next.js' },
+{ k: 'Edge', v: 'Cloudflare' },
+{ k: 'Data', v: 'PostgreSQL' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

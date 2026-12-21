@@ -1,0 +1,20 @@
+{
+  "id": "06000000-0000-0000-0000-00000000000a",
+  "owner": "a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1",
+  "replica": "05000000-0000-0000-0000-000000000001",
+  "hlc": "115709313024000003",
+  "schema_version": 1,
+  "payload": {
+    "type": "fact_suppressed",
+    "target": {
+      "type": "property",
+      "entity": "01000000-0000-0000-0000-000000000000",
+      "key": "startDate",
+      "source": {
+        "type": "provider",
+        "provider": "github"
+      }
+    },
+    "suppression": "04000000-0000-0000-0000-000000000001"
+  }
+}

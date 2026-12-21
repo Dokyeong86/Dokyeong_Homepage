@@ -1,0 +1,24 @@
+# Main quest card (type: main — exactly one published). Placeholder until D-004.
+title: 개인 비서 플랫폼 구축
+summary: "{{TBD: 메인 퀘스트 한 줄 요약 100자 이내}}"
+type: main
+status: published
+progress: in-progress
+period:
+  start: "2026-12"
+  end: null
+role: "{{TBD: Owner 역할}}"
+org:
+  name: "{{TBD: 개인 프로젝트 표기}}"
+  display: anonymized
+skills: [product-strategy, roadmap, architecture-review]
+objective: "{{TBD: 목표·문제 200자 이내}}"
+choice: "{{TBD: 판단·근거·검토한 대안 300자 이내}}"
+reward:
+  outcome: "{{TBD: 정성 결과 — 진행 중}}"
+clearance:
+  status: pending
+  by: owner
+  date: "2026-12-13"
+body:
+  - "{{TBD: 상세 서술 — 일반 텍스트 문단. HTML·컴포넌트·외부 이미지는 빌드에서 거부된다(AC-105).}}"

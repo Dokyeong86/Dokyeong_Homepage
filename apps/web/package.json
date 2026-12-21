@@ -1,0 +1,40 @@
+{
+  "name": "@dokyeong/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Surface A portfolio (Next.js App Router, static export). UI + BFF only.",
+  "scripts": {
+    "predev": "node scripts/prebuild.ts",
+    "dev": "next dev",
+    "build": "node scripts/prebuild.ts && next build && node scripts/postbuild.ts && node scripts/generate-headers.ts",
+    "build:preview": "DK_CONTENT_MODE=preview pnpm run build",
+    "content:check": "node scripts/check-content.ts",
+    "check:release": "node scripts/check-release-output.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "test:e2e": "playwright test --project=chrome",
+    "test:perf": "playwright test --project=perf --workers=1",
+    "perf:matrix": "node perf/cli.ts",
+    "serve:out": "node scripts/serve-static.ts"
+  },
+  "dependencies": {
+    "@dokyeong/design-tokens": "workspace:*",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3",
+    "wrangler": "4.172.1"
+  }
+}

@@ -1,0 +1,53 @@
+# cargo-deny configuration (SEC-02, AP-002 §1.3). Run: cargo deny check
+[graph]
+all-features = true
+
+[advisories]
+# RustSec advisory DB. Vulnerable or unmaintained crates fail the check.
+version = 2
+yanked = "deny"
+unmaintained = "workspace"
+# Single exception list for cargo-deny AND cargo-audit (scripts/ci/cargo-audit.sh reads it).
+# Format and triage rules: docs/dev/RUST-ADVISORIES.md.
+ignore = []
+
+[licenses]
+version = 2
+# Permissive licenses only (ADR-0011 §6). GPL/AGPL/SSPL/BUSL are never allowed; MPL-2.0 only with a
+# recorded reason. Adding a license here needs an Architect-reviewed PR.
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Unicode-3.0",
+  "Zlib",
+  "CC0-1.0",
+]
+confidence-threshold = 0.93
+# Pre-approved permissive licenses may be unused for now (e.g. ISC for rustls later).
+unused-allowed-license = "allow"
+
+[licenses.private]
+# Workspace crates are `publish = false` and not licensed for redistribution.
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Internal path dependencies (publish = false) carry no version; only these may be wildcards.
+allow-wildcard-paths = true
+highlight = "all"
+# Crates we never want in the tree (e.g. OpenSSL; use rustls + aws-lc-rs per AP-002).
+deny = [
+  { crate = "openssl", reason = "use rustls" },
+  { crate = "openssl-sys", reason = "use rustls" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

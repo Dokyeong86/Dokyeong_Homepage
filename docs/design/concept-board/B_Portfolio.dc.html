@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>B · Warm Editorial — portfolio home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Pretendard Variable";src:url(/_blob/5d47f19f2df93cc0f8cdb16192ef32a9) format("woff2");font-weight:45 920;font-display:swap}
+body{margin:0;background:#F5F0E6}
+a{color:#8C2F1E}a:hover{color:#5E1D12}
+.serif{font-family:"Noto Serif KR",Georgia,serif}
+.cap{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#6F6558}
+</style>
+</helmet>
+<div style="background: #F5F0E6; color: #1E1A15; font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; min-height: 100%">
+
+<nav style="max-width: 1120px; margin: 0 auto; padding: 32px 48px 0; box-sizing: border-box; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 16px; border-bottom: 3px double #D9D0C1; padding-bottom: 20px">
+<a href="#" class="serif" style="font-size: 28px; font-weight: 700; text-decoration: none; color: #1E1A15; letter-spacing: -0.01em">Dokyeong</a>
+<div style="display: flex; gap: 28px; flex-wrap: wrap; font-size: 15px">
+<a href="#" style="text-decoration: none; color: #1E1A15">소개</a>
+<a href="#" style="text-decoration: none; color: #1E1A15">작업</a>
+<a href="#" style="text-decoration: none; color: #1E1A15">글</a>
+<a href="#" style="text-decoration: none; color: #1E1A15">플랫폼</a>
+<a href="#" style="text-decoration: none; color: #1E1A15">연락</a>
+</div>
+</nav>
+
+<main style="max-width: 1120px; margin: 0 auto; padding: 0 48px 96px; box-sizing: border-box">
+
+<section style="padding: 96px 0 72px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 32px; row-gap: 32px; border-bottom: 1px solid #D9D0C1">
+<span class="cap" style="grid-column: 1 / -1">Vol. 01 — 소개</span>
+<h1 class="serif" style="grid-column: 1 / span 11; margin: 0; font-size: 64px; line-height: 1.22; font-weight: 600; letter-spacing: -0.02em">제품은 근거로 설계하고, 결정은 측정으로 증명합니다.</h1>
+<p class="serif" style="grid-column: 1 / span 6; margin: 0; font-size: 21px; line-height: 1.75; color: #554D42; font-style: italic">Dental AI 소프트웨어 분야에서 제안, 영업, PM과 PO를 오가며 기술과 사업을 연결합니다.</p>
+<p style="grid-column: 8 / span 5; margin: 0; font-size: 16px; line-height: 1.8; color: #554D42">이 사이트는 포트폴리오이자, 지금 만들고 있는 제품 그 자체입니다. 아래의 글과 사례는 무엇을 했는지보다 왜 그렇게 판단했는지를 중심으로 씁니다.</p>
+<div style="grid-column: 1 / -1; display: flex; gap: 28px; flex-wrap: wrap; align-items: center">
+<a href="#" style="height: 44px; padding: 0 22px; display: inline-flex; align-items: center; background: #8C2F1E; color: #FFFFFF; text-decoration: none; font-size: 15px; font-weight: 600; border-radius: 0">사례 읽기</a>
+<a href="#" class="serif" style="font-size: 17px; font-style: italic; text-underline-offset: 5px">편지 보내기 →</a>
+</div>
+</section>
+
+<section style="padding: 72px 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 32px; border-bottom: 1px solid #D9D0C1">
+<span class="cap" style="grid-column: 1 / span 3">경력</span>
+<div style="grid-column: 4 / span 9; display: flex; flex-direction: column">
+<sc-for list="{{career}}" as="c" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 96px 1fr; gap: 24px; padding: 16px 0; border-top: 1px solid #D9D0C1">
+<span class="serif" style="font-size: 17px; color: #6F6558">{{c.year}}</span>
+<span style="font-size: 16px"><b style="font-weight: 600">{{c.role}}</b><span style="color: #554D42"> — {{c.org}}</span></span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="padding: 72px 0; display: flex; flex-direction: column; gap: 48px; border-bottom: 1px solid #D9D0C1">
+<span class="cap">선정 사례</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px">
+<sc-for list="{{work}}" as="w" hint-placeholder-count="2">
+<article style="display: flex; flex-direction: column; gap: 14px">
+<div data-picture-slot style="width: 100%; aspect-ratio: 3 / 2; background: #E9E1D3; display: flex; align-items: center; justify-content: center; color: #6F6558; font-size: 14px">프로젝트 이미지</div>
+<span class="cap">{{w.meta}}</span>
+<h3 class="serif" style="margin: 0; font-size: 28px; line-height: 1.35; font-weight: 600">{{w.title}}</h3>
+<p class="serif" style="margin: 0; font-size: 17px; line-height: 1.75; color: #554D42; font-style: italic">{{w.dek}}</p>
+<a href="#" style="font-size: 15px; text-underline-offset: 4px">이어 읽기 →</a>
+</article>
+</sc-for>
+</div>
+</section>
+
+<section style="padding: 72px 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 32px; row-gap: 24px">
+<span class="cap" style="grid-column: 1 / -1">지금 만드는 것</span>
+<blockquote class="serif" style="grid-column: 1 / span 8; margin: 0; font-size: 36px; line-height: 1.45; font-weight: 400">“흩어진 업무 도구를 하나의 개인 Ontology로 잇는 비서를, 결정 과정을 공개하며 만듭니다.”</blockquote>
+<p style="grid-column: 9 / span 4; margin: 0; font-size: 15px; line-height: 1.8; color: #554D42; align-self: end">설계 결정은 ADR로, 진행은 실행 기록으로 남깁니다. 사람 한 명과 네 개의 에이전트가 함께 씁니다.</p>
+</section>
+
+</main>
+<footer style="max-width: 1120px; margin: 0 auto; padding: 28px 48px 40px; box-sizing: border-box; border-top: 3px double #D9D0C1; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px">
+<span class="serif" style="font-size: 15px; color: #6F6558; font-style: italic">Dokyeong, 2026</span>
+<span class="cap">서울에서 씀</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2400}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+career: [
+{ year: '지금', role: 'PM · PO · 기술영업', org: 'Dental AI 소프트웨어' },
+{ year: '[YYYY]', role: '[역할]', org: '[회사 · 팀]' },
+{ year: '[YYYY]', role: '[역할]', org: '[회사 · 팀]' },
+{ year: '[YYYY]', role: '[역할]', org: '[회사 · 팀]' }
+],
+work: [
+{ meta: '[YYYY] · [역할]', title: '[프로젝트명 — 한 줄 요약]', dek: '[이 사례에서 내린 핵심 판단을 한두 문장으로]' },
+{ meta: '[YYYY] · [역할]', title: '[프로젝트명 — 한 줄 요약]', dek: '[이 사례에서 내린 핵심 판단을 한두 문장으로]' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

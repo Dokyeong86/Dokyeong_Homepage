@@ -1,0 +1,29 @@
+{
+  "id": "06000000-0000-0000-0000-000000000005",
+  "owner": "a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1",
+  "replica": "05000000-0000-0000-0000-000000000001",
+  "hlc": "115709313024000003",
+  "schema_version": 1,
+  "payload": {
+    "type": "entities_merged",
+    "merge": "03000000-0000-0000-0000-000000000001",
+    "a": "01000000-0000-0000-0000-000000000000",
+    "b": "01000000-0000-0000-0000-000000000002",
+    "evidence": {
+      "features": [
+        {
+          "feature": "email_exact",
+          "score": 10000,
+          "weight": 6,
+          "applicable": true
+        }
+      ],
+      "total": 9500,
+      "policy_version": 1
+    },
+    "actor": {
+      "type": "auto",
+      "policy_version": 1
+    }
+  }
+}

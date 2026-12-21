@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>C · Technical Blueprint — platform console</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Pretendard Variable";src:url(/_blob/5d47f19f2df93cc0f8cdb16192ef32a9) format("woff2");font-weight:45 920;font-display:swap}
+body{margin:0;background:#0A1118}
+a{color:#41D1E2}a:hover{color:#8BE6F0}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.grid-bg{background-color:#0A1118;background-image:linear-gradient(#15212C 1px,transparent 1px),linear-gradient(90deg,#15212C 1px,transparent 1px);background-size:24px 24px}
+</style>
+</helmet>
+<div style="background: #0A1118; color: #E6EEF2; font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; min-height: 100%; display: flex; flex-direction: column">
+<header class="mono" style="border-bottom: 1px solid #22323F; padding: 0 20px; min-height: 48px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12px">
+<span style="font-weight: 700">dokyeong<span style="color: #41D1E2">://workspace</span></span>
+<span style="color: #9FB0BC">region=seoul · local_companion=off · <span style="color: #7D909E">예시 데이터</span></span>
+</header>
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+<aside class="mono" style="flex: 1 1 220px; max-width: 260px; border-right: 1px solid #22323F; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; font-size: 12px; background: #0F1821">
+<span style="color: #7D909E">## sources</span>
+<sc-for list="{{sources}}" as="s" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px dashed #22323F">
+<span><span style="color: {{s.color}}">{{s.mark}}</span> {{s.name}}</span>
+<span style="color: #7D909E">{{s.meta}}</span>
+</div>
+</sc-for>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div class="mono" style="font-size: 14px; color: #41D1E2">&gt; 이번 주 고객 미팅 전에 확인할 것을 정리해줘<span style="color: #7D909E">  · 08:41:07</span></div>
+<div class="grid-bg" style="position: relative; height: 300px; border: 1px solid #22323F">
+<div style="position: absolute; left: 50%; top: 40px; width: 1px; height: 220px; background: #41D1E2; opacity: .6"></div>
+<div style="position: absolute; top: 150px; left: 15%; width: 70%; height: 1px; background: #41D1E2; opacity: .6"></div>
+<div class="mono" style="position: absolute; left: 50%; top: 150px; transform: translate(-50%, -50%); padding: 10px 14px; background: #41D1E2; color: #0A1118; font-size: 13px; font-weight: 700">ORG [고객사 A]</div>
+<div class="mono" style="position: absolute; left: 50%; top: 28px; transform: translateX(-50%); padding: 6px 10px; border: 1px solid #41D1E2; background: #0A1118; font-size: 12px">EVENT 데모 · 12-17 10:00</div>
+<div class="mono" style="position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 6px 10px; border: 1px solid #5D7383; background: #0A1118; font-size: 12px">NOTE 설치 환경 문의</div>
+<div class="mono" style="position: absolute; left: 6%; top: 150px; transform: translateY(-50%); padding: 6px 10px; border: 1px solid #5D7383; background: #0A1118; font-size: 12px">PERSON ×3</div>
+<div class="mono" style="position: absolute; right: 6%; top: 150px; transform: translateY(-50%); padding: 6px 10px; border: 1px solid #F0B44C; background: #0A1118; font-size: 12px; color: #F0B44C">ISSUE ×2 open</div>
+<span class="mono" style="position: absolute; left: 12px; top: 10px; font-size: 11px; color: #7D909E">ontology.neighborhood(depth=1)</span>
+</div>
+<div class="mono" style="display: flex; flex-direction: column; font-size: 13px; line-height: 1.7; border-top: 1px solid #22323F">
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid #22323F">
+<span style="color: {{l.tagColor}}">{{l.tag}}</span>
+<span style="font-family: 'Pretendard Variable', Pretendard, sans-serif; font-size: 15px; color: {{l.color}}">{{l.text}}</span>
+</div>
+</sc-for>
+</div>
+</main>
+<aside class="mono" style="flex: 1 1 300px; max-width: 360px; border-left: 1px solid #22323F; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; font-size: 12px; line-height: 1.7; background: #0F1821">
+<span style="color: #7D909E">## provenance</span>
+<sc-for list="{{prov}}" as="p" hint-placeholder-count="3">
+<div style="border: 1px solid #22323F; padding: 10px 12px; background: #0A1118">
+<div style="color: #41D1E2">{{p.ref}}</div>
+<div><span style="color: #7D909E">source:</span> {{p.src}}</div>
+<div><span style="color: #7D909E">title:</span> <span style="font-family: 'Pretendard Variable', Pretendard, sans-serif">{{p.title}}</span></div>
+<div><span style="color: #7D909E">at:</span> {{p.at}}</div>
+</div>
+</sc-for>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+sources: [
+{ mark: '●', color: '#5BD69A', name: 'google_calendar', meta: 'ro · synced 09:12' },
+{ mark: '●', color: '#5BD69A', name: 'github', meta: 'ro · synced 09:10' },
+{ mark: '○', color: '#7D909E', name: 'notion', meta: 'not connected' },
+{ mark: '○', color: '#7D909E', name: 'gmail', meta: 'blocked · app review' }
+],
+lines: [
+{ tag: '[1]', tagColor: '#41D1E2', color: '#E6EEF2', text: '목요일 10:00에 [고객사 A] 데모 미팅이 있습니다. 참석자는 3명입니다.' },
+{ tag: '[2]', tagColor: '#41D1E2', color: '#E6EEF2', text: '관련 이슈 2건(내보내기 오류, 권한 요청)이 아직 열려 있습니다.' },
+{ tag: '[3]', tagColor: '#41D1E2', color: '#E6EEF2', text: '지난 미팅 메모의 설치 환경 요건 질문이 미답변 상태입니다.' },
+{ tag: 'WARN', tagColor: '#F0B44C', color: '#9FB0BC', text: '참석자 변경 가능성은 연결된 소스에서 확인되지 않았습니다.' }
+],
+prov: [
+{ ref: '[1]', src: 'calendar.event', title: '[고객사 A] 제품 데모', at: '2026-12-17T10:00+09:00' },
+{ ref: '[2]', src: 'github.issues', title: '내보내기 오류 / 권한 요청', at: '2026-12-14T18:20+09:00' },
+{ ref: '[3]', src: 'calendar.note', title: '설치 환경 요건 문의', at: '2026-12-10T15:00+09:00' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

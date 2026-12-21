@@ -1,0 +1,207 @@
+/*
+ * Base styles shared by both worlds. Values come from @dokyeong/design-tokens (tokens.css) only;
+ * layout lengths are derived from tokens with calc(). No inline style attributes anywhere (CSP
+ * style-src 'self', SPEC-001 AC-152).
+ */
+
+:root {
+  /*
+   * Sticky header height, used for scroll-padding so focused elements are never hidden under it
+   * (WCAG 2.4.11). Narrow screens: up to two rows; expanded: one row.
+   */
+  --site-header-row: calc(var(--dk-control-height-md) + 2 * var(--dk-space-16));
+  --site-header-h: calc(2 * var(--dk-control-height-md) + 3 * var(--dk-space-8));
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --site-header-h: var(--site-header-row);
+  }
+}
+
+/* Touch: header controls are 48px (quest.css / instrument.css), so narrow two-row headers grow. */
+@media (pointer: coarse) and (max-width: 1023px) {
+  :root {
+    --site-header-h: calc(2 * var(--dk-control-height-lg) + 3 * var(--dk-space-8));
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--site-header-h) + var(--dk-space-16));
+  background: var(--dk-color-bg-canvas);
+}
+
+body {
+  margin: 0;
+  font-family: var(--dk-type-body-font-family);
+  font-size: var(--dk-type-body-font-size);
+  line-height: var(--dk-type-body-line-height);
+  color: var(--dk-color-text-primary);
+  overflow-wrap: break-word;
+}
+
+.theme-root {
+  min-height: 100vh;
+  background: var(--dk-color-bg-canvas);
+  color: var(--dk-color-text-primary);
+}
+
+[data-theme="quest"] {
+  color-scheme: dark;
+}
+
+img,
+picture {
+  max-width: 100%;
+}
+
+img {
+  display: block;
+  height: auto;
+}
+
+a {
+  color: var(--dk-color-link-default);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--dk-color-link-hover);
+}
+
+:focus-visible {
+  outline: var(--dk-focus-width) solid var(--dk-color-focus-ring);
+  outline-offset: var(--dk-focus-offset);
+}
+
+#main:focus {
+  outline: none;
+}
+
+code {
+  font-family: var(--dk-font-family-mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+ul,
+ol {
+  padding-left: var(--dk-space-24);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Skip link: first tab stop on every page (AC-143). */
+.skip-link {
+  position: absolute;
+  left: var(--dk-space-16);
+  top: var(--dk-space-8);
+  z-index: calc(var(--dk-layer-sticky) + 1);
+  padding: var(--dk-space-8) var(--dk-space-16);
+  min-height: var(--dk-control-height-sm);
+  background: var(--dk-color-bg-surface);
+  color: var(--dk-color-text-primary);
+  border: var(--dk-border-width-hairline) solid var(--dk-color-line-control);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* Preview band (AC-109). */
+.preview-band {
+  margin: 0;
+  padding: var(--dk-space-8) var(--dk-space-16);
+  background: var(--dk-color-status-warning);
+  color: var(--dk-color-text-on-action);
+  font-family: var(--dk-type-ui-font-family);
+  font-size: var(--dk-type-ui-font-size);
+  font-weight: var(--dk-font-weight-semibold);
+  text-align: center;
+}
+
+/* Placeholder marker in preview builds. */
+mark.tbd {
+  background: var(--dk-color-bg-selected);
+  color: var(--dk-color-text-primary);
+  outline: var(--dk-border-width-hairline) dashed var(--dk-color-status-warning);
+  outline-offset: -1px;
+  padding: 0 var(--dk-space-4);
+}
+
+.chip {
+  display: inline-block;
+  padding: 0 var(--dk-space-8);
+  border: var(--dk-border-width-hairline) solid var(--dk-color-line-control);
+  border-radius: var(--dk-radius-xs);
+  font-family: var(--dk-type-caption-font-family);
+  font-size: var(--dk-type-caption-font-size);
+  line-height: var(--dk-type-caption-line-height);
+  color: var(--dk-color-text-secondary);
+  text-transform: none;
+  letter-spacing: normal;
+  vertical-align: middle;
+}
+
+.chip--draft {
+  border-color: var(--dk-color-status-warning);
+  color: var(--dk-color-status-warning);
+}
+
+.tick {
+  font-family: var(--dk-type-tick-font-family);
+  font-size: var(--dk-type-tick-font-size);
+  font-weight: var(--dk-type-tick-font-weight);
+  line-height: var(--dk-type-tick-line-height);
+  color: var(--dk-color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--dk-space-8);
+}
+
+.metric__value {
+  font-family: var(--dk-type-data-font-family);
+  font-variant-numeric: tabular-nums;
+  color: var(--dk-color-text-primary);
+}
+
+.metric__meta {
+  display: block;
+  font-family: var(--dk-type-tick-font-family);
+  font-size: var(--dk-type-tick-font-size);
+  color: var(--dk-color-text-tertiary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms;
+  }
+}

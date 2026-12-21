@@ -1,0 +1,20 @@
+[package]
+name = "domain-core"
+description = "Shared kernel: platform-agnostic domain types (no I/O, no runtime, no framework)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+# Allowed in domain crates (ADR-0011 §4.2/§5): serde, thiserror, uuid, tracing (facade) only.
+serde.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

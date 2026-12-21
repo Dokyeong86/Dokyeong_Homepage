@@ -1,0 +1,9 @@
+# Writing is draft-only for now: production builds generate no /writing route, nav link or
+# sitemap entry while there are 0 published posts (AC-080).
+title: "{{TBD: 첫 글 제목}}"
+summary: "{{TBD: 요약 160자 이내}}"
+publishedAt: "2026-12-13"
+tags: []
+status: draft
+body:
+  - "{{TBD: 본문}}"

@@ -1,43 +1,33 @@
 {
-  "name": "frontend",
-  "version": "0.1.0",
+  "name": "dokyeong-homepage",
   "private": true,
-  "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
+  "type": "module",
+  "packageManager": "pnpm@10.34.10+sha512.d3f54fd81d194586d220d5aeb3989e627aa3cd0ad8a26162bae2a4a6e0a4178d5e99056d8d33f63034b0633da942c7f59f843baba3716a9837a826c9aaa01e4a",
+  "engines": {
+    "node": ">=22.19.0 <23",
+    "pnpm": ">=10.34.10 <11"
   },
-  "dependencies": {
-    "@hookform/resolvers": "^5.1.1",
-    "@radix-ui/react-dialog": "^1.1.14",
-    "@radix-ui/react-dropdown-menu": "^2.1.15",
-    "@radix-ui/react-navigation-menu": "^1.2.13",
-    "axios": "^1.10.0",
-    "clsx": "^2.1.1",
-    "framer-motion": "^12.23.0",
-    "lucide-react": "^0.525.0",
-    "next": "15.3.5",
-    "next-themes": "^0.4.6",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "react-hook-form": "^7.59.0",
-    "tailwind-merge": "^3.3.1",
-    "zod": "^3.25.73",
-    "zustand": "^5.0.6"
+  "scripts": {
+    "build": "pnpm -r --workspace-concurrency=1 run build",
+    "lint": "pnpm -r run lint && eslint scripts",
+    "typecheck": "pnpm -r --filter \"!./workers/**\" run typecheck && tsc -p scripts/tsconfig.json",
+    "test": "pnpm -r --filter \"!./workers/**\" run test && node --test \"scripts/ci/test/*.test.ts\"",
+    "workers:build": "pnpm -r --filter \"./workers/**\" run build:wasm",
+    "workers:check": "pnpm -r --filter \"./workers/**\" run typecheck && pnpm -r --filter \"./workers/**\" run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:e2e": "pnpm --filter @dokyeong/web test:e2e",
+    "check:ci": "node scripts/ci/check-ci-policy.ts",
+    "check:local": "bash scripts/check-local.sh"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3",
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20.19.4",
-    "@types/react": "^19.1.8",
-    "@types/react-dom": "^19.1.6",
-    "eslint": "^9",
-    "eslint-config-next": "15.3.5",
-    "eslint-config-prettier": "^10.1.5",
-    "prettier": "^3.6.2",
-    "prettier-plugin-tailwindcss": "^0.6.13",
-    "tailwindcss": "^4",
-    "typescript": "^5"
+    "@eslint/js": "10.0.1",
+    "@next/eslint-plugin-next": "16.5.1",
+    "@types/node": "22.20.7",
+    "eslint": "10.16.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "yaml": "2.9.1"
   }
 }

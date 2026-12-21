@@ -1,0 +1,38 @@
+{
+  "name": "@dokyeong/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared UI components — Instrument core set (HP-017, docs/design/system/COMPONENTS.md) and the component gallery (GALLERY.md).",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles/index.css"
+  },
+  "scripts": {
+    "tokens": "node ../design-tokens/scripts/build.ts",
+    "typecheck": "node ../design-tokens/scripts/build.ts && tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "node ../design-tokens/scripts/build.ts && node --test \"src/**/*.test.ts\"",
+    "build:gallery": "node scripts/build-gallery.ts",
+    "serve:gallery": "node scripts/serve-gallery.ts",
+    "test:e2e": "playwright test"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@dokyeong/design-tokens": "workspace:*",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3"
+  }
+}

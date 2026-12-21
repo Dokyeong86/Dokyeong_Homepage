@@ -1,0 +1,64 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "services/*"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+# MSRV policy: the pinned toolchain in rust-toolchain.toml is the only supported compiler.
+# rust-version tracks it and is raised deliberately in its own PR (see docs/dev/SCAFFOLD.md).
+rust-version = "1.100"
+publish = false
+license = "UNLICENSED"
+
+[workspace.dependencies]
+# Internal crates
+domain-core = { path = "crates/domain-core" }
+ontology-core = { path = "crates/ontology-core" }
+ports = { path = "crates/ports" }
+
+# External crates: adapters/services only. Domain crates must stay dependency-free (AP-002 §1.3).
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
+tokio = { version = "1.54.2", default-features = false, features = ["macros", "net", "rt-multi-thread", "signal"] }
+serde = { version = "1.0.230", features = ["derive"] }
+thiserror = { version = "2.0.21", default-features = false }
+uuid = { version = "1.29.3", default-features = false, features = ["std"] }
+tower = { version = "0.5.3", default-features = false, features = ["util"] }
+# R3 Wasm boundary (crates/*-wasm only, ADR-0011 §2.1, DEV-POC-LOCAL-02 L0-1). Exact version: the
+# wasm-bindgen CLI must match it (scripts/wasm/check-cli.sh).
+wasm-bindgen = { version = "=0.2.130", default-features = false, features = ["std"] }
+
+# Test-only crates (dev-dependencies). serde_json: ADR-0011 §4.2 (dev use in domain crates per
+# AP-003 §1). proptest: AP-003 §1/§8 property tests — default features off (no fork/timeout/
+# tempfile/regex), `std` keeps failure persistence (proptest-regressions/).
+serde_json = { version = "1.0.157" }
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+# PG differential test only (crates/ontology-pgdiff, AP-003 appendix A §6, ADR-0011 §4.2).
+# Never in production code. Default features = tokio runtime (connect over TCP).
+tokio-postgres = { version = "0.7.19" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+# Non-test code only (tests are exempted in clippy.toml).
+unwrap_used = "warn"
+expect_used = "warn"
+
+[profile.release]
+overflow-checks = true
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+# panic stays "unwind" (default): a panic in one request is isolated to its connection task
+# instead of aborting the whole service (REVIEW-RUN03 m1). Changing it requires an ADR-0011 revision.
+
+# R3 Wasm crates (scripts/wasm/build-*.sh). Like release, but keeps the `target_features` custom
+# section that wasm-bindgen reads (`strip = "symbols"` removes it); debug info is still stripped.
+[profile.wasm-release]
+inherits = "release"
+strip = "debuginfo"

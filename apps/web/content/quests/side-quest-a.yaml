@@ -1,0 +1,31 @@
+# Side quest placeholder (SPEC-001 §5.4). Replace every {{TBD: …}} and set clearance.status: approved
+# before a production build (AC-104).
+title: "{{TBD: 사이드 퀘스트 A 제목}}"
+summary: "{{TBD: 한 줄 요약}}"
+type: side
+status: published
+progress: cleared
+featured: true
+period:
+  start: "2023-03"
+  end: "2024-06"
+role: "{{TBD: 역할}}"
+org:
+  name: "{{TBD: 고객사·소속 조직명 A}}"
+  display: anonymized
+skills: [technical-sales, proposal-writing, ai-domain]
+objective: "{{TBD: 목표·문제}}"
+choice: "{{TBD: 판단과 근거}}"
+reward:
+  metrics:
+    - label: "{{TBD: 지표 이름}}"
+      value: "{{TBD: 값}}"
+      period: "{{TBD: 측정 기간}}"
+      source: "{{TBD: 출처(사내 리포트 등)}}"
+clearance:
+  status: pending
+  by: owner
+  date: "2026-12-13"
+body:
+  - "{{TBD: 상세 서술 문단 1}}"
+  - "{{TBD: 상세 서술 문단 2}}"

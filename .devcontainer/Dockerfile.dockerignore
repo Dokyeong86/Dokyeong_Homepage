@@ -1,0 +1,6 @@
+# Build context for .devcontainer/Dockerfile is the repo root ("context": ".."), but the image only
+# needs the pin files. Everything else (node_modules, target, .git, secrets) stays out.
+*
+!.node-version
+!rust-toolchain.toml
+!package.json
